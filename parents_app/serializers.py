@@ -1,10 +1,17 @@
+import re
+from decimal import Decimal
 from rest_framework import serializers
 
-from admin_app.models import ParentProfile, StudentProfile
+from admin_app.models import (
+    FeePayment,
+    ParentProfile,
+    StudentFeeAccount,
+    StudentProfile,
+)
 from student_app.models import AssignmentSubmission, ExamSubmission
 from teachers_app.models import StudentMark
 
-import re
+
 def normalize_phone_number(raw_phone):
     if not raw_phone:
         return ""
@@ -16,7 +23,6 @@ def normalize_phone_number(raw_phone):
     if len(digits) == 9 and digits.startswith(("7", "1")):
         return "254" + digits
     return digits
-    
 
 
 class ParentStudentMarkSerializer(serializers.ModelSerializer):
@@ -38,11 +44,78 @@ class ParentStudentMarkSerializer(serializers.ModelSerializer):
         ]
 
 
+class ParentFeePaymentSerializer(serializers.ModelSerializer):
+    method_display = serializers.CharField(source="get_method_display", read_only=True)
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = FeePayment
+        fields = [
+            "id",
+            "amount",
+            "method",
+            "method_display",
+            "reference_code",
+            "payer_phone",
+            "status",
+            "status_display",
+            "paid_at",
+        ]
+
+
+class ParentStudentFeeAccountSerializer(serializers.ModelSerializer):
+    term = serializers.CharField(source="fee_structure.term", read_only=True)
+    classroom_name = serializers.CharField(source="fee_structure.classroom.name", read_only=True)
+    due_date = serializers.DateField(source="fee_structure.due_date", read_only=True)
+    tuition_fee = serializers.DecimalField(
+        source="fee_structure.tuition_fee", max_digits=10, decimal_places=2, read_only=True
+    )
+    activity_fee = serializers.DecimalField(
+        source="fee_structure.activity_fee", max_digits=10, decimal_places=2, read_only=True
+    )
+    lunch_fee = serializers.DecimalField(
+        source="fee_structure.lunch_fee", max_digits=10, decimal_places=2, read_only=True
+    )
+    transport_fee = serializers.DecimalField(
+        source="fee_structure.transport_fee", max_digits=10, decimal_places=2, read_only=True
+    )
+    total_billed = serializers.DecimalField(
+        source="fee_structure.total_billed", max_digits=10, decimal_places=2, read_only=True
+    )
+    total_payable = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    total_paid = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    balance = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    payments = ParentFeePaymentSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = StudentFeeAccount
+        fields = [
+            "id",
+            "term",
+            "classroom_name",
+            "due_date",
+            "tuition_fee",
+            "activity_fee",
+            "lunch_fee",
+            "transport_fee",
+            "total_billed",
+            "arrears_carried_forward",
+            "discount_or_bursary",
+            "total_payable",
+            "total_paid",
+            "balance",
+            "payments",
+            "updated_at",
+        ]
+
+
 class ParentChildSerializer(serializers.ModelSerializer):
     full_name = serializers.SerializerMethodField()
     user_id = serializers.IntegerField(source="user.id", read_only=True)
     username = serializers.CharField(source="user.username", read_only=True)
     classroom_name = serializers.SerializerMethodField()
+    fee_accounts = ParentStudentFeeAccountSerializer(many=True, read_only=True)
+    current_fee_balance = serializers.SerializerMethodField()
 
     class Meta:
         model = StudentProfile
@@ -54,6 +127,8 @@ class ParentChildSerializer(serializers.ModelSerializer):
             "admission_number",
             "classroom_name",
             "gender",
+            "current_fee_balance",
+            "fee_accounts",
         ]
 
     def get_full_name(self, obj):
@@ -63,6 +138,12 @@ class ParentChildSerializer(serializers.ModelSerializer):
 
     def get_classroom_name(self, obj):
         return obj.classroom.name if obj.classroom else None
+
+    def get_current_fee_balance(self, obj):
+        latest_account = obj.fee_accounts.first()
+        if latest_account:
+            return latest_account.balance
+        return Decimal("0.00")
 
 
 class ParentAssignmentSubmissionSerializer(serializers.ModelSerializer):
@@ -137,10 +218,3 @@ class ParentProfileDetailSerializer(serializers.ModelSerializer):
             instance.phone_number = normalize_phone_number(validated_data["phone_number"])
 
         return super().update(instance, validated_data)
-
-   
-
-
-    
-
-   

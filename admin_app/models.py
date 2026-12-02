@@ -103,3 +103,120 @@ class TeacherProfile(models.Model):
         return f"{self.user.first_name} {self.surname or ''} {self.user.last_name} - TSC: {self.tsc_number}"
 
 
+from decimal import Decimal
+from django.db import models
+from django.db.models import Sum
+
+
+class FeeStructure(models.Model):
+    """Termly fee schedule tied directly to your Classroom model."""
+    classroom = models.ForeignKey(
+        "Classroom",
+        on_delete=models.CASCADE,
+        related_name="fee_structures",
+    )
+    term = models.CharField(max_length=50)  # e.g., "Term 1 2026"
+    tuition_fee = models.DecimalField(max_digits=10, decimal_places=2)
+    activity_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    lunch_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    transport_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    due_date = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("classroom", "term")
+        ordering = ["-created_at"]
+
+    @property
+    def total_billed(self) -> Decimal:
+        return (
+            self.tuition_fee
+            + self.activity_fee
+            + self.lunch_fee
+            + self.transport_fee
+        )
+
+    def __str__(self):
+        return f"{self.classroom.name} - {self.term} (KES {self.total_billed:,.2f})"
+
+
+class StudentFeeAccount(models.Model):
+    """Tracks a specific StudentProfile's fee obligation for a term."""
+    student = models.ForeignKey(
+        "admin_app.StudentProfile",
+        on_delete=models.CASCADE,
+        related_name="fee_accounts",
+    )
+    fee_structure = models.ForeignKey(
+        FeeStructure,
+        on_delete=models.PROTECT,
+        related_name="student_accounts",
+    )
+    arrears_carried_forward = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    discount_or_bursary = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("student", "fee_structure")
+        ordering = ["-fee_structure__created_at"]
+
+    @property
+    def total_payable(self) -> Decimal:
+        return (
+            self.fee_structure.total_billed
+            + self.arrears_carried_forward
+            - self.discount_or_bursary
+        )
+
+    @property
+    def total_paid(self) -> Decimal:
+        total = self.payments.filter(status="COMPLETED").aggregate(
+            total=Sum("amount")
+        )["total"]
+        return total or Decimal("0.00")
+
+    @property
+    def balance(self) -> Decimal:
+        return self.total_payable - self.total_paid
+
+    def __str__(self):
+        return f"{self.student} - {self.fee_structure.term} (Bal: KES {self.balance:,.2f})"
+
+
+class FeePayment(models.Model):
+    """Records M-Pesa, bank, or cash payments against a student's fee account."""
+    PAYMENT_METHODS = [
+        ("MPESA", "M-Pesa"),
+        ("BANK", "Bank Transfer / Slip"),
+        ("CASH", "Cash / Cheque"),
+    ]
+    STATUS_CHOICES = [
+        ("PENDING", "Pending"),
+        ("COMPLETED", "Completed"),
+        ("FAILED", "Failed"),
+    ]
+
+    fee_account = models.ForeignKey(
+        StudentFeeAccount,
+        on_delete=models.CASCADE,
+        related_name="payments",
+    )
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    method = models.CharField(max_length=20, choices=PAYMENT_METHODS, default="MPESA")
+    reference_code = models.CharField(max_length=50, unique=True)  # e.g. M-Pesa code SJK82910PL
+    payer_phone = models.CharField(max_length=20, blank=True)
+    checkout_request_id = models.CharField(max_length=100, blank=True, db_index=True)  # For Daraja STK callback
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="COMPLETED")
+    paid_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-paid_at"]
+
+    def save(self, *args, **kwargs):
+        if self.payer_phone:
+            self.payer_phone = normalize_phone_number(self.payer_phone)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.reference_code} - KES {self.amount:,.2f}"
+

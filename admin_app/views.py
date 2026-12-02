@@ -5,7 +5,14 @@ from rest_framework import generics
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAdminUser
 
-from .models import Classroom, StudentProfile, TeacherProfile
+from .models import (
+    Classroom,
+    StudentProfile,
+    TeacherProfile,
+    ParentProfile,
+    FeePayment,
+    StudentFeeAccount,
+)
 from .serializers import (
     ClassroomSerializer,
     StudentProfileSerializer,
@@ -15,22 +22,24 @@ from .serializers import (
     ExamPostSerializer,
     AssignmentSubmissionSerializer,
     ExamSubmissionSerializer,
+    AdminFeePaymentSerializer,
+    AdminFeeAccountSerializer,
 )
 
-from student_app.models import (
+from student_app.models import AssignmentSubmission, ExamSubmission
+from teachers_app.models import (
     Assignment_post,
     Exam_post,
-    AssignmentSubmission,
-    ExamSubmission,
+    TeacherRevisionMaterial,
+    TeacherAttendance,
 )
 
-from teachers_app.models import TeacherAttendance
-
-
-
 from accounts.views import IsAdminRole
-from teachers_app.models import Assignment_post, Exam_post, TeacherRevisionMaterial
 
+
+# ==========================================
+# DELETE VIEWS FOR POSTED CONTENT
+# ==========================================
 
 class AdminAssignmentPostDeleteView(generics.DestroyAPIView):
     queryset = Assignment_post.objects.all()
@@ -122,29 +131,21 @@ class AdminTeacherAttendanceListView(generics.ListAPIView):
     permission_classes = [IsAdminUser]
 
     def get_queryset(self):
-
         now = timezone.localtime()
         today = now.date()
         current_time = now.time()
 
         ABSENT_DEADLINE = time(16, 30)
 
-        # Get all teachers
-        all_teachers = TeacherProfile.objects.all()
-
         # Ensure every teacher has an attendance record for today
-        for teacher in all_teachers:
-
-            attendance, created = TeacherAttendance.objects.get_or_create(
+        for teacher in TeacherProfile.objects.all():
+            attendance, _ = TeacherAttendance.objects.get_or_create(
                 teacher=teacher,
                 date=today,
-                defaults={
-                    'status': 'Pending'
-                }
+                defaults={'status': 'Pending'},
             )
 
-            # Mark teachers absent after 4:30 PM
-            # if they have not checked in
+            # Mark absent after 4:30 PM if they haven't checked in
             if (
                 current_time >= ABSENT_DEADLINE
                 and not attendance.check_in_time
@@ -153,15 +154,11 @@ class AdminTeacherAttendanceListView(generics.ListAPIView):
                 attendance.status = 'Absent'
                 attendance.save(update_fields=['status'])
 
-        # Return attendance history
-        return TeacherAttendance.objects.all().order_by(
-            '-date',
-            '-check_in_time'
-        )
+        return TeacherAttendance.objects.all().order_by('-date', '-check_in_time')
 
 
 # ==========================================
-# ASSIGNMENTS POSTED BY TEACHERS
+# ASSIGNMENTS / EXAMS POSTED BY TEACHERS
 # ==========================================
 
 class AdminAssignmentPostListView(generics.ListCreateAPIView):
@@ -170,10 +167,6 @@ class AdminAssignmentPostListView(generics.ListCreateAPIView):
     permission_classes = [IsAdminUser]
 
 
-# ==========================================
-# EXAMS POSTED BY TEACHERS
-# ==========================================
-
 class AdminExamPostListView(generics.ListCreateAPIView):
     queryset = Exam_post.objects.all()
     serializer_class = ExamPostSerializer
@@ -181,7 +174,7 @@ class AdminExamPostListView(generics.ListCreateAPIView):
 
 
 # ==========================================
-# STUDENT ASSIGNMENT SUBMISSIONS
+# STUDENT SUBMISSIONS
 # ==========================================
 
 class AdminAssignmentSubmissionListView(generics.ListAPIView):
@@ -190,24 +183,13 @@ class AdminAssignmentSubmissionListView(generics.ListAPIView):
     permission_classes = [IsAdminUser]
 
     def get_queryset(self):
-
         queryset = super().get_queryset()
-
-        # Optional filtering:
         # /api/admin/submissions/assignments/?is_marked=false
-
         is_marked = self.request.query_params.get('is_marked')
-
         if is_marked is not None:
-            marked_bool = is_marked.lower() == 'true'
-            queryset = queryset.filter(is_marked=marked_bool)
-
+            queryset = queryset.filter(is_marked=(is_marked.lower() == 'true'))
         return queryset
 
-
-# ==========================================
-# STUDENT EXAM SUBMISSIONS
-# ==========================================
 
 class AdminExamSubmissionListView(generics.ListAPIView):
     queryset = ExamSubmission.objects.all()
@@ -215,16 +197,74 @@ class AdminExamSubmissionListView(generics.ListAPIView):
     permission_classes = [IsAdminUser]
 
     def get_queryset(self):
-
         queryset = super().get_queryset()
-
-        # Optional filtering:
         # /api/admin/submissions/exams/?is_marked=true
-
         is_marked = self.request.query_params.get('is_marked')
-
         if is_marked is not None:
-            marked_bool = is_marked.lower() == 'true'
-            queryset = queryset.filter(is_marked=marked_bool)
-
+            queryset = queryset.filter(is_marked=(is_marked.lower() == 'true'))
         return queryset
+
+
+# ==========================================
+# FEE PAYMENTS (made by parents)
+# ==========================================
+
+class AdminFeePaymentListView(generics.ListAPIView):
+    """
+    GET /api/admin/fees/payments/
+    Optional filters: ?status=COMPLETED|PENDING|FAILED  ?term=Term 1 2026
+                      ?student=<id>  ?classroom=<id>
+    """
+    serializer_class = AdminFeePaymentSerializer
+    permission_classes = [IsAdminUser]
+
+    def get_queryset(self):
+        qs = FeePayment.objects.select_related(
+            'fee_account__student__user',
+            'fee_account__student__classroom',
+            'fee_account__fee_structure',
+        )
+        p = self.request.query_params
+        if p.get('status'):
+            qs = qs.filter(status=p['status'].upper())
+        if p.get('term'):
+            qs = qs.filter(fee_account__fee_structure__term__iexact=p['term'].strip())
+        if p.get('student'):
+            qs = qs.filter(fee_account__student_id=p['student'])
+        if p.get('classroom'):
+            qs = qs.filter(fee_account__student__classroom_id=p['classroom'])
+        return qs.order_by('-paid_at', '-id')
+
+    def get_serializer_context(self):
+        ctx = super().get_serializer_context()
+        ctx['parent_by_phone'] = {
+            pp.phone_number: pp.full_name
+            for pp in ParentProfile.objects.select_related('user').exclude(phone_number='')
+        }
+        return ctx
+
+
+# ==========================================
+# FEE ACCOUNTS (balances per student/term)
+# ==========================================
+
+class AdminFeeAccountListView(generics.ListAPIView):
+    """
+    GET /api/admin/fees/accounts/
+    Optional filters: ?term=...  ?student=<id>  ?classroom=<id>
+    """
+    serializer_class = AdminFeeAccountSerializer
+    permission_classes = [IsAdminUser]
+
+    def get_queryset(self):
+        qs = StudentFeeAccount.objects.select_related(
+            'student__user', 'student__classroom', 'fee_structure'
+        ).prefetch_related('payments')  # total_paid/balance read payments per account
+        p = self.request.query_params
+        if p.get('term'):
+            qs = qs.filter(fee_structure__term__iexact=p['term'].strip())
+        if p.get('student'):
+            qs = qs.filter(student_id=p['student'])
+        if p.get('classroom'):
+            qs = qs.filter(student__classroom_id=p['classroom'])
+        return qs.order_by('student__admission_number', '-id')

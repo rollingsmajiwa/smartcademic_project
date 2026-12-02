@@ -12,7 +12,10 @@ from .views import (
     AdminAssignmentSubmissionListView,
     AdminExamSubmissionListView,
     AdminAssignmentPostDeleteView,
-    AdminExamPostDeleteView,AdminRevisionMaterialDeleteView
+    AdminExamPostDeleteView,
+    AdminRevisionMaterialDeleteView,
+    AdminFeePaymentListView,
+    AdminFeeAccountListView,
 )
 
 urlpatterns = [
@@ -20,27 +23,30 @@ urlpatterns = [
     path('exams/<int:pk>/', AdminExamPostDeleteView.as_view()),
     path('materials/<int:pk>/', AdminRevisionMaterialDeleteView.as_view()),
 
-
-    # Classroom endpoints
+    # Classrooms
     path('classrooms/', ClassroomListCreateView.as_view(), name='admin-classroom-list-create'),
     path('classrooms/<int:pk>/', ClassroomDetailView.as_view(), name='admin-classroom-detail'),
 
-    # Student endpoints (Add, View, Edit, Delete)
+    # Students
     path('students/', StudentListCreateView.as_view(), name='admin-student-list-create'),
     path('students/<int:pk>/', StudentDetailView.as_view(), name='admin-student-detail'),
 
-    # Teacher endpoints (Add, View, Edit, Delete)
+    # Teachers
     path('teachers/', TeacherListCreateView.as_view(), name='admin-teacher-list-create'),
     path('teachers/<int:pk>/', TeacherDetailView.as_view(), name='admin-teacher-detail'),
 
-    # Teacher Attendance tracking
+    # Teacher attendance
     path('attendance/teachers/', AdminTeacherAttendanceListView.as_view(), name='admin-teacher-attendance'),
 
-    # Assigned work view
+    # Posted work
     path('assignments/posts/', AdminAssignmentPostListView.as_view(), name='admin-assignment-posts'),
     path('exams/posts/', AdminExamPostListView.as_view(), name='admin-exam-posts'),
 
-    # Student submissions (Marked / Unmarked)
+    # Student submissions
     path('submissions/assignments/', AdminAssignmentSubmissionListView.as_view(), name='admin-assignment-submissions'),
-    path('submissions/exams/', AdminExamSubmissionListView.as_view(), name='admin-exam-submissions')
+    path('submissions/exams/', AdminExamSubmissionListView.as_view(), name='admin-exam-submissions'),
+
+    # Fees
+    path('fees/payments/', AdminFeePaymentListView.as_view(), name='admin-fee-payments'),
+    path('fees/accounts/', AdminFeeAccountListView.as_view(), name='admin-fee-accounts'),
 ]

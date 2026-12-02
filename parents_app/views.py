@@ -31,6 +31,208 @@ from .serializers import (
     ParentProfileDetailSerializer,
     ParentStudentMarkSerializer,
 )
+from decimal import Decimal, InvalidOperation
+import uuid
+
+from django.db import transaction
+from rest_framework import permissions
+from admin_app.models import FeePayment, StudentFeeAccount
+from .serializers import (
+    ParentChildSerializer,
+    ParentFeePaymentSerializer,
+    ParentStudentFeeAccountSerializer,
+    normalize_phone_number,
+)
+
+
+class IsParentUser(permissions.BasePermission):
+    """Ensures the authenticated user has an associated ParentProfile."""
+
+    message = "Only parent accounts can access this resource."
+
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+        return ParentProfile.objects.filter(user=request.user).exists()
+
+
+class ParentFeesView(APIView):
+    """
+    GET /me/fees/
+    Optional query params:
+      - ?child=<student_profile_id>
+      - ?term=<term_string> (e.g., "Term 1 2026")
+    """
+
+    permission_classes = [permissions.IsAuthenticated, IsParentUser]
+
+    def get(self, request):
+        parent = get_object_or_404(
+            ParentProfile.objects.prefetch_related(
+                "children__user",
+                "children__classroom",
+                "children__fee_accounts__fee_structure__classroom",
+                "children__fee_accounts__payments",
+            ),
+            user=request.user,
+        )
+
+        children_qs = parent.children.all()
+        child_id = request.query_params.get("child")
+        term_filter = request.query_params.get("term")
+
+        if child_id:
+            selected_child = children_qs.filter(pk=child_id).first()
+            if not selected_child:
+                return Response(
+                    {"detail": "Child not found or not linked to your parent account."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            target_children = [selected_child]
+        else:
+            target_children = list(children_qs)
+
+        accounts_qs = StudentFeeAccount.objects.filter(
+            student__in=target_children
+        ).select_related(
+            "student__user",
+            "fee_structure__classroom",
+        ).prefetch_related("payments")
+
+        if term_filter:
+            accounts_qs = accounts_qs.filter(fee_structure__term__iexact=term_filter.strip())
+
+        total_balance = sum((acct.balance for acct in accounts_qs), Decimal("0.00"))
+        total_payable = sum((acct.total_payable for acct in accounts_qs), Decimal("0.00"))
+        total_paid = sum((acct.total_paid for acct in accounts_qs), Decimal("0.00"))
+
+        return Response(
+            {
+                "parent": {
+                    "id": parent.id,
+                    "full_name": parent.full_name,
+                    "phone_number": parent.phone_number,
+                },
+                "summary": {
+                    "total_payable": f"{total_payable:.2f}",
+                    "total_paid": f"{total_paid:.2f}",
+                    "total_balance": f"{total_balance:.2f}",
+                },
+                "children": ParentChildSerializer(target_children, many=True).data,
+                "fee_accounts": ParentStudentFeeAccountSerializer(accounts_qs, many=True).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ParentFeePayView(APIView):
+    """
+    POST /me/fees/pay/
+    Payload:
+      {
+        "child_id": 1,
+        "fee_account_id": 3,   // optional; defaults to the child's latest fee account
+        "amount": 5000,
+        "phone_number": "0712345678" // optional; defaults to parent's normalized phone_number
+      }
+    """
+
+    permission_classes = [permissions.IsAuthenticated, IsParentUser]
+
+    @transaction.atomic
+    def post(self, request):
+        parent = get_object_or_404(
+            ParentProfile.objects.prefetch_related("children"),
+            user=request.user,
+        )
+
+        child_id = request.data.get("child_id")
+        if not child_id:
+            return Response(
+                {"detail": "child_id is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        child = parent.children.filter(pk=child_id).first()
+        if not child:
+            return Response(
+                {"detail": "Child not found or not linked to your parent account."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        fee_account_id = request.data.get("fee_account_id")
+        if fee_account_id:
+            fee_account = get_object_or_404(
+                StudentFeeAccount.objects.select_related("fee_structure", "student"),
+                pk=fee_account_id,
+                student=child,
+            )
+        else:
+            fee_account = (
+                StudentFeeAccount.objects.select_related("fee_structure", "student")
+                .filter(student=child)
+                .first()
+            )
+            if not fee_account:
+                return Response(
+                    {"detail": "No fee account found for this student."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+        raw_amount = request.data.get("amount")
+        try:
+            amount = Decimal(str(raw_amount)).quantize(Decimal("0.01"))
+        except (InvalidOperation, TypeError, ValueError):
+            return Response(
+                {"amount": ["Enter a valid payment amount."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if amount <= Decimal("0.00"):
+            return Response(
+                {"amount": ["Payment amount must be greater than zero."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        raw_phone = request.data.get("phone_number") or parent.phone_number
+        phone_number = normalize_phone_number(raw_phone)
+        if not phone_number or not phone_number.startswith("254") or len(phone_number) != 12:
+            return Response(
+                {"phone_number": ["Enter a valid Kenyan M-Pesa number (e.g., 0712345678 or 254712345678)."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Temporary reference until Safaricom Daraja STK Push callback updates M-Pesa receipt code
+        temp_ref = f"PENDING-{uuid.uuid4().hex[:12].upper()}"
+
+        payment = FeePayment.objects.create(
+            fee_account=fee_account,
+            amount=amount,
+            method="MPESA",
+            reference_code=temp_ref,
+            payer_phone=phone_number,
+            status="PENDING",
+        )
+
+        # TODO: Call your Safaricom Daraja STK Push service here and save CheckoutRequestID:
+        # stk_response = initiate_stk_push(
+        #     phone_number=phone_number,
+        #     amount=int(amount),
+        #     account_reference=child.admission_number,
+        #     transaction_desc=f"{fee_account.fee_structure.term} Fees",
+        # )
+        # payment.checkout_request_id = stk_response.get("CheckoutRequestID", "")
+        # payment.save(update_fields=["checkout_request_id"])
+
+        return Response(
+            {
+                "message": f"M-Pesa STK prompt prepared for KES {amount:,.2f} on {phone_number}.",
+                "payment": ParentFeePaymentSerializer(payment).data,
+                "updated_balance": f"{fee_account.balance:.2f}",
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
 
 logger = logging.getLogger(__name__)
 

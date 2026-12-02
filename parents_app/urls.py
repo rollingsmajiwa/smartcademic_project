@@ -5,6 +5,8 @@ from .views import (
     AdminParentListView,
     AdminStudentSearchView,
     ParentChildrenListView,
+    ParentFeePayView,
+    ParentFeesView,
     ParentMarksView,
     ParentMeView,
     ParentReportCardView,
@@ -18,6 +20,8 @@ urlpatterns = [
     path("me/submissions/", ParentSubmissionsView.as_view(), name="parent-submissions"),
     path("me/marks/", ParentMarksView.as_view(), name="parent-marks"),
     path("me/report-card/", ParentReportCardView.as_view(), name="parent-report-card"),
+    path("me/fees/", ParentFeesView.as_view(), name="parent-fees"),
+    path("me/fees/pay/", ParentFeePayView.as_view(), name="parent-fees-pay"),
     path("admin/parents/", AdminParentListView.as_view(), name="admin-parent-list"),
     path("admin/students/", AdminStudentSearchView.as_view(), name="admin-student-search"),
     path(
