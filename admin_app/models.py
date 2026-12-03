@@ -1,10 +1,12 @@
-from django.db import models
-from django.contrib.auth.models import User
-from django.utils import timezone
+from decimal import Decimal
 import re
-from django.db import models
 
-# for parents
+from django.contrib.auth.models import User
+from django.db import models
+from django.db.models import Sum
+from django.utils import timezone
+
+
 def normalize_phone_number(raw_phone: str | None) -> str:
     if not raw_phone:
         return ""
@@ -19,11 +21,15 @@ def normalize_phone_number(raw_phone: str | None) -> str:
 
 
 class ParentProfile(models.Model):
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='parent_profile')
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="parent_profile",
+    )
     phone_number = models.CharField(max_length=20, blank=True, db_index=True)
     children = models.ManyToManyField(
-        'admin_app.StudentProfile',
-        related_name='parents',
+        "admin_app.StudentProfile",
+        related_name="parents",
         blank=True,
     )
     created_at = models.DateTimeField(auto_now_add=True)
@@ -45,11 +51,11 @@ class Classroom(models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True, null=True)
     teacher = models.ForeignKey(
-        'admin_app.TeacherProfile',
+        "admin_app.TeacherProfile",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='classroom',
+        related_name="classroom",
     )
 
     def __str__(self):
@@ -61,12 +67,16 @@ class Classroom(models.Model):
 
 class StudentProfile(models.Model):
     GENDER_CHOICES = [
-        ('Male', 'Male'),
-        ('Female', 'Female'),
-        ('Other', 'Other'),
+        ("Male", "Male"),
+        ("Female", "Female"),
+        ("Other", "Other"),
     ]
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="student_profile")
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="student_profile",
+    )
     admission_number = models.CharField(max_length=50, unique=True)
     surname = models.CharField(max_length=100, blank=True, null=True)
     classroom = models.ForeignKey(
@@ -81,17 +91,24 @@ class StudentProfile(models.Model):
     raw_password = models.CharField(max_length=128, blank=True, null=True)
 
     def __str__(self):
-        return f"{self.user.first_name} {self.surname or ''} {self.user.last_name} ({self.admission_number})"
+        return (
+            f"{self.user.first_name} {self.surname or ''} {self.user.last_name} "
+            f"({self.admission_number})"
+        )
 
 
 class TeacherProfile(models.Model):
     GENDER_CHOICES = [
-        ('Male', 'Male'),
-        ('Female', 'Female'),
-        ('Other', 'Other'),
+        ("Male", "Male"),
+        ("Female", "Female"),
+        ("Other", "Other"),
     ]
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="admin_teacher_profile")
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="admin_teacher_profile",
+    )
     tsc_number = models.CharField(max_length=50, unique=True)
     surname = models.CharField(max_length=100, blank=True, null=True)
     gender = models.CharField(max_length=10, choices=GENDER_CHOICES, null=True, blank=True)
@@ -100,16 +117,15 @@ class TeacherProfile(models.Model):
     department = models.CharField(max_length=100, blank=True, null=True)
 
     def __str__(self):
-        return f"{self.user.first_name} {self.surname or ''} {self.user.last_name} - TSC: {self.tsc_number}"
-
-
-from decimal import Decimal
-from django.db import models
-from django.db.models import Sum
+        return (
+            f"{self.user.first_name} {self.surname or ''} {self.user.last_name} "
+            f"- TSC: {self.tsc_number}"
+        )
 
 
 class FeeStructure(models.Model):
     """Termly fee schedule tied directly to your Classroom model."""
+
     classroom = models.ForeignKey(
         "Classroom",
         on_delete=models.CASCADE,
@@ -130,10 +146,10 @@ class FeeStructure(models.Model):
     @property
     def total_billed(self) -> Decimal:
         return (
-            self.tuition_fee
-            + self.activity_fee
-            + self.lunch_fee
-            + self.transport_fee
+            (self.tuition_fee or Decimal("0.00"))
+            + (self.activity_fee or Decimal("0.00"))
+            + (self.lunch_fee or Decimal("0.00"))
+            + (self.transport_fee or Decimal("0.00"))
         )
 
     def __str__(self):
@@ -142,6 +158,7 @@ class FeeStructure(models.Model):
 
 class StudentFeeAccount(models.Model):
     """Tracks a specific StudentProfile's fee obligation for a term."""
+
     student = models.ForeignKey(
         "admin_app.StudentProfile",
         on_delete=models.CASCADE,
@@ -162,11 +179,10 @@ class StudentFeeAccount(models.Model):
 
     @property
     def total_payable(self) -> Decimal:
-        return (
-            self.fee_structure.total_billed
-            + self.arrears_carried_forward
-            - self.discount_or_bursary
-        )
+        billed = self.fee_structure.total_billed if self.fee_structure else Decimal("0.00")
+        arrears = self.arrears_carried_forward or Decimal("0.00")
+        discount = self.discount_or_bursary or Decimal("0.00")
+        return billed + arrears - discount
 
     @property
     def total_paid(self) -> Decimal:
@@ -185,6 +201,7 @@ class StudentFeeAccount(models.Model):
 
 class FeePayment(models.Model):
     """Records M-Pesa, bank, or cash payments against a student's fee account."""
+
     PAYMENT_METHODS = [
         ("MPESA", "M-Pesa"),
         ("BANK", "Bank Transfer / Slip"),
@@ -203,9 +220,9 @@ class FeePayment(models.Model):
     )
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     method = models.CharField(max_length=20, choices=PAYMENT_METHODS, default="MPESA")
-    reference_code = models.CharField(max_length=50, unique=True)  # e.g. M-Pesa code SJK82910PL
+    reference_code = models.CharField(max_length=50, unique=True)
     payer_phone = models.CharField(max_length=20, blank=True)
-    checkout_request_id = models.CharField(max_length=100, blank=True, db_index=True)  # For Daraja STK callback
+    checkout_request_id = models.CharField(max_length=100, blank=True, db_index=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="COMPLETED")
     paid_at = models.DateTimeField(auto_now_add=True)
 
@@ -219,4 +236,3 @@ class FeePayment(models.Model):
 
     def __str__(self):
         return f"{self.reference_code} - KES {self.amount:,.2f}"
-

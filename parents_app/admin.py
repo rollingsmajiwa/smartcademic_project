@@ -1,3 +1,5 @@
+from decimal import Decimal, InvalidOperation
+
 from django.contrib import admin
 from django.utils.html import format_html
 
@@ -8,6 +10,23 @@ from admin_app.models import (
     StudentFeeAccount,
     StudentProfile,
 )
+
+
+def _to_decimal(value, default=Decimal("0.00")):
+    if value is None or isinstance(value, bool):
+        return default
+    if isinstance(value, Decimal):
+        return value
+    try:
+        cleaned = str(value).replace("KES", "").replace(",", "").strip()
+        return Decimal(cleaned)
+    except (InvalidOperation, TypeError, ValueError):
+        return default
+
+
+def _format_kes(value):
+    amount = _to_decimal(value)
+    return f"KES {amount:,.2f}"
 
 
 @admin.register(ParentProfile)
@@ -28,7 +47,9 @@ class ParentProfileAdmin(admin.ModelAdmin):
     children_count.short_description = "Linked Children"
 
 
-@admin.action(description="Generate fee accounts for students in selected fee structure's class")
+@admin.action(
+    description="Generate fee accounts for students in selected fee structure's class"
+)
 def generate_student_fee_accounts(modeladmin, request, queryset):
     created_count = 0
     for fee_structure in queryset:
@@ -65,7 +86,7 @@ class FeeStructureAdmin(admin.ModelAdmin):
     actions = [generate_student_fee_accounts]
 
     def get_total_billed(self, obj):
-        return f"KES {obj.total_billed:,.2f}"
+        return _format_kes(getattr(obj, "total_billed", None))
 
     get_total_billed.short_description = "Total Billed"
 
@@ -99,27 +120,27 @@ class StudentFeeAccountAdmin(admin.ModelAdmin):
     readonly_fields = ("updated_at",)
 
     def get_term(self, obj):
-        return obj.fee_structure.term
+        return obj.fee_structure.term if obj.fee_structure else "-"
 
     get_term.short_description = "Term"
 
     def get_total_payable(self, obj):
-        return f"KES {obj.total_payable:,.2f}"
+        return _format_kes(getattr(obj, "total_payable", None))
 
     get_total_payable.short_description = "Total Payable"
 
     def get_total_paid(self, obj):
-        return f"KES {obj.total_paid:,.2f}"
+        return _format_kes(getattr(obj, "total_paid", None))
 
     get_total_paid.short_description = "Total Paid"
 
     def get_colored_balance(self, obj):
-        bal = obj.balance
-        color = "#dc3545" if bal > 0 else "#198754"
+        bal = _to_decimal(getattr(obj, "balance", None))
+        color = "#dc3545" if bal > Decimal("0.00") else "#198754"
         return format_html(
-            '<strong style="color: {};">KES {:,.2f}</strong>',
+            '<strong style="color: {};">{}</strong>',
             color,
-            bal,
+            _format_kes(bal),
         )
 
     get_colored_balance.short_description = "Balance"
@@ -147,6 +168,6 @@ class FeePaymentAdmin(admin.ModelAdmin):
     readonly_fields = ("paid_at",)
 
     def get_amount(self, obj):
-        return f"KES {obj.amount:,.2f}"
+        return _format_kes(getattr(obj, "amount", None))
 
     get_amount.short_description = "Amount"
