@@ -222,6 +222,7 @@ MPESA_CONSUMER_SECRET = os.getenv("MPESA_CONSUMER_SECRET")
 MPESA_SHORTCODE = os.getenv("MPESA_SHORTCODE")
 MPESA_PASSKEY = os.getenv("MPESA_PASSKEY")
 MPESA_BASE_URL = os.getenv("MPESA_BASE_URL")
+MPESA_CALLBACK_SECRET = os.getenv("MPESA_CALLBACK_SECRET")
 MPESA_CALLBACK_URL = (
     "https://smartcademic-project.onrender.com"
     f"/api/parents/mpesa/callback/{MPESA_CALLBACK_SECRET}/"
