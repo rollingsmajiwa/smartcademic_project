@@ -1,5 +1,5 @@
 from django.urls import path
-
+from .mpesa_views import MpesaCallbackView
 from .views import (
     AdminParentChildrenView,
     AdminParentListView,
@@ -30,4 +30,5 @@ urlpatterns = [
         name="admin-parent-children",
     ),
     path("whatsapp/webhook/", WhatsAppWebhookView.as_view(), name="parent-whatsapp-webhook"),
+    path("mpesa/callback/<str:secret>/", MpesaCallbackView.as_view(), name="mpesa-callback"),
 ]

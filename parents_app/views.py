@@ -43,6 +43,7 @@ from .serializers import (
     ParentStudentFeeAccountSerializer,
     normalize_phone_number,
 )
+from .daraja import DarajaError, initiate_stk_push
 
 
 class IsParentUser(permissions.BasePermission):
@@ -214,25 +215,40 @@ class ParentFeePayView(APIView):
             status="PENDING",
         )
 
-        # TODO: Call your Safaricom Daraja STK Push service here and save CheckoutRequestID:
-        # stk_response = initiate_stk_push(
-        #     phone_number=phone_number,
-        #     amount=int(amount),
-        #     account_reference=child.admission_number,
-        #     transaction_desc=f"{fee_account.fee_structure.term} Fees",
-        # )
-        # payment.checkout_request_id = stk_response.get("CheckoutRequestID", "")
-        # payment.save(update_fields=["checkout_request_id"])
+        temp_ref = f"PENDING-{uuid.uuid4().hex[:12].upper()}"
+
+        payment = FeePayment.objects.create(
+            fee_account=fee_account,
+            amount=amount,
+            method="MPESA",
+            reference_code=temp_ref,
+            payer_phone=phone_number,
+            status="PENDING",
+        )
+
+        try:
+            stk = initiate_stk_push(
+                phone_number=phone_number,
+                amount=int(amount),
+                account_reference=child.admission_number,
+                description=f"{fee_account.fee_structure.term} Fees",
+            )
+        except DarajaError as exc:
+            payment.status = "FAILED"
+            payment.save(update_fields=["status"])
+            return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+
+        payment.checkout_request_id = stk.get("CheckoutRequestID", "")
+        payment.save(update_fields=["checkout_request_id"])
 
         return Response(
             {
-                "message": f"M-Pesa STK prompt prepared for KES {amount:,.2f} on {phone_number}.",
+                "message": f"M-Pesa prompt sent to {phone_number}. Enter your PIN to pay KES {amount:,.2f}.",
                 "payment": ParentFeePaymentSerializer(payment).data,
                 "updated_balance": f"{fee_account.balance:.2f}",
             },
             status=status.HTTP_201_CREATED,
         )
-
 
 logger = logging.getLogger(__name__)
 

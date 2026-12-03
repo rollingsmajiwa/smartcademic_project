@@ -215,3 +215,14 @@ EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = f'SmartAcademic Support <{EMAIL_HOST_USER or "support@smartacademic.local"}>'
+
+MPESA_ENVIRONMENT = os.getenv("MPESA_ENVIRONMENT")
+MPESA_CONSUMER_KEY = os.getenv("MPESA_CONSUMER_KEY")
+MPESA_CONSUMER_SECRET = os.getenv("MPESA_CONSUMER_SECRET")
+MPESA_SHORTCODE = os.getenv("MPESA_SHORTCODE")
+MPESA_PASSKEY = os.getenv("MPESA_PASSKEY")
+MPESA_BASE_URL = os.getenv("MPESA_BASE_URL")
+MPESA_CALLBACK_URL = (
+    "https://smartcademic-project.onrender.com"
+    f"/api/parents/mpesa/callback/{MPESA_CALLBACK_SECRET}/"
+)
