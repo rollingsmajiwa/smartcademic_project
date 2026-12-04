@@ -44,6 +44,8 @@ from .serializers import (
     normalize_phone_number,
 )
 from .daraja import DarajaError, initiate_stk_push
+from datetime import timedelta
+from django.utils import timezone
 
 
 class IsParentUser(permissions.BasePermission):
@@ -194,6 +196,17 @@ class ParentFeePayView(APIView):
                 {"amount": ["Payment amount must be greater than zero."]},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        balance = fee_account.balance
+        if balance <= Decimal("0.00"):
+            return Response(
+                {"detail": "This term is fully paid. There is no balance to pay."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if amount > balance:
+            return Response(
+                {"amount": [f"Amount exceeds the outstanding balance of KES {balance:,.2f}."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         raw_phone = request.data.get("phone_number") or parent.phone_number
         phone_number = normalize_phone_number(raw_phone)
@@ -201,6 +214,19 @@ class ParentFeePayView(APIView):
             return Response(
                 {"phone_number": ["Enter a valid Kenyan M-Pesa number (e.g., 0712345678 or 254712345678)."]},
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+                
+
+        StudentFeeAccount.objects.select_for_update().get(pk=fee_account.pk)
+
+        if FeePayment.objects.filter(
+            fee_account=fee_account,
+            status="PENDING",
+            paid_at__gte=timezone.now() - timedelta(minutes=2),
+        ).exists():
+            return Response(
+                {"detail": "An M-Pesa prompt was just sent for this account. Enter your PIN on your phone, or wait 2 minutes before trying again."},
+                status=status.HTTP_409_CONFLICT,
             )
 
         # Temporary reference until Safaricom Daraja STK Push callback updates M-Pesa receipt code

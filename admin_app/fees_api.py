@@ -50,10 +50,11 @@ class FeeStructureSerializer(serializers.ModelSerializer):
         return obj.classroom.student_profiles.count()
 
     def validate_term(self, value):
+        import re
         value = " ".join(value.split())
-        if not value:
-            raise serializers.ValidationError("Enter a term, for example Term 1 2026.")
-        return value
+        if not re.fullmatch(r"Term [1-3] \d{4}", value, flags=re.IGNORECASE):
+            raise serializers.ValidationError("Use the format 'Term 1 2026'.")
+        return value.title()  # normalises to "Term 1 2026"
 
     def validate(self, attrs):
         for field in ("tuition_fee", "activity_fee", "lunch_fee", "transport_fee"):
@@ -98,6 +99,13 @@ class FeeAccountSerializer(serializers.ModelSerializer):
         return _student_full_name(obj.student)
 
     def validate(self, attrs):
+        structure = attrs.get("fee_structure", getattr(self.instance, "fee_structure", None))
+        arrears = attrs.get("arrears_carried_forward", getattr(self.instance, "arrears_carried_forward", 0)) or 0
+        discount = attrs.get("discount_or_bursary", getattr(self.instance, "discount_or_bursary", 0)) or 0
+        if structure and discount > structure.total_billed + arrears:
+            raise serializers.ValidationError(
+                {"discount_or_bursary": ["Bursary cannot be more than the amount billed plus arrears."]}
+            )
         for field in ("arrears_carried_forward", "discount_or_bursary"):
             if attrs.get(field) is not None and attrs[field] < 0:
                 raise serializers.ValidationError({field: ["Amount cannot be negative."]})
@@ -111,6 +119,7 @@ class FeeAccountSerializer(serializers.ModelSerializer):
                     "This student already has an account for that fee structure."
                 )
         return attrs
+        
 
     def update(self, instance, validated_data):
         # Only the adjustments can change; the student and structure are fixed.
