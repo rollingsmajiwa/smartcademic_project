@@ -15,7 +15,14 @@ from .views import (
     AdminExamPostDeleteView,
     AdminRevisionMaterialDeleteView,
     AdminFeePaymentListView,
-    AdminFeeAccountListView,
+)
+from .fees_api import (
+    FeeStructureListCreateView,
+    FeeStructureDetailView,
+    FeeStructureGenerateAccountsView,
+    FeeAccountListCreateView,
+    FeeAccountDetailView,
+    RecordFeePaymentView,
 )
 
 urlpatterns = [
@@ -46,7 +53,20 @@ urlpatterns = [
     path('submissions/assignments/', AdminAssignmentSubmissionListView.as_view(), name='admin-assignment-submissions'),
     path('submissions/exams/', AdminExamSubmissionListView.as_view(), name='admin-exam-submissions'),
 
-    # Fees
+    # Fees: payments list + manual recording
     path('fees/payments/', AdminFeePaymentListView.as_view(), name='admin-fee-payments'),
-    path('fees/accounts/', AdminFeeAccountListView.as_view(), name='admin-fee-accounts'),
+    path('fees/payments/record/', RecordFeePaymentView.as_view(), name='admin-fee-payment-record'),
+
+    # Fees: structures (per class and term)
+    path('fees/structures/', FeeStructureListCreateView.as_view(), name='admin-fee-structures'),
+    path('fees/structures/<int:pk>/', FeeStructureDetailView.as_view(), name='admin-fee-structure-detail'),
+    path(
+        'fees/structures/<int:pk>/generate-accounts/',
+        FeeStructureGenerateAccountsView.as_view(),
+        name='admin-fee-structure-generate',
+    ),
+
+    # Fees: student accounts
+    path('fees/accounts/', FeeAccountListCreateView.as_view(), name='admin-fee-accounts'),
+    path('fees/accounts/<int:pk>/', FeeAccountDetailView.as_view(), name='admin-fee-account-detail'),
 ]
