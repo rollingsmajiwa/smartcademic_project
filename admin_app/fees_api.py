@@ -5,6 +5,8 @@ Place this file in admin_app/ next to views.py. It is routed from admin_app/urls
 It imports from .models and .serializers only (never from views.py), so there is
 no circular import.
 """
+import logging
+import re
 import uuid
 from decimal import Decimal, InvalidOperation
 
@@ -17,6 +19,11 @@ from rest_framework.views import APIView
 
 from .models import FeePayment, FeeStructure, StudentFeeAccount, StudentProfile
 from .serializers import AdminFeePaymentSerializer
+from parents_app.fee_services import notify_payment_completed
+
+logger = logging.getLogger(__name__)
+
+TERM_RE = re.compile(r"^term\s*([1-3])\s*(\d{4})$", re.IGNORECASE)
 
 
 def _student_full_name(student):
@@ -50,11 +57,11 @@ class FeeStructureSerializer(serializers.ModelSerializer):
         return obj.classroom.student_profiles.count()
 
     def validate_term(self, value):
-        import re
-        value = " ".join(value.split())
-        if not re.fullmatch(r"Term [1-3] \d{4}", value, flags=re.IGNORECASE):
-            raise serializers.ValidationError("Use the format 'Term 1 2026'.")
-        return value.title()  # normalises to "Term 1 2026"
+        """Terms must look like 'Term 1 2026' so parent filters and reports always match."""
+        match = TERM_RE.match(" ".join(value.split()))
+        if not match:
+            raise serializers.ValidationError("Use the format 'Term 1 2026' (Term 1, 2 or 3, then the year).")
+        return f"Term {match.group(1)} {match.group(2)}"
 
     def validate(self, attrs):
         for field in ("tuition_fee", "activity_fee", "lunch_fee", "transport_fee"):
@@ -99,17 +106,25 @@ class FeeAccountSerializer(serializers.ModelSerializer):
         return _student_full_name(obj.student)
 
     def validate(self, attrs):
-        structure = attrs.get("fee_structure", getattr(self.instance, "fee_structure", None))
-        arrears = attrs.get("arrears_carried_forward", getattr(self.instance, "arrears_carried_forward", 0)) or 0
-        discount = attrs.get("discount_or_bursary", getattr(self.instance, "discount_or_bursary", 0)) or 0
-        if structure and discount > structure.total_billed + arrears:
-            raise serializers.ValidationError(
-                {"discount_or_bursary": ["Bursary cannot be more than the amount billed plus arrears."]}
-            )
+        # 1. No negative amounts.
         for field in ("arrears_carried_forward", "discount_or_bursary"):
             if attrs.get(field) is not None and attrs[field] < 0:
                 raise serializers.ValidationError({field: ["Amount cannot be negative."]})
 
+        # 2. A bursary can never exceed what is billed plus arrears.
+        structure = attrs.get("fee_structure", getattr(self.instance, "fee_structure", None))
+        arrears = attrs.get(
+            "arrears_carried_forward", getattr(self.instance, "arrears_carried_forward", 0)
+        ) or 0
+        discount = attrs.get(
+            "discount_or_bursary", getattr(self.instance, "discount_or_bursary", 0)
+        ) or 0
+        if structure and discount > structure.total_billed + arrears:
+            raise serializers.ValidationError(
+                {"discount_or_bursary": ["Bursary cannot be more than the amount billed plus arrears."]}
+            )
+
+        # 3. One account per student per structure.
         if self.instance is None:
             exists = StudentFeeAccount.objects.filter(
                 student=attrs["student"], fee_structure=attrs["fee_structure"]
@@ -119,7 +134,6 @@ class FeeAccountSerializer(serializers.ModelSerializer):
                     "This student already has an account for that fee structure."
                 )
         return attrs
-        
 
     def update(self, instance, validated_data):
         # Only the adjustments can change; the student and structure are fixed.
@@ -254,12 +268,11 @@ class RecordFeePaymentView(APIView):
     POST /api/admin/fees/payments/record/
     { "fee_account": 3, "amount": "5000", "method": "CASH|BANK|MPESA",
       "reference_code": "optional receipt/slip/M-Pesa code", "payer_phone": "optional" }
-    The payment is saved as COMPLETED immediately.
+    The payment is saved as COMPLETED immediately and the parent is notified on WhatsApp.
     """
     permission_classes = [IsAdminUser]
     METHODS = {"CASH", "BANK", "MPESA"}
 
-    @transaction.atomic
     def post(self, request):
         try:
             account_id = int(request.data.get("fee_account"))
@@ -268,10 +281,6 @@ class RecordFeePaymentView(APIView):
                 {"fee_account": ["Choose a student fee account."]},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        account = get_object_or_404(
-            StudentFeeAccount.objects.select_related("student__user", "fee_structure"),
-            pk=account_id,
-        )
 
         try:
             amount = Decimal(str(request.data.get("amount"))).quantize(Decimal("0.01"))
@@ -282,11 +291,6 @@ class RecordFeePaymentView(APIView):
         if amount <= Decimal("0.00"):
             return Response(
                 {"amount": ["Amount must be greater than zero."]},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if amount > account.balance:
-            return Response(
-                {"amount": [f"Amount exceeds the outstanding balance of KES {account.balance:,.2f}."]},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -300,21 +304,48 @@ class RecordFeePaymentView(APIView):
         reference = str(request.data.get("reference_code") or "").strip().upper()
         if not reference:
             reference = f"{method}-{uuid.uuid4().hex[:10].upper()}"
-        if FeePayment.objects.filter(reference_code=reference).exists():
-            return Response(
-                {"reference_code": ["This reference has already been recorded."]},
-                status=status.HTTP_400_BAD_REQUEST,
+
+        with transaction.atomic():
+            # Lock the account so two clerks cannot overpay it at the same moment.
+            account = get_object_or_404(
+                StudentFeeAccount.objects.select_for_update(of=("self",)),
+                pk=account_id,
+            )
+            balance = account.balance
+
+            if balance <= Decimal("0.00"):
+                return Response(
+                    {"detail": "This account is fully paid. There is no balance to record against."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if amount > balance:
+                return Response(
+                    {"amount": [f"Amount exceeds the outstanding balance of KES {balance:,.2f}."]},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if FeePayment.objects.filter(reference_code=reference).exists():
+                return Response(
+                    {"reference_code": ["This reference has already been recorded."]},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            payment = FeePayment.objects.create(
+                fee_account=account,
+                amount=amount,
+                method=method,
+                reference_code=reference,
+                payer_phone=str(request.data.get("payer_phone") or "").strip(),
+                status="COMPLETED",
             )
 
-        payment = FeePayment.objects.create(
-            fee_account=account,
-            amount=amount,
-            method=method,
-            reference_code=reference,
-            payer_phone=str(request.data.get("payer_phone") or "").strip(),
-            status="COMPLETED",
-        )
+        # WhatsApp confirmation (never allowed to break the recording itself).
+        try:
+            
+            notify_payment_completed(payment)
+        except Exception:  # noqa: BLE001
+            logger.exception("Could not send payment confirmation for payment %s", payment.pk)
 
+        account.refresh_from_db()
         return Response(
             {
                 "payment": AdminFeePaymentSerializer(payment).data,

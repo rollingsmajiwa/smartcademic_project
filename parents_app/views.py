@@ -1,22 +1,29 @@
-from collections import defaultdict
-from decimal import Decimal, ROUND_HALF_UP
+"""
+parents_app/views.py
+"""
 import logging
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.conf import settings
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
-from rest_framework import serializers, status
+from rest_framework import permissions, serializers, status
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from admin_app.models import ParentProfile, StudentProfile
+from admin_app.models import (
+    ParentProfile,
+    StudentFeeAccount,
+    StudentProfile,
+)
 from student_app.models import AssignmentSubmission, ExamSubmission
 from teachers_app.models import StudentMark
 
+from .fee_services import FeeError, start_stk_payment
 from .permissions import (
     IsAdminUserOrStaff,
     IsParentProfileOwner,
@@ -28,24 +35,27 @@ from .serializers import (
     ParentAssignmentSubmissionSerializer,
     ParentChildSerializer,
     ParentExamSubmissionSerializer,
+    ParentFeePaymentSerializer,
     ParentProfileDetailSerializer,
+    ParentStudentFeeAccountSerializer,
     ParentStudentMarkSerializer,
 )
-from decimal import Decimal, InvalidOperation
-import uuid
 
-from django.db import transaction
-from rest_framework import permissions
-from admin_app.models import FeePayment, StudentFeeAccount
-from .serializers import (
-    ParentChildSerializer,
-    ParentFeePaymentSerializer,
-    ParentStudentFeeAccountSerializer,
-    normalize_phone_number,
-)
-from .daraja import DarajaError, initiate_stk_push
-from datetime import timedelta
-from django.utils import timezone
+logger = logging.getLogger(__name__)
+
+# Which exam counts as the "final" mark for a subject (highest priority first).
+EXAM_PRIORITY = ["End Term", "Mid Term", "Opener"]
+
+
+def _safe_decimal(value, default=Decimal("0.00")) -> Decimal:
+    if value is None or isinstance(value, bool):
+        return default
+    if isinstance(value, Decimal):
+        return value
+    try:
+        return Decimal(str(value).strip())
+    except (InvalidOperation, TypeError, ValueError):
+        return default
 
 
 class IsParentUser(permissions.BasePermission):
@@ -59,6 +69,9 @@ class IsParentUser(permissions.BasePermission):
         return ParentProfile.objects.filter(user=request.user).exists()
 
 
+# ---------------------------------------------------------------------------
+# Fees
+# ---------------------------------------------------------------------------
 class ParentFeesView(APIView):
     """
     GET /me/fees/
@@ -95,19 +108,27 @@ class ParentFeesView(APIView):
         else:
             target_children = list(children_qs)
 
-        accounts_qs = StudentFeeAccount.objects.filter(
-            student__in=target_children
-        ).select_related(
-            "student__user",
-            "fee_structure__classroom",
-        ).prefetch_related("payments")
+        accounts_qs = (
+            StudentFeeAccount.objects.filter(student__in=target_children)
+            .select_related("student__user", "fee_structure__classroom")
+            .prefetch_related("payments")
+        )
 
-        if term_filter:
-            accounts_qs = accounts_qs.filter(fee_structure__term__iexact=term_filter.strip())
+        if term_filter and term_filter.strip():
+            accounts_qs = accounts_qs.filter(
+                fee_structure__term__iexact=term_filter.strip()
+            )
 
-        total_balance = sum((acct.balance for acct in accounts_qs), Decimal("0.00"))
-        total_payable = sum((acct.total_payable for acct in accounts_qs), Decimal("0.00"))
-        total_paid = sum((acct.total_paid for acct in accounts_qs), Decimal("0.00"))
+        accounts = list(accounts_qs)
+        total_balance = sum(
+            (_safe_decimal(acct.balance) for acct in accounts), Decimal("0.00")
+        )
+        total_payable = sum(
+            (_safe_decimal(acct.total_payable) for acct in accounts), Decimal("0.00")
+        )
+        total_paid = sum(
+            (_safe_decimal(acct.total_paid) for acct in accounts), Decimal("0.00")
+        )
 
         return Response(
             {
@@ -122,7 +143,7 @@ class ParentFeesView(APIView):
                     "total_balance": f"{total_balance:.2f}",
                 },
                 "children": ParentChildSerializer(target_children, many=True).data,
-                "fee_accounts": ParentStudentFeeAccountSerializer(accounts_qs, many=True).data,
+                "fee_accounts": ParentStudentFeeAccountSerializer(accounts, many=True).data,
             },
             status=status.HTTP_200_OK,
         )
@@ -136,13 +157,15 @@ class ParentFeePayView(APIView):
         "child_id": 1,
         "fee_account_id": 3,   // optional; defaults to the child's latest fee account
         "amount": 5000,
-        "phone_number": "0712345678" // optional; defaults to parent's normalized phone_number
+        "phone_number": "0712345678" // optional; defaults to the parent's phone_number
       }
+
+    All the rules (overpayment, duplicate prompts, whole shillings, phone format)
+    live in fee_services.start_stk_payment, which the WhatsApp bot uses too.
     """
 
     permission_classes = [permissions.IsAuthenticated, IsParentUser]
 
-    @transaction.atomic
     def post(self, request):
         parent = get_object_or_404(
             ParentProfile.objects.prefetch_related("children"),
@@ -174,6 +197,7 @@ class ParentFeePayView(APIView):
             fee_account = (
                 StudentFeeAccount.objects.select_related("fee_structure", "student")
                 .filter(student=child)
+                .order_by("-fee_structure__created_at", "-id")
                 .first()
             )
             if not fee_account:
@@ -182,106 +206,35 @@ class ParentFeePayView(APIView):
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
-        raw_amount = request.data.get("amount")
-        try:
-            amount = Decimal(str(raw_amount)).quantize(Decimal("0.01"))
-        except (InvalidOperation, TypeError, ValueError):
-            return Response(
-                {"amount": ["Enter a valid payment amount."]},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if amount <= Decimal("0.00"):
-            return Response(
-                {"amount": ["Payment amount must be greater than zero."]},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        balance = fee_account.balance
-        if balance <= Decimal("0.00"):
-            return Response(
-                {"detail": "This term is fully paid. There is no balance to pay."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if amount > balance:
-            return Response(
-                {"amount": [f"Amount exceeds the outstanding balance of KES {balance:,.2f}."]},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
         raw_phone = request.data.get("phone_number") or parent.phone_number
-        phone_number = normalize_phone_number(raw_phone)
-        if not phone_number or not phone_number.startswith("254") or len(phone_number) != 12:
-            return Response(
-                {"phone_number": ["Enter a valid Kenyan M-Pesa number (e.g., 0712345678 or 254712345678)."]},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-                
-
-        StudentFeeAccount.objects.select_for_update().get(pk=fee_account.pk)
-
-        if FeePayment.objects.filter(
-            fee_account=fee_account,
-            status="PENDING",
-            paid_at__gte=timezone.now() - timedelta(minutes=2),
-        ).exists():
-            return Response(
-                {"detail": "An M-Pesa prompt was just sent for this account. Enter your PIN on your phone, or wait 2 minutes before trying again."},
-                status=status.HTTP_409_CONFLICT,
-            )
-
-        # Temporary reference until Safaricom Daraja STK Push callback updates M-Pesa receipt code
-        temp_ref = f"PENDING-{uuid.uuid4().hex[:12].upper()}"
-
-        payment = FeePayment.objects.create(
-            fee_account=fee_account,
-            amount=amount,
-            method="MPESA",
-            reference_code=temp_ref,
-            payer_phone=phone_number,
-            status="PENDING",
-        )
-
-        temp_ref = f"PENDING-{uuid.uuid4().hex[:12].upper()}"
-
-        payment = FeePayment.objects.create(
-            fee_account=fee_account,
-            amount=amount,
-            method="MPESA",
-            reference_code=temp_ref,
-            payer_phone=phone_number,
-            status="PENDING",
-        )
 
         try:
-            stk = initiate_stk_push(
-                phone_number=phone_number,
-                amount=int(amount),
-                account_reference=child.admission_number,
-                description=f"{fee_account.fee_structure.term} Fees",
+            payment = start_stk_payment(
+                child=child,
+                fee_account=fee_account,
+                amount=request.data.get("amount"),
+                phone=raw_phone,
             )
-        except DarajaError as exc:
-            payment.status = "FAILED"
-            payment.save(update_fields=["status"])
-            return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
-
-        payment.checkout_request_id = stk.get("CheckoutRequestID", "")
-        payment.save(update_fields=["checkout_request_id"])
+        except FeeError as exc:
+            body = {exc.field: [exc.message]} if exc.field else {"detail": exc.message}
+            return Response(body, status=exc.status_code)
 
         return Response(
             {
-                "message": f"M-Pesa prompt sent to {phone_number}. Enter your PIN to pay KES {amount:,.2f}.",
+                "message": (
+                    f"M-Pesa prompt sent to {payment.payer_phone}. "
+                    f"Enter your PIN to pay KES {payment.amount:,.2f}."
+                ),
                 "payment": ParentFeePaymentSerializer(payment).data,
-                "updated_balance": f"{fee_account.balance:.2f}",
+                "updated_balance": f"{_safe_decimal(fee_account.balance):.2f}",
             },
             status=status.HTTP_201_CREATED,
         )
 
-logger = logging.getLogger(__name__)
 
-# Which exam counts as the "final" mark for a subject (highest priority first).
-EXAM_PRIORITY = ["End Term", "Mid Term", "Opener"]
-
-
+# ---------------------------------------------------------------------------
+# Report card helpers
+# ---------------------------------------------------------------------------
 def _multiple_children_response(request, message):
     children = get_linked_children(request.user)
     return Response(
@@ -298,8 +251,8 @@ def build_report_card_data(child, term=None, year=None):
     if not base_qs.exists():
         return {
             "child": ParentChildSerializer(child).data,
-            "term": term,
-            "year": year,
+            "term": term or None,
+            "year": year or None,
             "subjects": [],
             "summary": {
                 "subject_count": 0,
@@ -310,7 +263,7 @@ def build_report_card_data(child, term=None, year=None):
 
     latest = base_qs.first()
     selected_term = (term or latest.term).strip()
-    if year is not None and year != "":
+    if year is not None and str(year).strip() != "":
         try:
             selected_year = int(str(year).strip())
         except ValueError:
@@ -336,14 +289,14 @@ def build_report_card_data(child, term=None, year=None):
             },
         )
         row["class_name"] = entry.class_name
-        row["exams"][entry.exam_type] = str(entry.marks)
+        row["exams"][entry.exam_type] = str(_safe_decimal(entry.marks))
 
     subjects_list = []
     total = Decimal("0.00")
     for item in grouped.values():
         final = next(
             (
-                Decimal(item["exams"][key])
+                _safe_decimal(item["exams"][key])
                 for key in EXAM_PRIORITY
                 if key in item["exams"]
             ),
@@ -374,9 +327,7 @@ def build_report_card_data(child, term=None, year=None):
         "subjects": subjects_list,
         "summary": {
             "subject_count": count,
-            "total_marks": str(
-                total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            ),
+            "total_marks": str(total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
             "average_marks": str(average),
         },
     }
@@ -490,7 +441,7 @@ class ParentMarksView(APIView):
             qs = qs.filter(term__iexact=term.strip())
         if year:
             try:
-                qs = qs.filter(year=int(year.strip()))
+                qs = qs.filter(year=int(str(year).strip()))
             except ValueError:
                 raise NotFound("Invalid year parameter.")
         if exam_type:
@@ -622,9 +573,9 @@ class AdminStudentSearchView(ListAPIView):
 class AdminParentChildrenView(APIView):
     """
     POST /api/parents/admin/<parent_profile_id>/children/
-- "add":    link additional StudentProfile records
-- "remove": unlink specified StudentProfile records
-- "set":    replace linked children (empty list clears all)
+      - "add":    link additional StudentProfile records
+      - "remove": unlink specified StudentProfile records
+      - "set":    replace linked children (empty list clears all)
     """
 
     permission_classes = [IsAdminUserOrStaff]
@@ -710,6 +661,7 @@ class WhatsAppWebhookView(APIView):
 
     def post(self, request):
         from .whatsapp import build_whatsapp_reply, send_whatsapp_text
+        from .whatsapp_fees import handle_fee_message
 
         data = request.data if isinstance(request.data, dict) else {}
         replies = []
@@ -722,7 +674,20 @@ class WhatsAppWebhookView(APIView):
                         continue
                     sender = msg.get("from", "")
                     body = (msg.get("text") or {}).get("body", "")
-                    reply_text = build_whatsapp_reply(sender, body)
+
+                    # Fees messages ("fees", "balance", "pay 2000") are answered first.
+                    # Anything else falls through to the existing bot unchanged.
+                    try:
+                        reply_text = handle_fee_message(sender, body)
+                    except Exception:  # noqa: BLE001
+                        logger.exception("WhatsApp fee handler failed for %s", sender)
+                        reply_text = (
+                            "Sorry, I could not process your fees request right now. "
+                            "Please try again in a moment."
+                        )
+                    if reply_text is None:
+                        reply_text = build_whatsapp_reply(sender, body)
+
                     send_result = send_whatsapp_text(sender, reply_text)
                     replies.append({"to": sender, "send_result": send_result})
 

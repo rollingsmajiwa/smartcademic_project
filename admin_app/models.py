@@ -1,3 +1,6 @@
+"""
+admin_app/models.py
+"""
 from decimal import Decimal
 import re
 
@@ -236,3 +239,34 @@ class FeePayment(models.Model):
 
     def __str__(self):
         return f"{self.reference_code} - KES {self.amount:,.2f}"
+
+
+class MpesaCallbackLog(models.Model):
+    """
+    Raw record of every M-Pesa result we receive (a Safaricom callback or our own
+    status check). Used to reconcile payments and to investigate disputes.
+    Written by the system only; viewable (read-only) in the Django admin.
+    """
+
+    SOURCE_CHOICES = [
+        ("callback", "Safaricom callback"),
+        ("status_query", "Status query"),
+    ]
+
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default="callback")
+    checkout_request_id = models.CharField(max_length=100, blank=True, db_index=True)
+    merchant_request_id = models.CharField(max_length=100, blank=True)
+    result_code = models.IntegerField(null=True, blank=True)
+    result_desc = models.CharField(max_length=255, blank=True)
+    mpesa_receipt = models.CharField(max_length=50, blank=True)
+    payload = models.JSONField(default=dict)
+    # received | completed | failed | duplicate | receipt_backfilled
+    # | unknown_checkout | rejected | error
+    outcome = models.CharField(max_length=30, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-received_at"]
+
+    def __str__(self):
+        return f"{self.received_at:%Y-%m-%d %H:%M} {self.checkout_request_id} -> {self.outcome}"

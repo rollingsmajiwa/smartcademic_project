@@ -1,5 +1,6 @@
 from django.contrib import admin
-from .models import Classroom, StudentProfile, TeacherProfile
+from .models import Classroom, StudentProfile, TeacherProfile, MpesaCallbackLog
+
 
 
 
@@ -33,3 +34,16 @@ class TeacherProfileAdmin(admin.ModelAdmin):
     def get_full_name(self, obj):
         return obj.user.get_full_name()
     get_full_name.short_description = 'Full Name'
+
+@admin.register(MpesaCallbackLog)
+class MpesaCallbackLogAdmin(admin.ModelAdmin):
+    list_display = ("received_at", "source", "checkout_request_id", "result_code", "mpesa_receipt", "outcome")
+    list_filter = ("source", "outcome", "result_code")
+    search_fields = ("checkout_request_id", "mpesa_receipt", "merchant_request_id")
+    readonly_fields = [f.name for f in MpesaCallbackLog._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
