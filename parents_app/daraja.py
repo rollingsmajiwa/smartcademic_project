@@ -163,4 +163,10 @@ def query_stk_status(checkout_request_id):
             return {"in_progress": True}
         raise DarajaError(message)
 
+    if data.get("ResultCode") is None and data.get("errorMessage"):
+        message = str(data["errorMessage"])
+        if "being processed" in message.lower() or "in progress" in message.lower():
+            return {"in_progress": True}
+        raise DarajaError(message)
+
     return data

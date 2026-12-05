@@ -123,7 +123,7 @@ class ParentPaymentStatusView(APIView):
             fee_account__student__in=parent.children.all(),
         )
 
-        old_enough = timezone.now() - payment.paid_at >= QUERY_AFTER
+        old_enough = bool(payment.paid_at) and (timezone.now() - payment.paid_at >= QUERY_AFTER)
         if payment.status == "PENDING" and payment.checkout_request_id and old_enough:
             try:
                 result = query_stk_status(payment.checkout_request_id)
@@ -153,6 +153,7 @@ class ParentPaymentStatusView(APIView):
             log = (
                 MpesaCallbackLog.objects.filter(checkout_request_id=payment.checkout_request_id)
                 .exclude(result_code__isnull=True)
+                .order_by("-id")
                 .first()
             )
             if log:
