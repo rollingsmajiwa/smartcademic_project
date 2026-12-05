@@ -1,5 +1,6 @@
 import logging
 import uuid
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.db import transaction
@@ -19,6 +20,8 @@ from .daraja import (
 )
 
 logger = logging.getLogger(__name__)
+
+STALE_PENDING_MINUTES = 2
 
 
 class FeeError(Exception):
@@ -43,6 +46,34 @@ def _to_decimal(value, default: Decimal = Decimal("0.00")) -> Decimal:
         return Decimal(cleaned)
     except (InvalidOperation, TypeError, ValueError):
         return default
+
+
+def _student_display_name(student) -> str:
+    if not student:
+        return "Student"
+    user = getattr(student, "user", None)
+    full_name = user.get_full_name().strip() if user and hasattr(user, "get_full_name") else ""
+    if full_name:
+        return full_name
+    parts = [
+        getattr(user, "first_name", "") or "",
+        getattr(student, "surname", "") or "",
+        getattr(user, "last_name", "") or "",
+    ]
+    joined = " ".join(p.strip() for p in parts if p and p.strip())
+    return joined or getattr(student, "admission_number", None) or str(student)
+
+
+def _expire_stale_pending_payments(fee_account: StudentFeeAccount) -> None:
+    if not hasattr(FeePayment, "created_at"):
+        return
+    cutoff = timezone.now() - timedelta(minutes=STALE_PENDING_MINUTES)
+    FeePayment.objects.filter(
+        fee_account=fee_account,
+        status="PENDING",
+        method="MPESA",
+        created_at__lt=cutoff,
+    ).update(status="FAILED")
 
 
 def parse_whole_shillings(raw_amount) -> Decimal:
@@ -92,6 +123,8 @@ def start_stk_payment(
             f"Amount exceeds outstanding balance of KES {current_balance:,.2f}.",
             field="amount",
         )
+
+    _expire_stale_pending_payments(fee_account)
 
     has_pending = FeePayment.objects.filter(
         fee_account=fee_account,
@@ -150,7 +183,7 @@ def notify_payment_completed(payment: FeePayment) -> None:
         else "Term Fees"
     )
     balance = _to_decimal(getattr(fee_account, "balance", Decimal("0.00")))
-    student_name = str(student) if student else "Student"
+    student_name = _student_display_name(student)
 
     message = (
         f"Payment Confirmed ({payment.reference_code})\n"
@@ -193,76 +226,13 @@ def notify_payment_completed(payment: FeePayment) -> None:
 def _notify_by_id(payment_id: int) -> None:
     payment = (
         FeePayment.objects.select_related(
-            "fee_account__student", "fee_account__fee_structure"
+            "fee_account__student__user", "fee_account__fee_structure"
         )
         .filter(pk=payment_id)
         .first()
     )
     if payment:
         notify_payment_completed(payment)
-
-
-@transaction.atomic
-def process_stk_callback(callback_payload: dict) -> FeePayment | None:
-    stk_callback = (
-        (callback_payload or {}).get("Body", {}).get("stkCallback", {})
-    )
-    checkout_request_id = str(stk_callback.get("CheckoutRequestID") or "").strip()
-    if not checkout_request_id:
-        return None
-
-    payment = (
-        FeePayment.objects.select_for_update()
-        .select_related("fee_account__student", "fee_account__fee_structure")
-        .filter(checkout_request_id=checkout_request_id)
-        .first()
-    )
-    if not payment:
-        logger.warning(
-            "Daraja callback for unknown CheckoutRequestID: %s", checkout_request_id
-        )
-        return None
-
-    if payment.status == "COMPLETED":
-        return payment
-
-    result_code = int(stk_callback.get("ResultCode", 1))
-    metadata_items = (stk_callback.get("CallbackMetadata") or {}).get("Item", [])
-    meta_map = {
-        item.get("Name"): item.get("Value")
-        for item in metadata_items
-        if isinstance(item, dict) and item.get("Name")
-    }
-
-    if result_code == 0:
-        receipt = str(meta_map.get("MpesaReceiptNumber") or "").strip()
-        phone_val = meta_map.get("PhoneNumber")
-        amount_val = meta_map.get("Amount")
-
-        if (
-            receipt
-            and not FeePayment.objects.filter(reference_code=receipt)
-            .exclude(pk=payment.pk)
-            .exists()
-        ):
-            payment.reference_code = receipt
-        if phone_val:
-            payment.payer_phone = normalize_phone_number(str(phone_val))
-        if amount_val is not None:
-            parsed_amt = _to_decimal(amount_val, default=Decimal("-1"))
-            if parsed_amt > Decimal("0"):
-                payment.amount = parsed_amt
-
-        payment.status = "COMPLETED"
-        payment.paid_at = timezone.now()
-        payment.save()
-
-        transaction.on_commit(lambda p_id=payment.pk: _notify_by_id(p_id))
-    else:
-        payment.status = "FAILED"
-        payment.save(update_fields=["status"])
-
-    return payment
 
 
 def describe_result(result_code, result_desc: str | None = None) -> str:
@@ -280,7 +250,9 @@ def describe_result(result_code, result_desc: str | None = None) -> str:
         "2001": "Invalid M-Pesa PIN entered.",
         "9999": "Payment could not be completed due to a temporary M-Pesa error.",
     }
-    return known_messages.get(code_str, f"Payment did not complete (code {code_str or 'unknown'}).")
+    return known_messages.get(
+        code_str, f"Payment did not complete (code {code_str or 'unknown'})."
+    )
 
 
 @transaction.atomic
@@ -294,7 +266,7 @@ def process_stk_result(payment: FeePayment, result_payload: dict) -> FeePayment:
 
     locked = (
         FeePayment.objects.select_for_update()
-        .select_related("fee_account__student", "fee_account__fee_structure")
+        .select_related("fee_account__student__user", "fee_account__fee_structure")
         .filter(pk=payment.pk)
         .first()
     )
@@ -304,7 +276,6 @@ def process_stk_result(payment: FeePayment, result_payload: dict) -> FeePayment:
     if locked.status == "COMPLETED":
         return locked
 
-    # Support both {"Body": {"stkCallback": {...}}} and flat/query dicts
     stk = (
         result_payload.get("Body", {}).get("stkCallback")
         if isinstance(result_payload, dict) and isinstance(result_payload.get("Body"), dict)
@@ -355,3 +326,40 @@ def process_stk_result(payment: FeePayment, result_payload: dict) -> FeePayment:
         locked.save(update_fields=["status"])
 
     return locked
+
+
+@transaction.atomic
+def process_stk_callback(callback_payload: dict) -> FeePayment | None:
+    stk_callback = (callback_payload or {}).get("Body", {}).get("stkCallback", {})
+    checkout_request_id = str(stk_callback.get("CheckoutRequestID") or "").strip()
+    if not checkout_request_id:
+        return None
+
+    payment = (
+        FeePayment.objects.select_related(
+            "fee_account__student__user", "fee_account__fee_structure"
+        )
+        .filter(checkout_request_id=checkout_request_id)
+        .first()
+    )
+    if not payment:
+        logger.warning(
+            "Daraja callback for unknown CheckoutRequestID: %s", checkout_request_id
+        )
+        return None
+
+    return process_stk_result(payment, callback_payload)
+
+
+def check_and_sync_payment_status(payment: FeePayment) -> FeePayment:
+    """Queries Daraja for a pending STK payment and updates it if a result is available."""
+    if not payment or payment.status != "PENDING" or not payment.checkout_request_id:
+        return payment
+    try:
+        query_payload = query_stk_status(payment.checkout_request_id)
+    except DarajaError as exc:
+        logger.warning(
+            "Daraja status query failed for %s: %s", payment.checkout_request_id, exc
+        )
+        return payment
+    return process_stk_result(payment, query_payload)

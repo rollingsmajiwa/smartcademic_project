@@ -3,7 +3,6 @@ import re
 
 import requests
 from django.conf import settings
-from .whatsapp_fees import handle_fee_message
 
 from admin_app.models import ParentProfile
 from parents_app.permissions import get_linked_children, resolve_child_for_parent
@@ -129,11 +128,12 @@ def _format_submissions_text(child):
 
 
 def build_whatsapp_reply(sender_phone, message_text):
-   
-    fee_reply = handle_fee_message(sender, body)
+    from .whatsapp_fees import handle_fee_message
+    from parents_app.views import build_report_card_data
+
+    fee_reply = handle_fee_message(sender_phone, message_text)
     if fee_reply is not None:
         return fee_reply
-    from parents_app.views import build_report_card_data
 
     parent = find_parent_by_phone(sender_phone)
     if not parent:
@@ -161,6 +161,8 @@ def build_whatsapp_reply(sender_phone, message_text):
             f"Hello {parent.user.get_full_name().strip() or parent.user.username}! Linked learner(s):\n"
             f"{child_list}\n\n"
             "Reply with:\n"
+            "• *fees* / *balance* — check fee balances\n"
+            "• *pay <amount> [phone]* — M-Pesa STK Push (e.g. *pay 2000* or *pay 2000 0722123456*)\n"
             "• *report* — latest report card\n"
             "• *marks* — exam & term marks\n"
             "• *submissions* — assignments & feedback\n"
