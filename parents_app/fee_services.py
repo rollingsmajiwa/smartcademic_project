@@ -1,365 +1,313 @@
+"""
+Shared fee payment logic used by the web portal, the WhatsApp bot, the Daraja
+callback, the status endpoint and the admin dashboard.
+
+Put this file in the parents app (next to views.py).
+"""
 import logging
 import uuid
 from datetime import timedelta
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import ROUND_CEILING, Decimal, InvalidOperation
 
 from django.db import transaction
 from django.utils import timezone
 
 from admin_app.models import (
     FeePayment,
+    MpesaCallbackLog,
     ParentProfile,
     StudentFeeAccount,
     normalize_phone_number,
 )
 
-from .daraja import (
-    DarajaError,
-    initiate_stk_push as _daraja_initiate_stk_push,
-    query_stk_status,
-)
+from .daraja import DarajaError, initiate_stk_push, query_stk_status
 
 logger = logging.getLogger(__name__)
 
-STALE_PENDING_MINUTES = 2
+DUPLICATE_WINDOW = timedelta(minutes=2)
+
+# Daraja result codes parents are likely to hit.
+RESULT_MESSAGES = {
+    1: "Insufficient M-Pesa balance.",
+    1001: "Another M-Pesa transaction is already in progress on this number.",
+    1019: "The transaction expired. Please try again.",
+    1025: "The prompt could not be delivered to the phone. Please try again.",
+    1032: "You cancelled the request on your phone.",
+    1037: "The prompt timed out because it was not answered on the phone.",
+    2001: "Wrong M-Pesa PIN was entered.",
+}
 
 
 class FeeError(Exception):
-    """Domain error for fee validation and M-Pesa STK Push operations."""
+    """A problem the parent can understand and act on."""
 
-    def __init__(self, message: str, field: str | None = None, status_code: int = 400):
+    def __init__(self, message, status_code=400, field=None):
         super().__init__(message)
         self.message = message
-        self.field = field
         self.status_code = status_code
+        self.field = field
 
 
-def _to_decimal(value, default: Decimal = Decimal("0.00")) -> Decimal:
-    if value is None or isinstance(value, bool):
-        return default
-    if isinstance(value, Decimal):
-        return value
+def describe_result(result_code, result_desc=""):
     try:
-        cleaned = str(value).replace("KES", "").replace(",", "").strip()
-        if not cleaned:
-            return default
-        return Decimal(cleaned)
-    except (InvalidOperation, TypeError, ValueError):
-        return default
+        code = int(result_code)
+    except (TypeError, ValueError):
+        return result_desc or ""
+    return RESULT_MESSAGES.get(code) or result_desc or f"M-Pesa could not complete the payment (code {code})."
 
 
-def _student_display_name(student) -> str:
-    if not student:
-        return "Student"
-    user = getattr(student, "user", None)
-    full_name = user.get_full_name().strip() if user and hasattr(user, "get_full_name") else ""
-    if full_name:
-        return full_name
-    parts = [
-        getattr(user, "first_name", "") or "",
-        getattr(student, "surname", "") or "",
-        getattr(user, "last_name", "") or "",
-    ]
-    joined = " ".join(p.strip() for p in parts if p and p.strip())
-    return joined or getattr(student, "admission_number", None) or str(student)
+def student_display_name(student):
+    parts = [student.user.first_name, student.surname or "", student.user.last_name]
+    return " ".join(p.strip() for p in parts if p and p.strip()) or student.admission_number
 
 
-def _expire_stale_pending_payments(fee_account: StudentFeeAccount) -> None:
-    if not hasattr(FeePayment, "created_at"):
-        return
-    cutoff = timezone.now() - timedelta(minutes=STALE_PENDING_MINUTES)
-    FeePayment.objects.filter(
+def money(value):
+    return f"KES {Decimal(value):,.2f}"
+
+
+# ---------------------------------------------------------------------------
+# Free up an account whose earlier prompt was cancelled or timed out
+# ---------------------------------------------------------------------------
+def _resolve_recent_pending(fee_account):
+    """
+    Before blocking a new prompt, ask Daraja what happened to the recent PENDING ones.
+    If the parent cancelled on the phone (or it timed out), that result frees the account
+    straight away instead of making them wait out the full window.
+    """
+    now = timezone.now()
+    pending = FeePayment.objects.filter(
         fee_account=fee_account,
         status="PENDING",
-        method="MPESA",
-        created_at__lt=cutoff,
-    ).update(status="FAILED")
+        paid_at__gte=now - DUPLICATE_WINDOW,
+        paid_at__lte=now - timedelta(seconds=20),  # give the customer a moment first
+    ).exclude(checkout_request_id="")
+
+    for payment in pending:
+        try:
+            result = query_stk_status(payment.checkout_request_id)
+        except DarajaError:
+            continue
+        code = result.get("ResultCode")
+        if result.get("in_progress") or code is None:
+            continue
+        desc = result.get("ResultDesc") or ""
+        try:
+            log = MpesaCallbackLog.objects.create(
+                source="status_query",
+                checkout_request_id=payment.checkout_request_id,
+                result_code=int(code) if str(code).lstrip("-").isdigit() else None,
+                result_desc=desc[:255],
+                payload=result,
+                outcome="received",
+            )
+        except Exception:  # noqa: BLE001
+            log = None
+        outcome, _ = process_stk_result(payment.checkout_request_id, code, desc, {})
+        if log:
+            log.outcome = outcome
+            log.save(update_fields=["outcome"])
 
 
-def parse_whole_shillings(raw_amount) -> Decimal:
-    amount = _to_decimal(raw_amount, default=Decimal("-1"))
-    if amount <= Decimal("0"):
-        raise FeeError("Enter a valid payment amount greater than KES 0.", field="amount")
-    if amount != amount.to_integral_value():
-        raise FeeError("Enter a whole number amount in KES (no cents).", field="amount")
-    return amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-
-
-def validate_mpesa_phone(raw_phone: str | None) -> str:
-    normalized = normalize_phone_number(raw_phone)
-    if not normalized or len(normalized) != 12 or not normalized.startswith("254"):
-        raise FeeError(
-            "Enter a valid M-Pesa phone number (e.g. 0712345678 or 254712345678).",
-            field="phone_number",
-        )
-    return normalized
-
-
-def initiate_stk_push(
-    *, phone: str, amount: Decimal, account_reference: str, transaction_desc: str
-) -> dict:
+# ---------------------------------------------------------------------------
+# Start a payment (used by the web portal and the WhatsApp bot)
+# ---------------------------------------------------------------------------
+def start_stk_payment(*, child, fee_account, amount, phone):
+    """
+    Validates, creates a PENDING FeePayment and fires the Daraja STK push.
+    Returns the FeePayment. Raises FeeError with a parent-friendly message.
+    """
     try:
-        return _daraja_initiate_stk_push(
+        amount = Decimal(str(amount)).quantize(Decimal("0.01"))
+    except (InvalidOperation, TypeError, ValueError):
+        raise FeeError("Enter a valid payment amount.", 400, "amount")
+    if amount <= Decimal("0.00"):
+        raise FeeError("Payment amount must be greater than zero.", 400, "amount")
+    if amount != amount.to_integral_value():
+        raise FeeError("M-Pesa accepts whole shillings only (no cents).", 400, "amount")
+
+    phone = normalize_phone_number(phone)
+    if not phone or not phone.startswith("254") or len(phone) != 12:
+        raise FeeError(
+            "Enter a valid Kenyan M-Pesa number (e.g. 0712345678 or 254712345678).",
+            400,
+            "phone_number",
+        )
+
+    _resolve_recent_pending(fee_account)
+
+    # Short transaction: lock the account, run the guards, create the PENDING row.
+    with transaction.atomic():
+        account = (
+            StudentFeeAccount.objects.select_for_update(of=("self",))
+            .select_related("fee_structure", "student")
+            .get(pk=fee_account.pk)
+        )
+        if account.student_id != child.pk:
+            raise FeeError("That fee account does not belong to this student.", 400)
+
+        balance = account.balance
+        if balance <= Decimal("0.00"):
+            raise FeeError("This term is fully paid. There is no balance to pay.", 400)
+
+        # STK only takes whole shillings, so allow rounding the balance up to the next shilling.
+        largest_allowed = balance.quantize(Decimal("1"), rounding=ROUND_CEILING)
+        if amount > largest_allowed:
+            raise FeeError(
+                f"Amount exceeds the outstanding balance of {money(balance)}.", 400, "amount"
+            )
+
+        newest_pending = (
+            FeePayment.objects.filter(
+                fee_account=account,
+                status="PENDING",
+                paid_at__gte=timezone.now() - DUPLICATE_WINDOW,
+            )
+            .order_by("-paid_at")
+            .first()
+        )
+        if newest_pending:
+            elapsed = timezone.now() - newest_pending.paid_at
+            wait = max(int((DUPLICATE_WINDOW - elapsed).total_seconds()), 1)
+            raise FeeError(
+                "An M-Pesa prompt is already waiting for this account. Enter your PIN (or cancel "
+                f"it) on your phone, or try again in {wait} seconds.",
+                409,
+            )
+
+        payment = FeePayment.objects.create(
+            fee_account=account,
+            amount=amount,
+            method="MPESA",
+            reference_code=f"PENDING-{uuid.uuid4().hex[:12].upper()}",
+            payer_phone=phone,
+            status="PENDING",
+        )
+
+    # The network call happens outside the database transaction.
+    try:
+        stk = initiate_stk_push(
             phone_number=phone,
             amount=int(amount),
-            account_reference=account_reference,
-            description=transaction_desc,
+            account_reference=child.admission_number,
+            description=f"{account.fee_structure.term} Fees",
         )
     except DarajaError as exc:
-        raise FeeError(str(exc), status_code=502) from exc
-
-
-def start_stk_payment(
-    *, child, fee_account: StudentFeeAccount, amount, phone: str | None
-) -> FeePayment:
-    clean_amount = parse_whole_shillings(amount)
-    clean_phone = validate_mpesa_phone(phone)
-
-    current_balance = _to_decimal(fee_account.balance)
-    if current_balance <= Decimal("0.00"):
-        raise FeeError("This fee account already has a zero balance.", field="amount")
-    if clean_amount > current_balance:
-        raise FeeError(
-            f"Amount exceeds outstanding balance of KES {current_balance:,.2f}.",
-            field="amount",
-        )
-
-    _expire_stale_pending_payments(fee_account)
-
-    has_pending = FeePayment.objects.filter(
-        fee_account=fee_account,
-        status="PENDING",
-        method="MPESA",
-    ).exists()
-    if has_pending:
-        raise FeeError(
-            "A pending M-Pesa prompt is already in progress for this fee account.",
-            status_code=409,
-        )
-
-    temp_ref = f"STK-{uuid.uuid4().hex[:10].upper()}"
-    payment = FeePayment.objects.create(
-        fee_account=fee_account,
-        amount=clean_amount,
-        method="MPESA",
-        reference_code=temp_ref,
-        payer_phone=clean_phone,
-        status="PENDING",
-    )
-
-    try:
-        stk_response = initiate_stk_push(
-            phone=clean_phone,
-            amount=clean_amount,
-            account_reference=child.admission_number or str(child.id),
-            transaction_desc=(
-                fee_account.fee_structure.term
-                if fee_account.fee_structure
-                else "School Fees"
-            ),
-        )
-    except FeeError:
         payment.status = "FAILED"
         payment.save(update_fields=["status"])
-        raise
+        raise FeeError(str(exc), 502)
 
-    checkout_request_id = str(stk_response.get("CheckoutRequestID") or "").strip()
-    if checkout_request_id:
-        payment.checkout_request_id = checkout_request_id
-        payment.save(update_fields=["checkout_request_id"])
-
+    payment.checkout_request_id = stk.get("CheckoutRequestID", "")
+    payment.save(update_fields=["checkout_request_id"])
     return payment
 
 
-def notify_payment_completed(payment: FeePayment) -> None:
-    if not payment or payment.status != "COMPLETED":
-        return
+# ---------------------------------------------------------------------------
+# Finish a payment (callback and status-check both land here)
+# ---------------------------------------------------------------------------
+def process_stk_result(checkout_id, result_code, result_desc="", meta=None):
+    """
+    Applies an STK result to the matching payment. Safe to call many times.
 
-    fee_account = payment.fee_account
-    student = getattr(fee_account, "student", None)
-    term_label = (
-        fee_account.fee_structure.term
-        if getattr(fee_account, "fee_structure", None)
-        else "Term Fees"
-    )
-    balance = _to_decimal(getattr(fee_account, "balance", Decimal("0.00")))
-    student_name = _student_display_name(student)
+    Returns (outcome, payment) where outcome is one of:
+      completed | failed | duplicate | receipt_backfilled | unknown_checkout
+    """
+    meta = meta or {}
+    receipt = str(meta.get("MpesaReceiptNumber") or "").strip().upper()
+    try:
+        code = int(result_code)
+    except (TypeError, ValueError):
+        code = -1
 
-    message = (
-        f"Payment Confirmed ({payment.reference_code})\n"
-        f"Learner: {student_name}\n"
-        f"Term: {term_label}\n"
-        f"Amount Paid: KES {_to_decimal(payment.amount):,.2f}\n"
-        f"Remaining Balance: KES {balance:,.2f}"
-    )
+    completed_payment = None
 
-    recipients: set[str] = set()
-    if student is not None:
-        for parent in ParentProfile.objects.filter(children=student):
-            norm = normalize_phone_number(parent.phone_number)
-            if norm:
-                recipients.add(norm)
+    with transaction.atomic():
+        payment = (
+            FeePayment.objects.select_for_update()
+            .filter(checkout_request_id=checkout_id)
+            .first()
+        )
+        if not payment:
+            return "unknown_checkout", None
 
-    payer_norm = normalize_phone_number(payment.payer_phone)
-    if not recipients and payer_norm:
-        recipients.add(payer_norm)
+        # Idempotency: a retry from Safaricom must never double-count a payment.
+        if payment.status != "PENDING":
+            can_backfill = (
+                code == 0
+                and receipt
+                and payment.status == "COMPLETED"
+                and payment.reference_code.startswith("PENDING-")
+                and not FeePayment.objects.filter(reference_code=receipt).exists()
+            )
+            if can_backfill:
+                payment.reference_code = receipt
+                payment.save(update_fields=["reference_code"])
+                return "receipt_backfilled", payment
+            return "duplicate", payment
 
-    if not recipients:
-        return
+        if code == 0:
+            if meta.get("Amount") is not None:
+                paid_amount = Decimal(str(meta["Amount"]))
+                if paid_amount != payment.amount:
+                    logger.warning(
+                        "Amount mismatch for %s: expected %s, M-Pesa took %s",
+                        checkout_id, payment.amount, paid_amount,
+                    )
+                    payment.amount = paid_amount  # trust what M-Pesa actually took
+            if receipt and not FeePayment.objects.filter(reference_code=receipt).exists():
+                payment.reference_code = receipt
+            payment.status = "COMPLETED"
+            payment.save()
+            completed_payment = payment
+            outcome = "completed"
+        else:
+            payment.status = "FAILED"
+            payment.save(update_fields=["status"])
+            logger.info("STK failed for %s: %s %s", checkout_id, code, result_desc)
+            outcome = "failed"
 
+    if completed_payment is not None:
+        notify_payment_completed(completed_payment)
+    return outcome, payment
+
+
+# ---------------------------------------------------------------------------
+# WhatsApp confirmation
+# ---------------------------------------------------------------------------
+def notify_payment_completed(payment):
+    """
+    Sends the receipt code and remaining balance to the parents linked to the student.
+    Never raises: a messaging problem must not undo a payment.
+
+    Note: WhatsApp only allows free-form messages within 24 hours of the parent's last
+    message. Outside that window an approved message template is required.
+    """
     try:
         from .whatsapp import send_whatsapp_text
-    except ImportError:
-        logger.warning(
-            "WhatsApp sender not available; skipping payment notification for %s",
-            payment.reference_code,
+
+        account = StudentFeeAccount.objects.select_related(
+            "student__user", "fee_structure"
+        ).get(pk=payment.fee_account_id)
+        student = account.student
+
+        numbers = {
+            p.phone_number
+            for p in ParentProfile.objects.filter(children=student).exclude(phone_number="")
+        }
+        if not numbers and payment.payer_phone:
+            numbers.add(payment.payer_phone)
+        if not numbers:
+            return
+
+        balance = account.balance
+        remaining = "Fully paid. Thank you!" if balance <= 0 else f"Remaining balance: {money(balance)}"
+        text = (
+            "Payment received\n"
+            f"{money(payment.amount)} for {student_display_name(student)} "
+            f"({student.admission_number}), {account.fee_structure.term}.\n"
+            f"Receipt: {payment.reference_code}\n"
+            f"{remaining}"
         )
-        return
-
-    for phone_num in recipients:
-        try:
-            send_whatsapp_text(phone_num, message)
-        except Exception:  # noqa: BLE001
-            logger.exception("Failed to send WhatsApp fee confirmation to %s", phone_num)
-
-
-def _notify_by_id(payment_id: int) -> None:
-    payment = (
-        FeePayment.objects.select_related(
-            "fee_account__student__user", "fee_account__fee_structure"
-        )
-        .filter(pk=payment_id)
-        .first()
-    )
-    if payment:
-        notify_payment_completed(payment)
-
-
-def describe_result(result_code, result_desc: str | None = None) -> str:
-    """Returns a friendly status message for Daraja STK Push result codes."""
-    code_str = str(result_code).strip() if result_code is not None else ""
-    if code_str == "0":
-        return "Payment completed successfully."
-    if result_desc and result_desc.strip():
-        return result_desc.strip()
-
-    known_messages = {
-        "1": "Insufficient M-Pesa balance to complete the payment.",
-        "1032": "Payment prompt was cancelled by the user.",
-        "1037": "M-Pesa prompt timed out. Please try again.",
-        "2001": "Invalid M-Pesa PIN entered.",
-        "9999": "Payment could not be completed due to a temporary M-Pesa error.",
-    }
-    return known_messages.get(
-        code_str, f"Payment did not complete (code {code_str or 'unknown'})."
-    )
-
-
-@transaction.atomic
-def process_stk_result(payment: FeePayment, result_payload: dict) -> FeePayment:
-    """
-    Applies a Daraja callback dict or stkpushquery result dict to a FeePayment
-    and notifies parents if completed.
-    """
-    if not payment:
-        return payment
-
-    locked = (
-        FeePayment.objects.select_for_update()
-        .select_related("fee_account__student__user", "fee_account__fee_structure")
-        .filter(pk=payment.pk)
-        .first()
-    )
-    if not locked:
-        return payment
-
-    if locked.status == "COMPLETED":
-        return locked
-
-    stk = (
-        result_payload.get("Body", {}).get("stkCallback")
-        if isinstance(result_payload, dict) and isinstance(result_payload.get("Body"), dict)
-        else result_payload
-    ) or {}
-
-    if stk.get("in_progress"):
-        return locked
-
-    raw_code = stk.get("ResultCode")
-    if raw_code is None:
-        return locked
-
-    result_code = int(str(raw_code).strip())
-    metadata_items = (stk.get("CallbackMetadata") or {}).get("Item", [])
-    meta_map = {
-        item.get("Name"): item.get("Value")
-        for item in metadata_items
-        if isinstance(item, dict) and item.get("Name")
-    }
-
-    if result_code == 0:
-        receipt = str(meta_map.get("MpesaReceiptNumber") or "").strip()
-        phone_val = meta_map.get("PhoneNumber")
-        amount_val = meta_map.get("Amount")
-
-        if (
-            receipt
-            and not FeePayment.objects.filter(reference_code=receipt)
-            .exclude(pk=locked.pk)
-            .exists()
-        ):
-            locked.reference_code = receipt
-        if phone_val:
-            locked.payer_phone = normalize_phone_number(str(phone_val))
-        if amount_val is not None:
-            parsed_amt = _to_decimal(amount_val, default=Decimal("-1"))
-            if parsed_amt > Decimal("0"):
-                locked.amount = parsed_amt
-
-        locked.status = "COMPLETED"
-        locked.paid_at = timezone.now()
-        locked.save()
-
-        transaction.on_commit(lambda p_id=locked.pk: _notify_by_id(p_id))
-    else:
-        locked.status = "FAILED"
-        locked.save(update_fields=["status"])
-
-    return locked
-
-
-@transaction.atomic
-def process_stk_callback(callback_payload: dict) -> FeePayment | None:
-    stk_callback = (callback_payload or {}).get("Body", {}).get("stkCallback", {})
-    checkout_request_id = str(stk_callback.get("CheckoutRequestID") or "").strip()
-    if not checkout_request_id:
-        return None
-
-    payment = (
-        FeePayment.objects.select_related(
-            "fee_account__student__user", "fee_account__fee_structure"
-        )
-        .filter(checkout_request_id=checkout_request_id)
-        .first()
-    )
-    if not payment:
-        logger.warning(
-            "Daraja callback for unknown CheckoutRequestID: %s", checkout_request_id
-        )
-        return None
-
-    return process_stk_result(payment, callback_payload)
-
-
-def check_and_sync_payment_status(payment: FeePayment) -> FeePayment:
-    """Queries Daraja for a pending STK payment and updates it if a result is available."""
-    if not payment or payment.status != "PENDING" or not payment.checkout_request_id:
-        return payment
-    try:
-        query_payload = query_stk_status(payment.checkout_request_id)
-    except DarajaError as exc:
-        logger.warning(
-            "Daraja status query failed for %s: %s", payment.checkout_request_id, exc
-        )
-        return payment
-    return process_stk_result(payment, query_payload)
+        for number in numbers:
+            send_whatsapp_text(number, text)
+    except Exception:  # noqa: BLE001
+        logger.exception("Could not send WhatsApp confirmation for payment %s", payment.pk)
