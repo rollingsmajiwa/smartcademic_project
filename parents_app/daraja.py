@@ -28,14 +28,27 @@ class DarajaError(Exception):
     """Raised when Daraja rejects a request or can't be reached."""
 
 
+def _env_name():
+    """Accepts either setting name: MPESA_ENV or MPESA_ENVIRONMENT."""
+    value = getattr(settings, "MPESA_ENV", None) or getattr(settings, "MPESA_ENVIRONMENT", None)
+    return str(value or "sandbox").strip().lower()
+
+
 def _base_url():
-    env = getattr(settings, "MPESA_ENV", "sandbox").lower()
-    return "https://api.safaricom.co.ke" if env == "production" else "https://sandbox.safaricom.co.ke"
+    """
+    'production' always uses Safaricom's live API. Otherwise MPESA_BASE_URL is used if you
+    set it, and the sandbox is the default.
+    """
+    if _env_name() == "production":
+        return "https://api.safaricom.co.ke"
+    custom = str(getattr(settings, "MPESA_BASE_URL", "") or "").strip().rstrip("/")
+    return custom or "https://sandbox.safaricom.co.ke"
 
 
 def get_access_token():
     """OAuth token, cached for ~50 minutes (Daraja tokens last 1 hour)."""
-    cached = cache.get("daraja_access_token")
+    cache_key = f"daraja_access_token:{_base_url()}"
+    cached = cache.get(cache_key)
     if cached:
         return cached
 
@@ -50,7 +63,7 @@ def get_access_token():
     except (requests.RequestException, KeyError, ValueError) as exc:
         raise DarajaError(f"Could not get M-Pesa access token: {exc}") from exc
 
-    cache.set("daraja_access_token", token, 50 * 60)
+    cache.set(cache_key, token, 50 * 60)
     return token
 
 
@@ -98,8 +111,9 @@ def initiate_stk_push(phone_number, amount, account_reference, description="Scho
 
     masked = f"{phone_number[:5]}****{phone_number[-3:]}" if phone_number else ""
     logger.info(
-        "STK push: env=%s shortcode=%s phone=%s amount=%s http=%s code=%s checkout=%s msg=%s",
-        getattr(settings, "MPESA_ENV", "sandbox"),
+        "STK push: env=%s base=%s shortcode=%s phone=%s amount=%s http=%s code=%s checkout=%s msg=%s",
+        _env_name(),
+        _base_url(),
         shortcode,
         masked,
         int(amount),
