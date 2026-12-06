@@ -1,7 +1,7 @@
 """
 M-Pesa views for the parents app:
-  * MpesaCallbackView        Safaricom calls this with the STK result (no login)
-  * ParentPaymentStatusView  the portal polls this to see how a payment is going
+- MpesaCallbackView        Safaricom calls this with the STK result (no login)
+- ParentPaymentStatusView  the portal polls this to see how a payment is going
 
 Put this file in the parents app (next to views.py).
 """
@@ -19,7 +19,7 @@ from rest_framework.views import APIView
 from admin_app.models import FeePayment, MpesaCallbackLog, ParentProfile
 
 from .daraja import DarajaError, query_stk_status
-from .fee_services import describe_result, process_stk_result
+from .fee_services import _parse_int_or_none, describe_result, process_stk_result
 from .views import IsParentUser
 
 logger = logging.getLogger(__name__)
@@ -39,7 +39,11 @@ STATUS_MESSAGES = {
 
 def _metadata_to_dict(callback):
     items = (callback.get("CallbackMetadata") or {}).get("Item") or []
-    return {item.get("Name"): item.get("Value") for item in items if item.get("Name")}
+    return {
+        item.get("Name"): item.get("Value")
+        for item in items
+        if isinstance(item, dict) and item.get("Name")
+    }
 
 
 def _save_log(**fields):
@@ -68,18 +72,21 @@ class MpesaCallbackView(APIView):
             return Response({"detail": "Not found."}, status=404)
 
         body = request.data if isinstance(request.data, dict) else {}
-        callback = (body.get("Body") or {}).get("stkCallback") or {}
-        checkout_id = callback.get("CheckoutRequestID") or ""
+        stk_body = body.get("Body") if isinstance(body.get("Body"), dict) else {}
+        callback = stk_body.get("stkCallback") if isinstance(stk_body.get("stkCallback"), dict) else {}
+
+        checkout_id = str(callback.get("CheckoutRequestID") or "").strip()
         result_code = callback.get("ResultCode")
-        result_desc = callback.get("ResultDesc") or ""
+        result_desc = str(callback.get("ResultDesc") or "")
         meta = _metadata_to_dict(callback)
+        parsed_code = _parse_int_or_none(result_code)
 
         # 1. Keep the raw payload first, so every callback can be reconciled later.
         log = _save_log(
             source="callback",
             checkout_request_id=checkout_id,
-            merchant_request_id=callback.get("MerchantRequestID") or "",
-            result_code=result_code if isinstance(result_code, int) else None,
+            merchant_request_id=str(callback.get("MerchantRequestID") or ""),
+            result_code=parsed_code,
             result_desc=result_desc[:255],
             mpesa_receipt=str(meta.get("MpesaReceiptNumber") or "")[:50],
             payload=body,
@@ -118,7 +125,9 @@ class ParentPaymentStatusView(APIView):
     def get(self, request, pk):
         parent = get_object_or_404(ParentProfile, user=request.user)
         payment = get_object_or_404(
-            FeePayment.objects.select_related("fee_account__student", "fee_account__fee_structure"),
+            FeePayment.objects.select_related(
+                "fee_account__student", "fee_account__fee_structure"
+            ),
             pk=pk,
             fee_account__student__in=parent.children.all(),
         )
@@ -131,13 +140,17 @@ class ParentPaymentStatusView(APIView):
                 logger.info("STK query for payment %s not conclusive: %s", payment.pk, exc)
                 result = None
 
-            if result and not result.get("in_progress") and result.get("ResultCode") is not None:
+            if (
+                isinstance(result, dict)
+                and not result.get("in_progress")
+                and result.get("ResultCode") is not None
+            ):
                 code = result.get("ResultCode")
-                desc = result.get("ResultDesc") or ""
+                desc = str(result.get("ResultDesc") or "")
                 status_log = _save_log(
                     source="status_query",
                     checkout_request_id=payment.checkout_request_id,
-                    result_code=int(code) if str(code).lstrip("-").isdigit() else None,
+                    result_code=_parse_int_or_none(code),
                     result_desc=desc[:255],
                     payload=result,
                     outcome="received",

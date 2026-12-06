@@ -7,7 +7,7 @@ Put this file in the parents app (next to views.py).
 import logging
 import uuid
 from datetime import timedelta
-from decimal import ROUND_CEILING, Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_CEILING
 
 from django.db import transaction
 from django.utils import timezone
@@ -53,7 +53,11 @@ def describe_result(result_code, result_desc=""):
         code = int(result_code)
     except (TypeError, ValueError):
         return result_desc or ""
-    return RESULT_MESSAGES.get(code) or result_desc or f"M-Pesa could not complete the payment (code {code})."
+    return (
+        RESULT_MESSAGES.get(code)
+        or result_desc
+        or f"M-Pesa could not complete the payment (code {code})."
+    )
 
 
 def student_display_name(student):
@@ -63,6 +67,42 @@ def student_display_name(student):
 
 def money(value):
     return f"KES {Decimal(value):,.2f}"
+
+
+def parse_whole_shillings(value, field="amount"):
+    """Validates and returns a positive integer KES amount (no cents)."""
+    if value is None or isinstance(value, bool):
+        raise FeeError("Enter a valid payment amount.", 400, field)
+    try:
+        amount = Decimal(str(value).strip()).quantize(Decimal("0.01"))
+    except (InvalidOperation, TypeError, ValueError):
+        raise FeeError("Enter a valid payment amount.", 400, field)
+    if amount <= Decimal("0.00"):
+        raise FeeError("Payment amount must be greater than zero.", 400, field)
+    if amount != amount.to_integral_value():
+        raise FeeError("M-Pesa accepts whole shillings only (no cents).", 400, field)
+    return int(amount)
+
+
+def validate_mpesa_phone(phone, field="phone_number"):
+    """Normalizes and validates a Kenyan M-Pesa phone number (254XXXXXXXXX)."""
+    normalized = normalize_phone_number(phone)
+    if not normalized or not normalized.startswith("254") or len(normalized) != 12:
+        raise FeeError(
+            "Enter a valid Kenyan M-Pesa number (e.g. 0712345678 or 254712345678).",
+            400,
+            field,
+        )
+    return normalized
+
+
+def _parse_int_or_none(value):
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(str(value).strip())
+    except (TypeError, ValueError):
+        return None
 
 
 # ---------------------------------------------------------------------------
@@ -95,8 +135,8 @@ def _resolve_recent_pending(fee_account):
             log = MpesaCallbackLog.objects.create(
                 source="status_query",
                 checkout_request_id=payment.checkout_request_id,
-                result_code=int(code) if str(code).lstrip("-").isdigit() else None,
-                result_desc=desc[:255],
+                result_code=_parse_int_or_none(code),
+                result_desc=str(desc)[:255],
                 payload=result,
                 outcome="received",
             )
@@ -116,22 +156,9 @@ def start_stk_payment(*, child, fee_account, amount, phone):
     Validates, creates a PENDING FeePayment and fires the Daraja STK push.
     Returns the FeePayment. Raises FeeError with a parent-friendly message.
     """
-    try:
-        amount = Decimal(str(amount)).quantize(Decimal("0.01"))
-    except (InvalidOperation, TypeError, ValueError):
-        raise FeeError("Enter a valid payment amount.", 400, "amount")
-    if amount <= Decimal("0.00"):
-        raise FeeError("Payment amount must be greater than zero.", 400, "amount")
-    if amount != amount.to_integral_value():
-        raise FeeError("M-Pesa accepts whole shillings only (no cents).", 400, "amount")
-
-    phone = normalize_phone_number(phone)
-    if not phone or not phone.startswith("254") or len(phone) != 12:
-        raise FeeError(
-            "Enter a valid Kenyan M-Pesa number (e.g. 0712345678 or 254712345678).",
-            400,
-            "phone_number",
-        )
+    whole_amount = parse_whole_shillings(amount, field="amount")
+    amount_decimal = Decimal(whole_amount).quantize(Decimal("0.01"))
+    phone = validate_mpesa_phone(phone, field="phone_number")
 
     _resolve_recent_pending(fee_account)
 
@@ -145,13 +172,13 @@ def start_stk_payment(*, child, fee_account, amount, phone):
         if account.student_id != child.pk:
             raise FeeError("That fee account does not belong to this student.", 400)
 
-        balance = account.balance
+        balance = Decimal(str(account.balance or "0.00"))
         if balance <= Decimal("0.00"):
             raise FeeError("This term is fully paid. There is no balance to pay.", 400)
 
         # STK only takes whole shillings, so allow rounding the balance up to the next shilling.
         largest_allowed = balance.quantize(Decimal("1"), rounding=ROUND_CEILING)
-        if amount > largest_allowed:
+        if amount_decimal > largest_allowed:
             raise FeeError(
                 f"Amount exceeds the outstanding balance of {money(balance)}.", 400, "amount"
             )
@@ -176,7 +203,7 @@ def start_stk_payment(*, child, fee_account, amount, phone):
 
         payment = FeePayment.objects.create(
             fee_account=account,
-            amount=amount,
+            amount=amount_decimal,
             method="MPESA",
             reference_code=f"PENDING-{uuid.uuid4().hex[:12].upper()}",
             payer_phone=phone,
@@ -187,7 +214,7 @@ def start_stk_payment(*, child, fee_account, amount, phone):
     try:
         stk = initiate_stk_push(
             phone_number=phone,
-            amount=int(amount),
+            amount=whole_amount,
             account_reference=child.admission_number,
             description=f"{account.fee_structure.term} Fees",
         )
@@ -196,7 +223,13 @@ def start_stk_payment(*, child, fee_account, amount, phone):
         payment.save(update_fields=["status"])
         raise FeeError(str(exc), 502)
 
-    payment.checkout_request_id = stk.get("CheckoutRequestID", "")
+    checkout_id = str(stk.get("CheckoutRequestID") or "").strip()
+    if not checkout_id:
+        payment.status = "FAILED"
+        payment.save(update_fields=["status"])
+        raise FeeError("M-Pesa did not return a valid transaction reference. Please try again.", 502)
+
+    payment.checkout_request_id = checkout_id
     payment.save(update_fields=["checkout_request_id"])
     return payment
 
@@ -211,12 +244,14 @@ def process_stk_result(checkout_id, result_code, result_desc="", meta=None):
     Returns (outcome, payment) where outcome is one of:
       completed | failed | duplicate | receipt_backfilled | unknown_checkout
     """
+    checkout_id = str(checkout_id or "").strip()
+    if not checkout_id:
+        return "unknown_checkout", None
+
     meta = meta or {}
     receipt = str(meta.get("MpesaReceiptNumber") or "").strip().upper()
-    try:
-        code = int(result_code)
-    except (TypeError, ValueError):
-        code = -1
+    parsed_code = _parse_int_or_none(result_code)
+    code = parsed_code if parsed_code is not None else -1
 
     completed_payment = None
 
@@ -245,14 +280,19 @@ def process_stk_result(checkout_id, result_code, result_desc="", meta=None):
             return "duplicate", payment
 
         if code == 0:
-            if meta.get("Amount") is not None:
-                paid_amount = Decimal(str(meta["Amount"]))
-                if paid_amount != payment.amount:
-                    logger.warning(
-                        "Amount mismatch for %s: expected %s, M-Pesa took %s",
-                        checkout_id, payment.amount, paid_amount,
-                    )
-                    payment.amount = paid_amount  # trust what M-Pesa actually took
+            if meta.get("Amount") is not None and not isinstance(meta.get("Amount"), bool):
+                try:
+                    paid_amount = Decimal(str(meta["Amount"])).quantize(Decimal("0.01"))
+                    if paid_amount > Decimal("0.00") and paid_amount != payment.amount:
+                        logger.warning(
+                            "Amount mismatch for %s: expected %s, M-Pesa took %s",
+                            checkout_id,
+                            payment.amount,
+                            paid_amount,
+                        )
+                        payment.amount = paid_amount
+                except (InvalidOperation, TypeError, ValueError):
+                    logger.warning("Ignoring invalid callback Amount %r for %s", meta.get("Amount"), checkout_id)
             if receipt and not FeePayment.objects.filter(reference_code=receipt).exists():
                 payment.reference_code = receipt
             payment.status = "COMPLETED"
@@ -298,8 +338,12 @@ def notify_payment_completed(payment):
         if not numbers:
             return
 
-        balance = account.balance
-        remaining = "Fully paid. Thank you!" if balance <= 0 else f"Remaining balance: {money(balance)}"
+        balance = Decimal(str(account.balance or "0.00"))
+        remaining = (
+            "Fully paid. Thank you!"
+            if balance <= Decimal("0.00")
+            else f"Remaining balance: {money(balance)}"
+        )
         text = (
             "Payment received\n"
             f"{money(payment.amount)} for {student_display_name(student)} "
