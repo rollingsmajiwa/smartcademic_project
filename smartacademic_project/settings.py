@@ -227,3 +227,13 @@ MPESA_CALLBACK_URL = (
     "https://smartcademic-project.onrender.com"
     f"/api/parents/mpesa/callback/{MPESA_CALLBACK_SECRET}/"
 )
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "parents_app": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "admin_app": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}
