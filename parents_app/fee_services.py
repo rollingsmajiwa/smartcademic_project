@@ -1,6 +1,5 @@
 import logging
 import uuid
-from datetime import timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.db import transaction
@@ -20,8 +19,6 @@ from .daraja import (
 )
 
 logger = logging.getLogger(__name__)
-
-STALE_PENDING_MINUTES = 2
 
 
 class FeeError(Exception):
@@ -46,50 +43,6 @@ def _to_decimal(value, default: Decimal = Decimal("0.00")) -> Decimal:
         return Decimal(cleaned)
     except (InvalidOperation, TypeError, ValueError):
         return default
-
-
-def _student_display_name(student) -> str:
-    if not student:
-        return "Student"
-    user = getattr(student, "user", None)
-    full_name = (
-        user.get_full_name().strip()
-        if user and hasattr(user, "get_full_name")
-        else ""
-    )
-    if full_name:
-        return full_name
-    parts = [
-        getattr(user, "first_name", "") or "",
-        getattr(student, "surname", "") or "",
-        getattr(user, "last_name", "") or "",
-    ]
-    joined = " ".join(p.strip() for p in parts if p and p.strip())
-    return joined or getattr(student, "admission_number", None) or str(student)
-
-
-def _expire_stale_pending_payments(fee_account: StudentFeeAccount) -> None:
-    if not hasattr(FeePayment, "created_at"):
-        return
-    cutoff = timezone.now() - timedelta(minutes=STALE_PENDING_MINUTES)
-    FeePayment.objects.filter(
-        fee_account=fee_account,
-        status="PENDING",
-        method="MPESA",
-        created_at__lt=cutoff,
-    ).update(status="FAILED")
-
-
-def _has_active_recent_pending(fee_account: StudentFeeAccount) -> bool:
-    qs = FeePayment.objects.filter(
-        fee_account=fee_account,
-        status="PENDING",
-        method="MPESA",
-    )
-    if hasattr(FeePayment, "created_at"):
-        cutoff = timezone.now() - timedelta(minutes=STALE_PENDING_MINUTES)
-        qs = qs.filter(created_at__gte=cutoff)
-    return qs.exists()
 
 
 def parse_whole_shillings(raw_amount) -> Decimal:
@@ -140,9 +93,12 @@ def start_stk_payment(
             field="amount",
         )
 
-    _expire_stale_pending_payments(fee_account)
-
-    if _has_active_recent_pending(fee_account):
+    has_pending = FeePayment.objects.filter(
+        fee_account=fee_account,
+        status="PENDING",
+        method="MPESA",
+    ).exists()
+    if has_pending:
         raise FeeError(
             "A pending M-Pesa prompt is already in progress for this fee account.",
             status_code=409,
@@ -194,7 +150,7 @@ def notify_payment_completed(payment: FeePayment) -> None:
         else "Term Fees"
     )
     balance = _to_decimal(getattr(fee_account, "balance", Decimal("0.00")))
-    student_name = _student_display_name(student)
+    student_name = str(student) if student else "Student"
 
     message = (
         f"Payment Confirmed ({payment.reference_code})\n"
@@ -237,7 +193,7 @@ def notify_payment_completed(payment: FeePayment) -> None:
 def _notify_by_id(payment_id: int) -> None:
     payment = (
         FeePayment.objects.select_related(
-            "fee_account__student__user", "fee_account__fee_structure"
+            "fee_account__student", "fee_account__fee_structure"
         )
         .filter(pk=payment_id)
         .first()
@@ -277,7 +233,7 @@ def process_stk_result(payment: FeePayment, result_payload: dict) -> FeePayment:
 
     locked = (
         FeePayment.objects.select_for_update()
-        .select_related("fee_account__student__user", "fee_account__fee_structure")
+        .select_related("fee_account__student", "fee_account__fee_structure")
         .filter(pk=payment.pk)
         .first()
     )
@@ -347,9 +303,7 @@ def process_stk_callback(callback_payload: dict) -> FeePayment | None:
         return None
 
     payment = (
-        FeePayment.objects.select_related(
-            "fee_account__student__user", "fee_account__fee_structure"
-        )
+        FeePayment.objects.select_related("fee_account__student", "fee_account__fee_structure")
         .filter(checkout_request_id=checkout_request_id)
         .first()
     )
@@ -369,8 +323,6 @@ def check_and_sync_payment_status(payment: FeePayment) -> FeePayment:
     try:
         query_payload = query_stk_status(payment.checkout_request_id)
     except DarajaError as exc:
-        logger.warning(
-            "Daraja status query failed for %s: %s", payment.checkout_request_id, exc
-        )
+        logger.warning("Daraja status query failed for %s: %s", payment.checkout_request_id, exc)
         return payment
     return process_stk_result(payment, query_payload)
