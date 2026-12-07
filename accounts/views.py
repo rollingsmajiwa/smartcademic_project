@@ -37,6 +37,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from admin_app.models import ParentProfile, StudentProfile, TeacherProfile
+from workers_app.models import SchoolWorker
 
 from .models import UserProfile
 from .serializers import AdminUserManagementSerializer
@@ -58,8 +59,9 @@ ADMIN = "admin"
 TEACHER = "teacher"
 STUDENT = "student"
 PARENT = "parent"
+WORKER = "worker"
 
-ALL_ROLES = frozenset({ADMIN, TEACHER, STUDENT, PARENT})
+ALL_ROLES = frozenset({ADMIN, TEACHER, STUDENT, PARENT, WORKER})
 # Roles allowed through OTP / Google login (parents included so they can sign in
 # with a one-time code or Google, not only email + password).
 STAFF_ROLES = frozenset({ADMIN, TEACHER, PARENT})
@@ -75,10 +77,10 @@ def get_user_role(user) -> Optional[str]:
     """Resolve a user's role. This is the only place roles are decided.
 
     Priority:
-    1. Superuser                               -> admin
-    2. UserProfile.role (a valid role)         -> that role   (source of truth)
-    3. TeacherProfile / StudentProfile / ParentProfile -> teacher / student / parent
-    4. is_staff, only when nothing else is known -> admin
+1. Superuser                               -> admin
+2. UserProfile.role (a valid role)         -> that role   (source of truth)
+3. TeacherProfile / StudentProfile / ParentProfile / SchoolWorker
+4. is_staff, only when nothing else is known -> admin
     """
     if user is None or not getattr(user, "pk", None):
         return None
@@ -96,6 +98,8 @@ def get_user_role(user) -> Optional[str]:
         return STUDENT
     if ParentProfile.objects.filter(user=user).exists():
         return PARENT
+    if SchoolWorker.objects.filter(user=user).exists():
+        return WORKER
 
     if user.is_staff:
         return ADMIN
@@ -132,6 +136,10 @@ class IsStudentRole(HasRole):
 
 class IsParentRole(HasRole):
     allowed_roles = frozenset({PARENT})
+
+
+class IsWorkerRole(HasRole):
+    allowed_roles = frozenset({WORKER})
 
 
 class IsTeacherOrAdminRole(HasRole):
@@ -205,6 +213,34 @@ def _generate_tsc_number() -> str:
     raise RuntimeError("Could not generate a unique TSC number.")
 
 
+def _attach_worker_profile(user):
+    """Link an existing SchoolWorker by email or create a basic one so attendance works."""
+    worker = SchoolWorker.objects.filter(user=user).first()
+    if worker is None and user.email:
+        worker = SchoolWorker.objects.filter(email__iexact=user.email).first()
+
+    email_val = normalize_email(user.email)
+    local_part = email_val.split("@")[0].replace(".", " ").replace("_", " ").title() if email_val else "Worker"
+
+    if worker is None:
+        SchoolWorker.objects.create(
+            user=user,
+            full_name=user.get_full_name() or local_part or "Support Worker",
+            email=email_val,
+        )
+        return
+
+    updates = []
+    if worker.user_id != user.pk:
+        worker.user = user
+        updates.append("user")
+    if email_val and not worker.email:
+        worker.email = email_val
+        updates.append("email")
+    if updates:
+        worker.save(update_fields=updates)
+
+
 def attach_role_profiles(user, role, is_admin_approved: Optional[bool] = None):
     """Create the profile rows for a role and keep the staff flag consistent."""
     defaults = {"role": role}
@@ -256,6 +292,8 @@ def attach_role_profiles(user, role, is_admin_approved: Optional[bool] = None):
         # Without a ParentProfile the parent never appears in Manage Parents
         # and the parent portal has no children to show.
         ParentProfile.objects.get_or_create(user=user)
+    elif role == WORKER:
+        _attach_worker_profile(user)
 
 
 def has_admin_approval(user) -> bool:
@@ -269,7 +307,7 @@ def has_admin_approval(user) -> bool:
 
 
 def notify_admins_of_activation(user, role: str):
-    """Send a reminder email via Resend to active admins when a student or teacher activates."""
+    """Send a reminder email via Resend to active admins when a restricted user activates."""
     if not getattr(settings, "RESEND_API_KEY", ""):
         return
 
@@ -782,6 +820,8 @@ class SetPasswordView(PublicAPIView):
             # gets one, so they appear in Manage Parents.
             if role == PARENT:
                 ParentProfile.objects.get_or_create(user=user)
+            elif role == WORKER:
+                _attach_worker_profile(user)
 
         if requires_admin_update:
             notify_admins_of_activation(user, role)
@@ -867,38 +907,29 @@ class GoogleAuthView(PublicAPIView):
 
         return staff_session(user, "Google authentication successful!")
 
-
 # =============================================================================
 # 7. ADMIN USER MANAGEMENT
 # =============================================================================
 class AdminUserListCreateView(generics.ListCreateAPIView):
-    queryset = User.objects.select_related("profile").order_by("id")
+    queryset = User.objects.select_related("profile").order_by("-date_joined")
     serializer_class = AdminUserManagementSerializer
-    permission_classes = [IsAdminRole]
+    permission_classes = [permissions.IsAuthenticated, IsAdminRole]
 
 
-class AdminUserDetailUpdateView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = User.objects.select_related("profile").order_by("id")
+class AdminUserDetailUpdateView(generics.RetrieveUpdateAPIView):
+    queryset = User.objects.select_related("profile")
     serializer_class = AdminUserManagementSerializer
-    permission_classes = [IsAdminRole]
-    lookup_field = "id"
-
-    def perform_destroy(self, instance):
-        if instance.pk == self.request.user.pk:
-            raise PermissionDenied("You cannot delete your own account.")
-        if instance.is_superuser and not self.request.user.is_superuser:
-            raise PermissionDenied("Only superusers can delete a superuser.")
-        instance.delete()
+    permission_classes = [permissions.IsAuthenticated, IsAdminRole]
 
 
 class AdminUserDeleteView(generics.DestroyAPIView):
     queryset = User.objects.all()
-    permission_classes = [IsAdminRole]
-    lookup_field = "id"
+    serializer_class = AdminUserManagementSerializer
+    permission_classes = [permissions.IsAuthenticated, IsAdminRole]
 
     def perform_destroy(self, instance):
         if instance.pk == self.request.user.pk:
             raise PermissionDenied("You cannot delete your own account.")
         if instance.is_superuser and not self.request.user.is_superuser:
-            raise PermissionDenied("Only superusers can delete a superuser.")
+            raise PermissionDenied("Only superusers can delete a superuser account.")
         instance.delete()

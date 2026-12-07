@@ -9,7 +9,7 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from teachers_app.models import Teacher
+from admin_app.models import TeacherProfile
 from .models import (
     BomTeacherPayment,
     SchoolGeofence,
@@ -207,7 +207,7 @@ class AdminPayBomTeacherView(APIView):
 
     @transaction.atomic
     def post(self, request, teacher_id):
-        teacher = get_object_or_404(Teacher.objects.select_for_update(), pk=teacher_id)
+        teacher = get_object_or_404(TeacherProfile.objects.select_for_update(), pk=teacher_id)
         comp_attr = str(
             getattr(teacher, "compensation_type", "")
             or getattr(teacher, "teacher_type", "")

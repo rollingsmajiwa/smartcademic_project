@@ -122,14 +122,7 @@ class AdminUserManagementSerializer(serializers.ModelSerializer):
 
         profile, _ = UserProfile.objects.get_or_create(user=instance)
         role = profile_data.get('role', profile.role)
-        attach_role_profiles(instance, role)
-
-        # Updating a learner or teacher by an admin marks them reviewed/approved
-        # unless explicitly passed as False.
-        if 'is_admin_approved' in profile_data:
-            profile.is_admin_approved = profile_data['is_admin_approved']
-        else:
-            profile.is_admin_approved = True
-        profile.save(update_fields=['is_admin_approved'])
+        approved = profile_data.get('is_admin_approved', True)
+        attach_role_profiles(instance, role, is_admin_approved=approved)
 
         return instance

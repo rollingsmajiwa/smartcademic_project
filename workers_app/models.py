@@ -292,7 +292,7 @@ class BomTeacherPayment(models.Model):
         CASH = "Cash", "Cash"
 
     teacher = models.ForeignKey(
-        "teachers_app.Teacher",
+        "admin_app.TeacherProfile",
         on_delete=models.CASCADE,
         related_name="bom_payments",
     )
