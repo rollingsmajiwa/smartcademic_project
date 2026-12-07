@@ -3,6 +3,7 @@ import re
 
 import requests
 from django.conf import settings
+from django.core.cache import cache
 
 from admin_app.models import ParentProfile
 from parents_app.permissions import get_linked_children, resolve_child_for_parent
@@ -54,7 +55,8 @@ def _format_report_card_text(child, report_data):
     if not subjects:
         return (
             f"*{child_name}* ({child.admission_number})\n"
-            f"No report card marks found for {report_data.get('term')} {report_data.get('year')}."
+            f"No report card marks found for {report_data.get('term')} {report_data.get('year')}.\n\n"
+            "*0.* Main Menu"
         )
 
     lines = [
@@ -69,6 +71,8 @@ def _format_report_card_text(child, report_data):
         "",
         f"Subjects: {summary.get('subject_count', len(subjects))}",
         f"Total: {summary.get('total_marks', '-')} | Avg: {summary.get('average_marks', '-')}",
+        "",
+        "*0.* Main Menu",
     ])
     return "\n".join(lines)
 
@@ -77,13 +81,14 @@ def _format_marks_text(child, marks_qs):
     child_name = child.user.get_full_name().strip() or child.admission_number
     items = ParentStudentMarkSerializer(marks_qs[:15], many=True).data
     if not items:
-        return f"*{child_name}* ({child.admission_number})\nNo mark entries found."
+        return f"*{child_name}* ({child.admission_number})\nNo mark entries found.\n\n*0.* Main Menu"
 
     lines = [f"*Recent Marks — {child_name}* ({child.admission_number})", ""]
     for item in items:
         lines.append(
             f"• {item['subject']} ({item['exam_type']}, {item['term']} {item['year']}): *{item['marks']}*"
         )
+    lines.extend(["", "*0.* Main Menu"])
     return "\n".join(lines)
 
 
@@ -124,6 +129,7 @@ def _format_submissions_text(child):
             fb = f" — {ex['feedback']}" if ex.get("feedback") else ""
             lines.append(f"• {ex['exam_title']} ({ex['status']}): *{score}*{fb}")
 
+    lines.extend(["", "*0.* Main Menu"])
     return "\n".join(lines)
 
 
@@ -150,29 +156,18 @@ def build_whatsapp_reply(sender_phone, message_text):
         )
 
     text = (message_text or "").strip()
-    lower = text.lower()
+    digit_map = {"3": "report", "4": "marks", "5": "submissions"}
+    effective_text = digit_map.get(text, text)
+    lower = effective_text.lower()
 
-    if lower in {"", "hi", "hello", "menu", "help", "start"}:
-        child_list = "\n".join(
-            f"• {c.user.get_full_name().strip() or c.user.username} ({c.admission_number})"
-            for c in children
-        )
-        return (
-            f"Hello {parent.user.get_full_name().strip() or parent.user.username}! Linked learner(s):\n"
-            f"{child_list}\n\n"
-            "Reply with:\n"
-            "• *fees* / *balance* — check fee balances\n"
-            "• *pay <amount> [phone]* — M-Pesa STK Push (e.g. *pay 2000* or *pay 2000 0722123456*)\n"
-            "• *report* — latest report card\n"
-            "• *marks* — exam & term marks\n"
-            "• *submissions* — assignments & feedback\n"
-            "(Optional: include learner name or admission number, e.g. *report 001*)"
-        )
+    # Keep the learner selected in the numbered menu if the parent switched learners
+    nav_state = cache.get(f"wa_nav:{str(sender_phone).strip()}") or {}
+    remembered_child_id = nav_state.get("child_id") if isinstance(nav_state, dict) else None
 
     matched_child = _match_child_from_text(children, lower)
     target_child = resolve_child_for_parent(
         parent.user,
-        student_id=matched_child.id if matched_child else children[0].id,
+        student_id=matched_child.id if matched_child else (remembered_child_id or children[0].id),
     )
 
     if any(word in lower for word in ("sub", "assign", "work", "feedback")):
@@ -182,8 +177,17 @@ def build_whatsapp_reply(sender_phone, message_text):
         marks_qs = StudentMark.objects.filter(student=target_child).order_by("-year", "-id")
         return _format_marks_text(target_child, marks_qs)
 
-    report_data = build_report_card_data(target_child)
-    return _format_report_card_text(target_child, report_data)
+    if "report" in lower:
+        report_data = build_report_card_data(target_child)
+        return _format_report_card_text(target_child, report_data)
+
+    # Unrecognized input -> show friendly guidance + Main Menu
+    from .whatsapp_fees import _render_main_menu
+
+    return (
+        "Sorry, I didn't recognize that option.\n\n"
+        + _render_main_menu(sender_phone, parent, children, target_child)
+    )
 
 
 def send_whatsapp_text(recipient_phone, body_text):
