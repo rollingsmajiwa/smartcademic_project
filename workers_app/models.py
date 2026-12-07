@@ -243,6 +243,11 @@ class WorkerPayment(models.Model):
         BANK = "Bank Transfer", "Bank Transfer"
         CASH = "Cash", "Cash"
 
+    class PaymentStatus(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        COMPLETED = "COMPLETED", "Completed"
+        FAILED = "FAILED", "Failed"
+
     worker = models.ForeignKey(
         SchoolWorker,
         on_delete=models.CASCADE,
@@ -259,6 +264,14 @@ class WorkerPayment(models.Model):
         choices=PaymentMethod.choices,
         default=PaymentMethod.MPESA,
     )
+    status = models.CharField(
+        max_length=20,
+        choices=PaymentStatus.choices,
+        default=PaymentStatus.COMPLETED,
+    )
+    checkout_request_id = models.CharField(max_length=100, blank=True, db_index=True)
+    mpesa_receipt = models.CharField(max_length=64, blank=True)
+    result_desc = models.CharField(max_length=255, blank=True)
     reference_code = models.CharField(max_length=64, unique=True, blank=True)
     notes = models.CharField(max_length=255, blank=True)
     paid_by = models.ForeignKey(

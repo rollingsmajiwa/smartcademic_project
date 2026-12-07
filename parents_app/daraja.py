@@ -76,12 +76,25 @@ def _password_and_timestamp():
     return shortcode, timestamp, password
 
 
-def initiate_stk_push(phone_number, amount, account_reference, description="School Fees"):
+def initiate_stk_push(
+    phone_number,
+    amount,
+    account_reference,
+    description="School Fees",
+    callback_url=None,
+):
     """
     phone_number: normalized, e.g. 254712345678
     amount: whole shillings (Daraja does not accept cents)
+    callback_url: optional override (e.g. MPESA_WORKER_CALLBACK_URL); defaults to MPESA_CALLBACK_URL
     Returns the Daraja response dict (contains CheckoutRequestID on success).
     """
+    resolved_callback_url = str(
+        callback_url or getattr(settings, "MPESA_CALLBACK_URL", "") or ""
+    ).strip()
+    if not resolved_callback_url:
+        raise DarajaError("M-Pesa CallBackURL is not configured.")
+
     shortcode, timestamp, password = _password_and_timestamp()
 
     payload = {
@@ -93,7 +106,7 @@ def initiate_stk_push(phone_number, amount, account_reference, description="Scho
         "PartyA": phone_number,
         "PartyB": shortcode,
         "PhoneNumber": phone_number,
-        "CallBackURL": settings.MPESA_CALLBACK_URL,
+        "CallBackURL": resolved_callback_url,
         "AccountReference": str(account_reference)[:12],
         "TransactionDesc": str(description)[:13],
     }

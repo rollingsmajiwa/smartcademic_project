@@ -41,7 +41,7 @@ INSTALLED_APPS = [
     'admin_app',
     'django_cleanup.apps.CleanupConfig',
     'parents_app',
-    'workers_app'
+    'workers_app',
 ]
 
 MIDDLEWARE = [
@@ -110,7 +110,7 @@ db_url = (
 
 DATABASES = {
     'default': dj_database_url.config(
-        default=os.getenv('DJ_DATABASE_URL'),
+        default=db_url,
         conn_max_age=600,
         conn_health_checks=True,
     )
@@ -122,9 +122,6 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
-
-
-
 
 CLOUDINARY_STORAGE = {
     "CLOUD_NAME": os.environ.get("CLOUDINARY_CLOUD_NAME"),
@@ -141,6 +138,7 @@ if CLOUDINARY_STORAGE["CLOUD_NAME"] and CLOUDINARY_STORAGE["API_KEY"] and CLOUDI
             "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
         },
     }
+
 # ---------------------------------------------------------------------
 # Internationalization
 # ---------------------------------------------------------------------
@@ -180,7 +178,7 @@ SIMPLE_JWT = {
     'TOKEN_OBTAIN_SERIALIZER': 'accounts.serializers.CustomTokenObtainPairSerializer',
     'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
-    'ROTATE_REFRESH_TOKENS': True,       # fixed: needs the "S"
+    'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
     'UPDATE_LAST_LOGIN': True,
 }
@@ -201,10 +199,9 @@ WHATSAPP_PHONE_NUMBER_ID = os.getenv('WHATSAPP_PHONE_NUMBER_ID')
 WHATSAPP_ACCESS_TOKEN = os.getenv('WHATSAPP_ACCESS_TOKEN')
 WHATSAPP_VERIFY_TOKEN = os.getenv('WHATSAPP_VERIFY_TOKEN')
 
-CLOUDINARY_API_KEY=os.getenv('CLOUDINARY_API_KEY')
-CLOUDINARY_API_SECRET=os.getenv('CLOUDINARY_API_SECRET')
-CLOUDINARY_NAME=os.getenv('CLOUDINARY_NAME')
-
+CLOUDINARY_API_KEY = os.getenv('CLOUDINARY_API_KEY')
+CLOUDINARY_API_SECRET = os.getenv('CLOUDINARY_API_SECRET')
+CLOUDINARY_NAME = os.getenv('CLOUDINARY_NAME')
 
 # ---------------------------------------------------------------------
 # Email
@@ -217,17 +214,32 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = f'SmartAcademic Support <{EMAIL_HOST_USER or "support@smartacademic.local"}>'
 
+# ---------------------------------------------------------------------
+# M-Pesa / Daraja
+# ---------------------------------------------------------------------
+BACKEND_PUBLIC_URL = os.getenv(
+    "BACKEND_PUBLIC_URL",
+    "https://smartcademic-project.onrender.com",
+).rstrip("/")
+
 MPESA_ENVIRONMENT = os.getenv("MPESA_ENVIRONMENT")
 MPESA_CONSUMER_KEY = os.getenv("MPESA_CONSUMER_KEY")
 MPESA_CONSUMER_SECRET = os.getenv("MPESA_CONSUMER_SECRET")
 MPESA_SHORTCODE = os.getenv("MPESA_SHORTCODE")
 MPESA_PASSKEY = os.getenv("MPESA_PASSKEY")
 MPESA_BASE_URL = os.getenv("MPESA_BASE_URL")
-MPESA_CALLBACK_SECRET = os.getenv("MPESA_CALLBACK_SECRET")
+MPESA_CALLBACK_SECRET = os.getenv("MPESA_CALLBACK_SECRET", "")
 MPESA_CALLBACK_URL = (
-    "https://smartcademic-project.onrender.com"
-    f"/api/parents/mpesa/callback/{MPESA_CALLBACK_SECRET}/"
+    f"{BACKEND_PUBLIC_URL}/api/parents/mpesa/callback/{MPESA_CALLBACK_SECRET}/"
 )
+MPESA_WORKER_CALLBACK_SECRET = os.getenv(
+    "MPESA_WORKER_CALLBACK_SECRET",
+    MPESA_CALLBACK_SECRET,
+)
+MPESA_WORKER_CALLBACK_URL = (
+    f"{BACKEND_PUBLIC_URL}/api/workers/mpesa/callback/{MPESA_WORKER_CALLBACK_SECRET}/"
+)
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -235,6 +247,7 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": "WARNING"},
     "loggers": {
         "parents_app": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "workers_app": {"handlers": ["console"], "level": "INFO", "propagate": False},
         "admin_app": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
