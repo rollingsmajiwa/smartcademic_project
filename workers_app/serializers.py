@@ -185,6 +185,19 @@ class WorkerClockActionSerializer(serializers.Serializer):
     notes = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
 
 
+class WorkerAttendanceOverrideSerializer(serializers.Serializer):
+    worker_id = serializers.IntegerField()
+    work_date = serializers.DateField(required=False)
+    check_in_time = serializers.TimeField(required=False, allow_null=True)
+    check_out_time = serializers.TimeField(required=False, allow_null=True)
+    verification_status = serializers.ChoiceField(
+        choices=WorkerAttendanceLog.VerificationStatus.choices,
+        required=False,
+        default=WorkerAttendanceLog.VerificationStatus.MANUAL_OVERRIDE,
+    )
+    notes = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+
+
 class WorkerPaymentSerializer(serializers.ModelSerializer):
     staff_no = serializers.CharField(source="worker.staff_no", read_only=True)
     worker_name = serializers.CharField(source="worker.full_name", read_only=True)

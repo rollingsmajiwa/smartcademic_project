@@ -5,6 +5,7 @@ from .views import (
     GeofenceConfigView,
     WorkerActivateAccountView,
     WorkerAttendanceListView,
+    WorkerAttendanceOverrideView,
     WorkerCheckInView,
     WorkerCheckOutView,
     WorkerDetailView,
@@ -26,6 +27,11 @@ urlpatterns = [
         name="admin-worker-payment-query-status",
     ),
     path("admin/workers/geofence/", GeofenceConfigView.as_view(), name="admin-worker-geofence"),
+    path(
+        "admin/workers/attendance/override/",
+        WorkerAttendanceOverrideView.as_view(),
+        name="admin-worker-attendance-override",
+    ),
     path(
         "admin/teachers/payments/",
         AdminBomTeacherPaymentsListView.as_view(),

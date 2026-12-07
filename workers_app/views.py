@@ -1,16 +1,17 @@
+from datetime import datetime
 import logging
 import uuid
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Avg, Count, Q
 from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.db.models import Avg, Count, Q
 
 from admin_app.models import TeacherProfile
 from parents_app.daraja import DarajaError, initiate_stk_push, query_stk_status
@@ -28,6 +29,7 @@ from .serializers import (
     SchoolGeofenceSerializer,
     SchoolWorkerSerializer,
     WorkerAttendanceLogSerializer,
+    WorkerAttendanceOverrideSerializer,
     WorkerClockActionSerializer,
     WorkerInviteCreateSerializer,
     WorkerPayCreateSerializer,
@@ -721,9 +723,6 @@ class WorkerCheckOutView(APIView):
         )
 
 
-
-
-
 class WorkerAttendanceListView(APIView):
     """Admin views all daily attendance (with date/worker filters & summary); a logged-in worker views their own logs."""
 
@@ -788,3 +787,78 @@ class WorkerAttendanceListView(APIView):
             return Response({"logs": serializer.data})
 
         return Response({"detail": "Not authorized."}, status=status.HTTP_403_FORBIDDEN)
+
+
+class WorkerAttendanceOverrideView(APIView):
+    """
+    POST /api/admin/workers/attendance/override/
+    Allows a school admin to create or override a worker's daily attendance log.
+    """
+
+    permission_classes = [IsSchoolAdmin]
+
+    @transaction.atomic
+    def post(self, request):
+        serializer = WorkerAttendanceOverrideSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        worker = get_object_or_404(SchoolWorker, pk=data["worker_id"])
+        work_date = data.get("work_date") or timezone.localdate()
+        active_geofence = SchoolGeofence.objects.filter(is_active=True).first()
+        tz = timezone.get_current_timezone()
+
+        log, _ = WorkerAttendanceLog.objects.select_for_update().get_or_create(
+            worker=worker,
+            work_date=work_date,
+            defaults={
+                "geofence": active_geofence,
+                "verification_status": WorkerAttendanceLog.VerificationStatus.MANUAL_OVERRIDE,
+            },
+        )
+
+        if active_geofence and not log.geofence:
+            log.geofence = active_geofence
+
+        if "check_in_time" in data:
+            if data["check_in_time"]:
+                dt_in = datetime.combine(work_date, data["check_in_time"])
+                log.check_in_at = (
+                    timezone.make_aware(dt_in, tz) if timezone.is_naive(dt_in) else dt_in
+                )
+            else:
+                log.check_in_at = None
+
+        if "check_out_time" in data:
+            if data["check_out_time"]:
+                dt_out = datetime.combine(work_date, data["check_out_time"])
+                log.check_out_at = (
+                    timezone.make_aware(dt_out, tz) if timezone.is_naive(dt_out) else dt_out
+                )
+            else:
+                log.check_out_at = None
+
+        if not log.check_in_at and "check_in_time" not in data:
+            dt_default_in = datetime.combine(
+                work_date, datetime.strptime("08:00", "%H:%M").time()
+            )
+            log.check_in_at = timezone.make_aware(dt_default_in, tz)
+
+        log.verification_status = data.get(
+            "verification_status",
+            WorkerAttendanceLog.VerificationStatus.MANUAL_OVERRIDE,
+        )
+
+        incoming_notes = (data.get("notes") or "").strip()
+        if incoming_notes:
+            log.notes = incoming_notes[:255]
+        elif not log.notes:
+            admin_name = getattr(request.user, "username", "admin")
+            log.notes = f"Admin override by {admin_name}"[:255]
+
+        log.save()
+
+        return Response(
+            {"attendance": WorkerAttendanceLogSerializer(log).data},
+            status=status.HTTP_200_OK,
+        )
