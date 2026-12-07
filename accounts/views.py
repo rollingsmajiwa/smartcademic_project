@@ -241,59 +241,36 @@ def _attach_worker_profile(user):
         worker.save(update_fields=updates)
 
 
-def attach_role_profiles(user, role, is_admin_approved: Optional[bool] = None):
-    """Create the profile rows for a role and keep the staff flag consistent."""
-    defaults = {"role": role}
-    if is_admin_approved is not None:
-        defaults["is_admin_approved"] = is_admin_approved
+def _attach_worker_profile(user):
+    """Link an existing SchoolWorker or create one so worker invites/profiles work."""
+    worker = SchoolWorker.objects.filter(user=user).first()
+    if worker is None and user.email:
+        worker = SchoolWorker.objects.filter(user__email__iexact=user.email).first()
 
-    profile, created = UserProfile.objects.get_or_create(user=user, defaults=defaults)
-    updates = []
-    if not created and profile.role != role:
-        profile.role = role
-        updates.append("role")
-    if (
-        not created
-        and is_admin_approved is not None
-        and profile.is_admin_approved != is_admin_approved
-    ):
-        profile.is_admin_approved = is_admin_approved
-        updates.append("is_admin_approved")
-    if updates:
-        profile.save(update_fields=updates)
+    email_val = normalize_email(user.email)
+    local_part = (
+        email_val.split("@")[0].replace(".", " ").replace("_", " ").title()
+        if email_val
+        else "Worker"
+    )
+    resolved_name = (user.get_full_name() or "").strip() or local_part or "Support Worker"
 
-    if role == ADMIN:
-        if not user.is_staff:
-            user.is_staff = True
-            user.save(update_fields=["is_staff"])
+    if worker is None:
+        SchoolWorker.objects.create(
+            user=user,
+            full_name=resolved_name,
+        )
         return
 
-    if user.is_staff and not user.is_superuser:
-        user.is_staff = False
-        user.save(update_fields=["is_staff"])
-
-    if role == TEACHER:
-        teacher_profile, _ = TeacherProfile.objects.get_or_create(
-            user=user,
-            defaults={"tsc_number": _generate_tsc_number()},
-        )
-        if not teacher_profile.tsc_number or str(teacher_profile.tsc_number).strip() in {"0", ""}:
-            teacher_profile.tsc_number = _generate_tsc_number()
-            teacher_profile.save(update_fields=["tsc_number"])
-    elif role == STUDENT:
-        student_profile, _ = StudentProfile.objects.get_or_create(
-            user=user,
-            defaults={"admission_number": generate_admission_number()},
-        )
-        if not student_profile.admission_number or not str(student_profile.admission_number).strip():
-            student_profile.admission_number = generate_admission_number()
-            student_profile.save(update_fields=["admission_number"])
-    elif role == PARENT:
-        # Without a ParentProfile the parent never appears in Manage Parents
-        # and the parent portal has no children to show.
-        ParentProfile.objects.get_or_create(user=user)
-    elif role == WORKER:
-        _attach_worker_profile(user)
+    updates = []
+    if worker.user_id != user.pk:
+        worker.user = user
+        updates.append("user")
+    if not worker.full_name and resolved_name:
+        worker.full_name = resolved_name
+        updates.append("full_name")
+    if updates:
+        worker.save(update_fields=updates)
 
 
 def has_admin_approval(user) -> bool:
