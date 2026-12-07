@@ -40,7 +40,8 @@ INSTALLED_APPS = [
     'teachers_app',
     'admin_app',
     'django_cleanup.apps.CleanupConfig',
-    'parents_app'
+    'parents_app',
+    'workers_app'
 ]
 
 MIDDLEWARE = [
