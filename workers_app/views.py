@@ -411,8 +411,13 @@ class WorkerPaymentQueryStatusView(APIView):
                 exc,
             )
             return Response(
-                {"detail": f"Could not query M-Pesa status: {exc}"},
-                status=status.HTTP_502_BAD_GATEWAY,
+                {
+                    "in_progress": True,
+                    "query_rejected": True,
+                    "detail": f"Could not query M-Pesa status: {exc}",
+                    "payment": WorkerPaymentSerializer(payment).data,
+                },
+                status=status.HTTP_200_OK,
             )
 
         if isinstance(daraja_res, dict) and daraja_res.get("in_progress"):

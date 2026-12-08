@@ -68,10 +68,11 @@ def get_access_token():
 
 
 def _password_and_timestamp():
-    shortcode = str(settings.MPESA_SHORTCODE)
+    shortcode = str(settings.MPESA_SHORTCODE).strip()
+    passkey = str(settings.MPESA_PASSKEY).strip()
     timestamp = timezone.now().astimezone(NAIROBI).strftime("%Y%m%d%H%M%S")
     password = base64.b64encode(
-        f"{shortcode}{settings.MPESA_PASSKEY}{timestamp}".encode()
+        f"{shortcode}{passkey}{timestamp}".encode()
     ).decode()
     return shortcode, timestamp, password
 
@@ -157,7 +158,7 @@ def query_stk_status(checkout_request_id):
         "BusinessShortCode": shortcode,
         "Password": password,
         "Timestamp": timestamp,
-        "CheckoutRequestID": checkout_request_id,
+        "CheckoutRequestID": str(checkout_request_id).strip(),
     }
 
     try:
@@ -167,14 +168,45 @@ def query_stk_status(checkout_request_id):
             headers={"Authorization": f"Bearer {get_access_token()}"},
             timeout=30,
         )
-        data = res.json()
+        data = res.json() if res.text else {}
     except (requests.RequestException, ValueError) as exc:
         raise DarajaError(f"Could not reach M-Pesa: {exc}") from exc
 
+    if not isinstance(data, dict):
+        data = {}
+
+    raw_error = (
+        data.get("errorMessage")
+        or data.get("ResponseDescription")
+        or data.get("ResultDesc")
+        or ""
+    ).strip()
+
+    logger.info(
+        "STK query: env=%s checkout=%s http=%s code=%s result=%s msg=%s",
+        _env_name(),
+        checkout_request_id,
+        res.status_code,
+        data.get("ResponseCode"),
+        data.get("ResultCode"),
+        raw_error or "STK query rejected.",
+    )
+
+    in_progress_markers = (
+        "being processed",
+        "transaction is being processed",
+        "in progress",
+        "still pending",
+    )
+    if any(marker in raw_error.lower() for marker in in_progress_markers):
+        return {"in_progress": True}
+
     if res.status_code != 200:
-        message = data.get("errorMessage") or data.get("ResponseDescription") or "STK query rejected."
-        if "being processed" in message.lower():
-            return {"in_progress": True}
-        raise DarajaError(message)
+        detail = raw_error or f"STK query rejected (HTTP {res.status_code})."
+        raise DarajaError(detail)
+
+    if "ResultCode" not in data and str(data.get("ResponseCode")) not in {"", "0"}:
+        detail = raw_error or "STK query rejected."
+        raise DarajaError(detail)
 
     return data
