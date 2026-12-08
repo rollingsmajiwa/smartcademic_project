@@ -8,6 +8,148 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.db.models import Sum
 from django.utils import timezone
+from django.conf import settings
+
+
+
+class SchoolBudget(models.Model):
+    """Academic year and term budget envelope with opening balance."""
+
+    class Term(models.TextChoices):
+        TERM_1 = "T1", "Term 1"
+        TERM_2 = "T2", "Term 2"
+        TERM_3 = "T3", "Term 3"
+        ANNUAL = "ANNUAL", "Full Year"
+
+    name = models.CharField(max_length=120)
+    academic_year = models.PositiveIntegerField(default=2026)
+    term = models.CharField(
+        max_length=12, choices=Term.choices, default=Term.TERM_1
+    )
+    period_label = models.CharField(max_length=40, unique=True)  # e.g. "2026-T1"
+    opening_balance = models.DecimalField(
+        max_digits=14, decimal_places=2, default=Decimal("0.00")
+    )
+    notes = models.TextField(blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_budgets",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-academic_year", "-term", "-is_active", "-id"]
+
+    def save(self, *args, **kwargs):
+        if not self.period_label:
+            self.period_label = f"{self.academic_year}-{self.term}"
+        if not self.name:
+            term_display = dict(self.Term.choices).get(self.term, self.term)
+            self.name = f"{term_display} {self.academic_year} Budget"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.name} ({self.period_label})"
+
+
+class BudgetAllocation(models.Model):
+    """Allocated budget per expense head (Meals, Bills/Utilities, Payroll, etc.)."""
+
+    class Category(models.TextChoices):
+        MEALS = "MEALS", "Meals & Kitchen"
+        UTILITIES = "UTILITIES", "Bills & Utilities"
+        PAYROLL = "PAYROLL", "Staff & Payroll"
+        ACADEMICS = "ACADEMICS", "Teaching & Learning"
+        MAINTENANCE = "MAINTENANCE", "Maintenance & Operations"
+        OTHER = "OTHER", "General & Contingency"
+
+    budget = models.ForeignKey(
+        SchoolBudget,
+        on_delete=models.CASCADE,
+        related_name="allocations",
+    )
+    category = models.CharField(
+        max_length=24, choices=Category.choices, default=Category.OTHER
+    )
+    title = models.CharField(max_length=120)
+    allocated_amount = models.DecimalField(
+        max_digits=14, decimal_places=2, default=Decimal("0.00")
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["category", "title"]
+        unique_together = ("budget", "category", "title")
+
+    def __str__(self):
+        return f"{self.title} [{self.get_category_display()}]: KES {self.allocated_amount}"
+
+
+class SchoolExpense(models.Model):
+    """Actual school expenditure (meals, electricity/water/internet bills, supplies, etc.)."""
+
+    class PaymentMethod(models.TextChoices):
+        MPESA = "M-Pesa", "M-Pesa"
+        BANK_TRANSFER = "Bank Transfer", "Bank Transfer"
+        CASH = "Cash", "Cash"
+
+    class Status(models.TextChoices):
+        RECORDED = "RECORDED", "Recorded"
+        VOIDED = "VOIDED", "Voided"
+
+    budget = models.ForeignKey(
+        SchoolBudget,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="expenses",
+    )
+    allocation = models.ForeignKey(
+        BudgetAllocation,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="expenses",
+    )
+    category = models.CharField(
+        max_length=24,
+        choices=BudgetAllocation.Category.choices,
+        default=BudgetAllocation.Category.MEALS,
+    )
+    payee = models.CharField(max_length=160)
+    description = models.CharField(max_length=255)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    expense_date = models.DateField(default=timezone.localdate)
+    payment_method = models.CharField(
+        max_length=24,
+        choices=PaymentMethod.choices,
+        default=PaymentMethod.MPESA,
+    )
+    reference_code = models.CharField(max_length=80, blank=True, default="")
+    status = models.CharField(
+        max_length=16,
+        choices=Status.choices,
+        default=Status.RECORDED,
+    )
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recorded_school_expenses",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-expense_date", "-id"]
+
+    def __str__(self):
+        return f"{self.payee} - KES {self.amount} ({self.expense_date})"
 
 
 def normalize_phone_number(raw_phone: str | None) -> str:

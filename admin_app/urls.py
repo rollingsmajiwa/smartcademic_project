@@ -25,6 +25,17 @@ from .fees_api import (
     RecordFeePaymentView,
 )
 
+
+from .views import (
+    BudgetAllocationCreateView,
+    BudgetAllocationDetailView,
+    SchoolBudgetConfigView,
+    SchoolBudgetOverviewView,
+    SchoolExpenseListCreateView,
+    SchoolExpenseVoidView,
+)
+
+
 urlpatterns = [
     path('assignments/<int:pk>/', AdminAssignmentPostDeleteView.as_view()),
     path('exams/<int:pk>/', AdminExamPostDeleteView.as_view()),
@@ -69,4 +80,20 @@ urlpatterns = [
     # Fees: student accounts
     path('fees/accounts/', FeeAccountListCreateView.as_view(), name='admin-fee-accounts'),
     path('fees/accounts/<int:pk>/', FeeAccountDetailView.as_view(), name='admin-fee-account-detail'),
+    
+    #budget
+    path("budget/", SchoolBudgetOverviewView.as_view(), name="admin-budget-overview"),
+    path("budget/config/", SchoolBudgetConfigView.as_view(), name="admin-budget-config"),
+    path("budget/allocations/", BudgetAllocationCreateView.as_view(), name="admin-budget-allocations"),
+    path(
+        "budget/allocations/<int:pk>/",
+        BudgetAllocationDetailView.as_view(),
+        name="admin-budget-allocation-detail",
+    ),
+    path("budget/expenses/", SchoolExpenseListCreateView.as_view(), name="admin-budget-expenses"),
+    path(
+        "budget/expenses/<int:pk>/void/",
+        SchoolExpenseVoidView.as_view(),
+        name="admin-budget-expense-void",
+    ),
 ]

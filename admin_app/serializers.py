@@ -15,6 +15,103 @@ from student_app.models import (
     ExamSubmission,
 )
 from teachers_app.models import TeacherAttendance
+from decimal import Decimal
+
+from .models import BudgetAllocation, SchoolBudget, SchoolExpense
+
+
+class BudgetAllocationSerializer(serializers.ModelSerializer):
+    category_display = serializers.CharField(
+        source="get_category_display", read_only=True
+    )
+    spent_amount = serializers.DecimalField(
+        max_digits=14, decimal_places=2, read_only=True, default=Decimal("0.00")
+    )
+    remaining_amount = serializers.DecimalField(
+        max_digits=14, decimal_places=2, read_only=True, default=Decimal("0.00")
+    )
+    utilization_pct = serializers.FloatField(read_only=True, default=0.0)
+    status_label = serializers.CharField(read_only=True, default="On Track")
+
+    class Meta:
+        model = BudgetAllocation
+        fields = [
+            "id",
+            "budget",
+            "category",
+            "category_display",
+            "title",
+            "allocated_amount",
+            "spent_amount",
+            "remaining_amount",
+            "utilization_pct",
+            "status_label",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "updated_at"]
+
+
+class SchoolBudgetSerializer(serializers.ModelSerializer):
+    term_display = serializers.CharField(source="get_term_display", read_only=True)
+    allocations = BudgetAllocationSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = SchoolBudget
+        fields = [
+            "id",
+            "name",
+            "academic_year",
+            "term",
+            "term_display",
+            "period_label",
+            "opening_balance",
+            "notes",
+            "is_active",
+            "allocations",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+
+class SchoolExpenseSerializer(serializers.ModelSerializer):
+    category_display = serializers.CharField(
+        source="get_category_display", read_only=True
+    )
+    recorded_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SchoolExpense
+        fields = [
+            "id",
+            "budget",
+            "allocation",
+            "category",
+            "category_display",
+            "payee",
+            "description",
+            "amount",
+            "expense_date",
+            "payment_method",
+            "reference_code",
+            "status",
+            "recorded_by",
+            "recorded_by_name",
+            "created_at",
+        ]
+        read_only_fields = ["id", "recorded_by", "recorded_by_name", "created_at"]
+
+    def get_recorded_by_name(self, obj):
+        user = obj.recorded_by
+        if not user:
+            return ""
+        full = f"{getattr(user, 'first_name', '')} {getattr(user, 'last_name', '')}".strip()
+        return full or getattr(user, "username", "")
+
+    def validate_amount(self, value):
+        if value is None or Decimal(str(value)) <= Decimal("0.00"):
+            raise serializers.ValidationError("Amount must be greater than zero.")
+        return value
 
 
 class UserSerializer(serializers.ModelSerializer):
