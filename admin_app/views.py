@@ -89,18 +89,25 @@ def _ensure_default_allocations(budget: SchoolBudget):
     if budget.allocations.exists():
         return
     defaults = [
-        (BudgetAllocation.Category.MEALS, "Meals, Food & Kitchen Supplies", Decimal("0.00")),
-        (BudgetAllocation.Category.UTILITIES, "Electricity, Water & Internet Bills", Decimal("0.00")),
-        (BudgetAllocation.Category.PAYROLL, "BoM Teachers & Support Staff Payroll", Decimal("0.00")),
-        (BudgetAllocation.Category.ACADEMICS, "Teaching, Exams & Stationery", Decimal("0.00")),
-        (BudgetAllocation.Category.MAINTENANCE, "Repairs, Fuel & Campus Maintenance", Decimal("0.00")),
+        (BudgetAllocation.Category.MEALS, "Maize & Beans", "bags", Decimal("0.00"), Decimal("0.00"), Decimal("0.00")),
+        (BudgetAllocation.Category.MEALS, "Cooking Oil & Maize Flour", "litres", Decimal("0.00"), Decimal("0.00"), Decimal("0.00")),
+        (BudgetAllocation.Category.UTILITIES, "Electricity (KPLC)", "kWh", Decimal("0.00"), Decimal("0.00"), Decimal("0.00")),
+        (BudgetAllocation.Category.UTILITIES, "Water & Internet Bills", "units", Decimal("0.00"), Decimal("0.00"), Decimal("0.00")),
+        (BudgetAllocation.Category.PAYROLL, "BoM Teachers & Support Staff Payroll", "staff", Decimal("0.00"), Decimal("0.00"), Decimal("0.00")),
+        (BudgetAllocation.Category.ACADEMICS, "Teaching, Exams & Stationery", "packs", Decimal("0.00"), Decimal("0.00"), Decimal("0.00")),
+        (BudgetAllocation.Category.MAINTENANCE, "Repairs & Campus Maintenance", "units", Decimal("0.00"), Decimal("0.00"), Decimal("0.00")),
     ]
-    for cat, title, amount in defaults:
+    for cat, title, unit, qty, price, amt in defaults:
         BudgetAllocation.objects.get_or_create(
             budget=budget,
             category=cat,
             title=title,
-            defaults={"allocated_amount": amount},
+            defaults={
+                "unit_label": unit,
+                "budgeted_quantity": qty,
+                "unit_price": price,
+                "allocated_amount": amt,
+            },
         )
 
 
@@ -152,7 +159,6 @@ def _allocation_status(spent: Decimal, allocated: Decimal, pct: float) -> str:
 
 
 def _calculate_fees_collected(year_param: str = "", term_param: str = "") -> Decimal:
-    """Safely sums completed fee payments regardless of exact timestamp/status field names."""
     if FeePayment is None:
         return Decimal("0.00")
 
@@ -184,7 +190,11 @@ def _calculate_fees_collected(year_param: str = "", term_param: str = "") -> Dec
         if term_param in term_map:
             qs = qs.filter(term__in=term_map[term_param])
 
-    amount_field = "amount" if "amount" in field_names else ("amount_paid" if "amount_paid" in field_names else None)
+    amount_field = (
+        "amount"
+        if "amount" in field_names
+        else ("amount_paid" if "amount_paid" in field_names else None)
+    )
     if not amount_field:
         return Decimal("0.00")
 
@@ -193,11 +203,7 @@ def _calculate_fees_collected(year_param: str = "", term_param: str = "") -> Dec
 
 
 class SchoolBudgetOverviewView(APIView):
-    """
-    GET /api/admin/budget/?year=2026&term=T1
-    Returns matching budgets, selected budget analysis (budget vs actual by head & category),
-    recorded expenses, fees collected, payroll totals, and net account balance.
-    """
+    """GET /api/admin/budget/?year=2026&term=T1"""
 
     permission_classes = [IsSchoolAdmin]
 
@@ -259,10 +265,13 @@ class SchoolBudgetOverviewView(APIView):
         alloc_rows = (
             expenses_qs.filter(allocation__isnull=False)
             .values("allocation_id")
-            .annotate(total=Sum("amount"))
+            .annotate(total_amt=Sum("amount"), total_qty=Sum("quantity"))
         )
         spend_by_allocation = {
-            row["allocation_id"]: Decimal(str(row["total"] or "0.00"))
+            row["allocation_id"]: {
+                "amount": Decimal(str(row["total_amt"] or "0.00")),
+                "quantity": Decimal(str(row["total_qty"] or "0.00")),
+            }
             for row in alloc_rows
         }
 
@@ -298,10 +307,14 @@ class SchoolBudgetOverviewView(APIView):
         total_allocated = Decimal("0.00")
         for alloc in source_allocations:
             allocated = Decimal(str(alloc.allocated_amount or "0.00"))
+            budgeted_qty = Decimal(str(alloc.budgeted_quantity or "0.00"))
             total_allocated += allocated
 
-            spent = spend_by_allocation.get(alloc.id)
-            if spent is None:
+            explicit = spend_by_allocation.get(alloc.id)
+            if explicit is not None:
+                spent = explicit["amount"]
+                spent_qty = explicit["quantity"]
+            else:
                 same_cat_allocs = [
                     a for a in source_allocations if a.category == alloc.category
                 ]
@@ -309,10 +322,13 @@ class SchoolBudgetOverviewView(APIView):
                     spent = spend_by_category.get(alloc.category, Decimal("0.00"))
                 else:
                     spent = Decimal("0.00")
-            elif alloc.category == BudgetAllocation.Category.PAYROLL:
+                spent_qty = Decimal("0.00")
+
+            if alloc.category == BudgetAllocation.Category.PAYROLL:
                 spent = spent + total_payroll_outflow
 
             remaining = allocated - spent
+            remaining_qty = budgeted_qty - spent_qty
             pct = (
                 round(float((spent / allocated) * Decimal("100")), 1)
                 if allocated > Decimal("0.00")
@@ -320,7 +336,9 @@ class SchoolBudgetOverviewView(APIView):
             )
             serialized = BudgetAllocationSerializer(alloc).data
             serialized["spent_amount"] = str(spent)
+            serialized["spent_quantity"] = str(spent_qty)
             serialized["remaining_amount"] = str(remaining)
+            serialized["remaining_quantity"] = str(remaining_qty)
             serialized["utilization_pct"] = pct
             serialized["status_label"] = _allocation_status(spent, allocated, pct)
             allocations_data.append(serialized)
@@ -399,10 +417,7 @@ class SchoolBudgetOverviewView(APIView):
 
 
 class SchoolBudgetConfigView(APIView):
-    """
-    POST / PUT /api/admin/budget/config/
-    Create a new budget for a specific (academic_year, term) or update an existing one.
-    """
+    """POST / PUT /api/admin/budget/config/"""
 
     permission_classes = [IsSchoolAdmin]
 
@@ -465,7 +480,7 @@ class SchoolBudgetConfigView(APIView):
 
 
 class BudgetAllocationCreateView(APIView):
-    """POST /api/admin/budget/allocations/ — Create a new budget head/envelope."""
+    """POST /api/admin/budget/allocations/"""
 
     permission_classes = [IsSchoolAdmin]
 
@@ -488,7 +503,7 @@ class BudgetAllocationCreateView(APIView):
 
 
 class BudgetAllocationDetailView(APIView):
-    """PATCH /api/admin/budget/allocations/<int:pk>/ — Update allocated amount or title."""
+    """PATCH /api/admin/budget/allocations/<int:pk>/"""
 
     permission_classes = [IsSchoolAdmin]
 
@@ -501,7 +516,7 @@ class BudgetAllocationDetailView(APIView):
 
 
 class SchoolExpenseListCreateView(APIView):
-    """GET / POST /api/admin/budget/expenses/ — Record meal, bill, or school expenses."""
+    """GET / POST /api/admin/budget/expenses/"""
 
     permission_classes = [IsSchoolAdmin]
 
@@ -544,7 +559,7 @@ class SchoolExpenseListCreateView(APIView):
 
 
 class SchoolExpenseVoidView(APIView):
-    """POST /api/admin/budget/expenses/<int:pk>/void/ — Void an expense entry cleanly."""
+    """POST /api/admin/budget/expenses/<int:pk>/void/"""
 
     permission_classes = [IsSchoolAdmin]
 

@@ -24,8 +24,7 @@ from .fees_api import (
     FeeAccountDetailView,
     RecordFeePaymentView,
 )
-
-
+from django.urls import path
 from .views import (
     BudgetAllocationCreateView,
     BudgetAllocationDetailView,
@@ -80,7 +79,7 @@ urlpatterns = [
     # Fees: student accounts
     path('fees/accounts/', FeeAccountListCreateView.as_view(), name='admin-fee-accounts'),
     path('fees/accounts/<int:pk>/', FeeAccountDetailView.as_view(), name='admin-fee-account-detail'),
-    
+
     #budget
     path("budget/", SchoolBudgetOverviewView.as_view(), name="admin-budget-overview"),
     path("budget/config/", SchoolBudgetConfigView.as_view(), name="admin-budget-config"),

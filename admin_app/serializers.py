@@ -16,7 +16,6 @@ from student_app.models import (
 )
 from teachers_app.models import TeacherAttendance
 from decimal import Decimal
-
 from .models import BudgetAllocation, SchoolBudget, SchoolExpense
 
 
@@ -27,8 +26,14 @@ class BudgetAllocationSerializer(serializers.ModelSerializer):
     spent_amount = serializers.DecimalField(
         max_digits=14, decimal_places=2, read_only=True, default=Decimal("0.00")
     )
+    spent_quantity = serializers.DecimalField(
+        max_digits=12, decimal_places=2, read_only=True, default=Decimal("0.00")
+    )
     remaining_amount = serializers.DecimalField(
         max_digits=14, decimal_places=2, read_only=True, default=Decimal("0.00")
+    )
+    remaining_quantity = serializers.DecimalField(
+        max_digits=12, decimal_places=2, read_only=True, default=Decimal("0.00")
     )
     utilization_pct = serializers.FloatField(read_only=True, default=0.0)
     status_label = serializers.CharField(read_only=True, default="On Track")
@@ -41,9 +46,14 @@ class BudgetAllocationSerializer(serializers.ModelSerializer):
             "category",
             "category_display",
             "title",
+            "unit_label",
+            "budgeted_quantity",
+            "unit_price",
             "allocated_amount",
             "spent_amount",
+            "spent_quantity",
             "remaining_amount",
+            "remaining_quantity",
             "utilization_pct",
             "status_label",
             "updated_at",
@@ -88,8 +98,12 @@ class SchoolExpenseSerializer(serializers.ModelSerializer):
             "allocation",
             "category",
             "category_display",
+            "resource_name",
             "payee",
             "description",
+            "quantity",
+            "unit_label",
+            "unit_price",
             "amount",
             "expense_date",
             "payment_method",
@@ -108,10 +122,29 @@ class SchoolExpenseSerializer(serializers.ModelSerializer):
         full = f"{getattr(user, 'first_name', '')} {getattr(user, 'last_name', '')}".strip()
         return full or getattr(user, "username", "")
 
-    def validate_amount(self, value):
-        if value is None or Decimal(str(value)) <= Decimal("0.00"):
-            raise serializers.ValidationError("Amount must be greater than zero.")
-        return value
+    def validate(self, attrs):
+        qty = Decimal(str(attrs.get("quantity") if attrs.get("quantity") is not None else "0.00"))
+        price = Decimal(str(attrs.get("unit_price") if attrs.get("unit_price") is not None else "0.00"))
+        amount = Decimal(str(attrs.get("amount") if attrs.get("amount") is not None else "0.00"))
+
+        if qty <= Decimal("0.00"):
+            raise serializers.ValidationError({"quantity": "Quantity must be greater than zero."})
+
+        if qty > Decimal("0.00") and price > Decimal("0.00"):
+            attrs["amount"] = (qty * price).quantize(Decimal("0.01"))
+        elif amount > Decimal("0.00"):
+            attrs["unit_price"] = (amount / qty).quantize(Decimal("0.01"))
+        else:
+            raise serializers.ValidationError(
+                {"amount": "Provide either unit price or total amount greater than zero."}
+            )
+
+        if not (attrs.get("resource_name") or "").strip() and (attrs.get("description") or "").strip():
+            attrs["resource_name"] = attrs["description"].strip()[:140]
+        if not (attrs.get("description") or "").strip() and (attrs.get("resource_name") or "").strip():
+            attrs["description"] = attrs["resource_name"].strip()[:255]
+
+        return attrs
 
 
 class UserSerializer(serializers.ModelSerializer):

@@ -26,7 +26,7 @@ class SchoolBudget(models.Model):
     term = models.CharField(
         max_length=12, choices=Term.choices, default=Term.TERM_1
     )
-    period_label = models.CharField(max_length=40, unique=True)  # e.g. "2026-T1"
+    period_label = models.CharField(max_length=40, unique=True)
     opening_balance = models.DecimalField(
         max_digits=14, decimal_places=2, default=Decimal("0.00")
     )
@@ -58,7 +58,10 @@ class SchoolBudget(models.Model):
 
 
 class BudgetAllocation(models.Model):
-    """Allocated budget per expense head (Meals, Bills/Utilities, Payroll, etc.)."""
+    """
+    Specific resource or line item budgeted under a general category
+    (e.g. 'Maize & Beans' or 'Cooking Oil' under MEALS, or 'Electricity (KPLC)' under UTILITIES).
+    """
 
     class Category(models.TextChoices):
         MEALS = "MEALS", "Meals & Kitchen"
@@ -74,9 +77,16 @@ class BudgetAllocation(models.Model):
         related_name="allocations",
     )
     category = models.CharField(
-        max_length=24, choices=Category.choices, default=Category.OTHER
+        max_length=24, choices=Category.choices, default=Category.MEALS
     )
     title = models.CharField(max_length=120)
+    unit_label = models.CharField(max_length=32, default="units")  # e.g. bags, litres, kWh, units
+    budgeted_quantity = models.DecimalField(
+        max_digits=12, decimal_places=2, default=Decimal("0.00")
+    )
+    unit_price = models.DecimalField(
+        max_digits=12, decimal_places=2, default=Decimal("0.00")
+    )
     allocated_amount = models.DecimalField(
         max_digits=14, decimal_places=2, default=Decimal("0.00")
     )
@@ -86,12 +96,22 @@ class BudgetAllocation(models.Model):
         ordering = ["category", "title"]
         unique_together = ("budget", "category", "title")
 
+    def save(self, *args, **kwargs):
+        qty = Decimal(str(self.budgeted_quantity or "0.00"))
+        price = Decimal(str(self.unit_price or "0.00"))
+        if qty > Decimal("0.00") and price > Decimal("0.00"):
+            self.allocated_amount = (qty * price).quantize(Decimal("0.01"))
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.title} [{self.get_category_display()}]: KES {self.allocated_amount}"
 
 
 class SchoolExpense(models.Model):
-    """Actual school expenditure (meals, electricity/water/internet bills, supplies, etc.)."""
+    """
+    Actual itemized expenditure showing exact resource/bill, quantity, unit,
+    unit price, and total amount used.
+    """
 
     class PaymentMethod(models.TextChoices):
         MPESA = "M-Pesa", "M-Pesa"
@@ -121,8 +141,16 @@ class SchoolExpense(models.Model):
         choices=BudgetAllocation.Category.choices,
         default=BudgetAllocation.Category.MEALS,
     )
+    resource_name = models.CharField(max_length=140, blank=True, default="")
     payee = models.CharField(max_length=160)
-    description = models.CharField(max_length=255)
+    description = models.CharField(max_length=255, blank=True, default="")
+    quantity = models.DecimalField(
+        max_digits=12, decimal_places=2, default=Decimal("1.00")
+    )
+    unit_label = models.CharField(max_length=32, default="units")
+    unit_price = models.DecimalField(
+        max_digits=12, decimal_places=2, default=Decimal("0.00")
+    )
     amount = models.DecimalField(max_digits=14, decimal_places=2)
     expense_date = models.DateField(default=timezone.localdate)
     payment_method = models.CharField(
@@ -148,8 +176,25 @@ class SchoolExpense(models.Model):
     class Meta:
         ordering = ["-expense_date", "-id"]
 
+    def save(self, *args, **kwargs):
+        qty = Decimal(str(self.quantity or "0.00"))
+        price = Decimal(str(self.unit_price or "0.00"))
+        amt = Decimal(str(self.amount or "0.00"))
+
+        if qty > Decimal("0.00") and price > Decimal("0.00"):
+            self.amount = (qty * price).quantize(Decimal("0.01"))
+        elif amt > Decimal("0.00") and qty > Decimal("0.00") and price == Decimal("0.00"):
+            self.unit_price = (amt / qty).quantize(Decimal("0.01"))
+
+        if not self.resource_name and self.description:
+            self.resource_name = self.description[:140]
+        if not self.description and self.resource_name:
+            self.description = self.resource_name[:255]
+
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"{self.payee} - KES {self.amount} ({self.expense_date})"
+        return f"{self.resource_name or self.payee} - KES {self.amount} ({self.expense_date})"
 
 
 def normalize_phone_number(raw_phone: str | None) -> str:
