@@ -202,6 +202,48 @@ def _calculate_fees_collected(year_param: str = "", term_param: str = "") -> Dec
     return Decimal(str(total or "0.00"))
 
 
+def _match_expense_to_allocation(expense: SchoolExpense, allocations: list[BudgetAllocation]):
+    """Determines which BudgetAllocation an expense belongs to."""
+    if expense.allocation_id:
+        for alloc in allocations:
+            if alloc.id == expense.allocation_id:
+                return alloc
+
+    same_cat = [a for a in allocations if a.category == expense.category]
+    if not same_cat:
+        return None
+
+    exp_label = f"{expense.resource_name or ''} {expense.description or ''}".strip().lower()
+    if exp_label:
+        # Exact match first
+        for alloc in same_cat:
+            if (alloc.title or "").strip().lower() == exp_label:
+                return alloc
+        # Substring / word overlap match
+        for alloc in same_cat:
+            title_l = (alloc.title or "").strip().lower()
+            if title_l and (title_l in exp_label or exp_label in title_l):
+                return alloc
+        exp_tokens = {w for w in exp_label.replace("&", " ").split() if len(w) > 2}
+        best_alloc = None
+        best_score = 0
+        for alloc in same_cat:
+            title_tokens = {
+                w for w in (alloc.title or "").lower().replace("&", " ").split() if len(w) > 2
+            }
+            score = len(exp_tokens & title_tokens)
+            if score > best_score:
+                best_score = score
+                best_alloc = alloc
+        if best_score > 0 and best_alloc is not None:
+            return best_alloc
+
+    if len(same_cat) == 1:
+        return same_cat[0]
+
+    return None
+
+
 class SchoolBudgetOverviewView(APIView):
     """GET /api/admin/budget/?year=2026&term=T1"""
 
@@ -256,23 +298,12 @@ class SchoolBudgetOverviewView(APIView):
             if matching_ids:
                 expenses_qs = expenses_qs.filter(budget_id__in=matching_ids)
 
+        expenses_list = list(expenses_qs[:200])
+
         cat_rows = expenses_qs.values("category").annotate(total=Sum("amount"))
         spend_by_category = {
             row["category"]: Decimal(str(row["total"] or "0.00"))
             for row in cat_rows
-        }
-
-        alloc_rows = (
-            expenses_qs.filter(allocation__isnull=False)
-            .values("allocation_id")
-            .annotate(total_amt=Sum("amount"), total_qty=Sum("quantity"))
-        )
-        spend_by_allocation = {
-            row["allocation_id"]: {
-                "amount": Decimal(str(row["total_amt"] or "0.00")),
-                "quantity": Decimal(str(row["total_qty"] or "0.00")),
-            }
-            for row in alloc_rows
         }
 
         worker_payroll_total = Decimal("0.00")
@@ -303,6 +334,17 @@ class SchoolBudgetOverviewView(APIView):
             _ensure_default_allocations(b)
             source_allocations.extend(list(b.allocations.all()))
 
+        alloc_usage = {
+            alloc.id: {"amount": Decimal("0.00"), "quantity": Decimal("0.00")}
+            for alloc in source_allocations
+        }
+
+        for exp in expenses_list:
+            matched = _match_expense_to_allocation(exp, source_allocations)
+            if matched is not None:
+                alloc_usage[matched.id]["amount"] += Decimal(str(exp.amount or "0.00"))
+                alloc_usage[matched.id]["quantity"] += Decimal(str(exp.quantity or "0.00"))
+
         allocations_data = []
         total_allocated = Decimal("0.00")
         for alloc in source_allocations:
@@ -310,19 +352,9 @@ class SchoolBudgetOverviewView(APIView):
             budgeted_qty = Decimal(str(alloc.budgeted_quantity or "0.00"))
             total_allocated += allocated
 
-            explicit = spend_by_allocation.get(alloc.id)
-            if explicit is not None:
-                spent = explicit["amount"]
-                spent_qty = explicit["quantity"]
-            else:
-                same_cat_allocs = [
-                    a for a in source_allocations if a.category == alloc.category
-                ]
-                if len(same_cat_allocs) == 1:
-                    spent = spend_by_category.get(alloc.category, Decimal("0.00"))
-                else:
-                    spent = Decimal("0.00")
-                spent_qty = Decimal("0.00")
+            usage = alloc_usage.get(alloc.id, {"amount": Decimal("0.00"), "quantity": Decimal("0.00")})
+            spent = usage["amount"]
+            spent_qty = usage["quantity"]
 
             if alloc.category == BudgetAllocation.Category.PAYROLL:
                 spent = spent + total_payroll_outflow
@@ -373,8 +405,9 @@ class SchoolBudgetOverviewView(APIView):
             )
 
         fees_collected = _calculate_fees_collected(year_param=year_param, term_param=term_param)
-        recorded_expenses_total = Decimal(
-            str(expenses_qs.aggregate(total=Sum("amount"))["total"] or "0.00")
+        recorded_expenses_total = sum(
+            (Decimal(str(e.amount or "0.00")) for e in expenses_list),
+            Decimal("0.00"),
         )
         total_used = recorded_expenses_total + total_payroll_outflow
         opening_balance = sum(
@@ -396,10 +429,7 @@ class SchoolBudgetOverviewView(APIView):
                 "available_years": years,
                 "allocations": allocations_data,
                 "category_breakdown": category_breakdown,
-                "expenses": SchoolExpenseSerializer(
-                    expenses_qs[:200],
-                    many=True,
-                ).data,
+                "expenses": SchoolExpenseSerializer(expenses_list, many=True).data,
                 "summary": {
                     "opening_balance": str(opening_balance),
                     "fees_collected": str(fees_collected),
