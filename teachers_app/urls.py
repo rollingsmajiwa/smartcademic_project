@@ -8,18 +8,19 @@ from .views import (
     TeacherRevisionsView, ClassListView,
     AISuggestMarkView, ReportTemplateView, GenerateStudentReportFormsView,
     MarkingSchemeUploadView,
+)
+from .planning_views import (
     TeacherCurriculumCatalogView,
     SchemeOfWorkListCreateView,
     SchemeOfWorkDetailView,
     SchemeWeekEntryUpdateView,
     LessonPlanListCreateView,
     LessonPlanDetailView,
+    LessonPlanAIDraftView,
     RecordOfWorkListCreateView,
     RecordOfWorkDetailView,
     LearnerProgressBulkView,
 )
-
-from .planning_views import LessonPlanAIDraftView
 
 urlpatterns = [
     path('assignment/', Teacher_assignments_view.as_view(), name="teacher-assignment"),

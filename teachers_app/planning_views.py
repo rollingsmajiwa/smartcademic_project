@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import generics, serializers, status
+from rest_framework import generics, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -29,7 +29,7 @@ from .serializers import (
     LearnerProgressRecordSerializer,
     LessonPlanSerializer,
     RecordOfWorkEntrySerializer,
-    SchemeOfWorkSerializer as BaseSchemeOfWorkSerializer,
+    SchemeOfWorkSerializer,
     SchemeWeekEntrySerializer,
     SchoolCalendarEventSerializer,
 )
@@ -573,42 +573,6 @@ def _resolve_or_create_area(area_id=None, area_name="", grade_label="", classroo
     return created
 
 
-class SchemeOfWorkCreateSerializer(BaseSchemeOfWorkSerializer):
-    """Allows area_name + grade_label when creating a scheme for an unseeded rationalized area."""
-
-    area = serializers.PrimaryKeyRelatedField(
-        queryset=CurriculumArea.objects.all(),
-        required=False,
-        allow_null=True,
-    )
-    area_name = serializers.CharField(write_only=True, required=False, allow_blank=True)
-    grade_label = serializers.CharField(write_only=True, required=False, allow_blank=True)
-
-    class Meta(BaseSchemeOfWorkSerializer.Meta):
-        fields = "__all__"
-
-    def validate(self, attrs):
-        raw_data = getattr(self, "initial_data", {}) or {}
-        classroom = attrs.get("classroom")
-        area = attrs.get("area")
-        area_name = attrs.pop("area_name", "") or raw_data.get("area_name", "")
-        grade_label = attrs.pop("grade_label", "") or raw_data.get("grade_label", "")
-
-        resolved_area = _resolve_or_create_area(
-            area_id=area.pk if area else raw_data.get("area"),
-            area_name=area_name,
-            grade_label=grade_label,
-            classroom=classroom,
-        )
-        if not resolved_area:
-            raise serializers.ValidationError(
-                {"area": ["This field is required or provide area_name."]}
-            )
-
-        attrs["area"] = resolved_area
-        return super().validate(attrs)
-
-
 def _get_teacher(user):
     if not user or not user.is_authenticated:
         return None
@@ -751,11 +715,7 @@ class TeacherCurriculumCatalogView(APIView):
 
 class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
-
-    def get_serializer_class(self):
-        if self.request.method == "POST":
-            return SchemeOfWorkCreateSerializer
-        return BaseSchemeOfWorkSerializer
+    serializer_class = SchemeOfWorkSerializer
 
     def get_queryset(self):
         qs = SchemeOfWork.objects.select_related(
@@ -778,22 +738,36 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
             qs = qs.filter(term=term)
         return qs
 
+    def _prepare_payload_with_area(self, request):
+        classroom_id = request.data.get("classroom")
+        classroom = (
+            Classroom.objects.filter(pk=classroom_id).first()
+            if classroom_id not in (None, "", "null", "undefined")
+            else None
+        )
+        resolved_area = _resolve_or_create_area(
+            area_id=request.data.get("area"),
+            area_name=request.data.get("area_name", ""),
+            grade_label=request.data.get("grade_label", ""),
+            classroom=classroom,
+        )
+        data = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
+        if resolved_area:
+            data["area"] = resolved_area.id
+        return data, resolved_area
+
     @transaction.atomic
-    def perform_create(self, serializer):
-        teacher = _get_teacher(self.request.user)
-        if not teacher and not self.request.user.is_staff:
+    def create(self, request, *args, **kwargs):
+        teacher = _get_teacher(request.user)
+        if not teacher and not request.user.is_staff:
             raise PermissionDenied("Authenticated user does not have a Teacher profile.")
 
-        classroom = serializer.validated_data.get("classroom")
-        area = serializer.validated_data.get("area")
-        if not area:
-            area = _resolve_or_create_area(
-                area_id=self.request.data.get("area"),
-                area_name=self.request.data.get("area_name", ""),
-                grade_label=self.request.data.get("grade_label", ""),
-                classroom=classroom,
-            )
-        else:
+        prepared_data, resolved_area = self._prepare_payload_with_area(request)
+        serializer = self.get_serializer(data=prepared_data)
+        serializer.is_valid(raise_exception=True)
+
+        area = serializer.validated_data.get("area") or resolved_area
+        if area:
             _seed_default_strands_for_area(area)
 
         scheme = serializer.save(teacher=teacher, area=area)
@@ -805,10 +779,18 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
         )
         _build_scheme_entries(scheme, events)
 
+        output_serializer = self.get_serializer(scheme)
+        headers = self.get_success_headers(output_serializer.data)
+        return Response(
+            output_serializer.data,
+            status=status.HTTP_201_CREATED,
+            headers=headers,
+        )
+
 
 class SchemeOfWorkDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAuthenticated]
-    serializer_class = BaseSchemeOfWorkSerializer
+    serializer_class = SchemeOfWorkSerializer
     queryset = SchemeOfWork.objects.prefetch_related(
         "entries__sub_strand__strand", "entries__reference_resources"
     )
