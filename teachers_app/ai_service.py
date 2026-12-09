@@ -1,5 +1,5 @@
 """
-Gemini helpers for SmartAcademic (assistive marking + report form editing).
+Gemini helpers for SmartAcademic (assistive marking + report form editing + CBC lesson drafting).
 
 What this module guarantees
 - Every failure is raised as AIServiceError with a clear message and an HTTP-like
@@ -26,7 +26,7 @@ import os
 import re
 import time
 from functools import lru_cache
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 from google import genai
 from google.genai import types
@@ -53,6 +53,24 @@ MIME_BY_EXT = {
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
     ".webp": "image/webp",
+}
+
+LESSON_DRAFT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "learning_objectives": {"type": "string"},
+        "introduction": {"type": "string"},
+        "lesson_development": {"type": "string"},
+        "conclusion_and_reflection": {"type": "string"},
+        "resources_and_notes": {"type": "string"},
+    },
+    "required": [
+        "learning_objectives",
+        "introduction",
+        "lesson_development",
+        "conclusion_and_reflection",
+        "resources_and_notes",
+    ],
 }
 
 
@@ -228,6 +246,133 @@ def generate_json_response(
                 continue  # schema field not accepted, try the other one
             raise
     raise AIServiceError("The AI service is unavailable.", 502)
+
+
+def build_fallback_lesson_draft(
+    sub_strand_title: str = "",
+    strand_title: str = "",
+    area_name: str = "",
+    grade_label: str = "",
+    class_name: str = "",
+    learning_outcomes: str = "",
+    key_inquiry_questions: str = "",
+    suggested_activities: str = "",
+    school_name: str = "",
+) -> Dict[str, str]:
+    """Deterministic CBC lesson plan draft grounded in KICD curriculum metadata."""
+    area_title = area_name or "Learning Area"
+    class_title = class_name or "Class"
+
+    if sub_strand_title:
+        strand_label = strand_title or area_title
+        objectives = (
+            learning_outcomes
+            or f"By the end of the lesson, learners should demonstrate competence in {sub_strand_title}."
+        )
+        introduction = (
+            f"Key Inquiry Question: {key_inquiry_questions}"
+            if key_inquiry_questions
+            else f"Connect prior knowledge from {strand_label} to {sub_strand_title}."
+        )
+        development = (
+            suggested_activities
+            or f"Guide learners through structured group and individual tasks on {sub_strand_title}, offering targeted support to learners needing extra help and extension tasks for fast finishers."
+        )
+        conclusion = (
+            f"Summarize key points on {sub_strand_title}, check learner understanding through oral/observation prompts, and note next steps."
+        )
+        header_bits = [
+            item
+            for item in [
+                school_name.strip(),
+                f"{grade_label} {area_title}".strip(),
+                strand_label,
+            ]
+            if item
+        ]
+        resources = " • ".join(header_bits) or area_title
+    else:
+        objectives = f"Learners achieve key competencies for {area_title} ({class_title})."
+        introduction = f"Warm-up discussion and key inquiry question for {area_title}."
+        development = f"Structured CBC learning activities, pair/group work, and formative observation in {class_title}."
+        conclusion = "Summarize lesson outcomes and record learner progress."
+        resources = school_name.strip() or area_title
+
+    return {
+        "learning_objectives": objectives,
+        "introduction": introduction,
+        "lesson_development": development,
+        "conclusion_and_reflection": conclusion,
+        "resources_and_notes": resources,
+    }
+
+
+def generate_lesson_plan_draft(
+    *,
+    sub_strand_title: str = "",
+    strand_title: str = "",
+    area_name: str = "",
+    grade_label: str = "",
+    class_name: str = "",
+    learning_outcomes: str = "",
+    key_inquiry_questions: str = "",
+    suggested_activities: str = "",
+    duration_minutes: int = 35,
+    school_name: str = "",
+) -> Dict[str, Any]:
+    """
+    Generate a CBC lesson plan draft from KICD sub-strand details.
+    Returns {"draft": {...}, "ai_assisted": bool, "note": optional str}.
+    """
+    fallback = build_fallback_lesson_draft(
+        sub_strand_title=sub_strand_title,
+        strand_title=strand_title,
+        area_name=area_name,
+        grade_label=grade_label,
+        class_name=class_name,
+        learning_outcomes=learning_outcomes,
+        key_inquiry_questions=key_inquiry_questions,
+        suggested_activities=suggested_activities,
+        school_name=school_name,
+    )
+
+    system_instruction = (
+        "You are a Kenyan CBC lesson plan drafting assistant aligned with KICD curriculum designs. "
+        "Draft a practical, concise classroom lesson plan based strictly on the provided KICD sub-strand, "
+        "learning outcomes, key inquiry question, and suggested activities. Do not invent new strands or "
+        "contradict official learning outcomes. Include brief differentiated support for learners needing extra "
+        "help and learners ready for extension."
+    )
+    prompt = (
+        f"School: {school_name or 'Not specified'}\n"
+        f"Class: {class_name or 'Not specified'}\n"
+        f"Grade & Learning Area: {(f'{grade_label} - {area_name}'.strip(' -')) if (grade_label or area_name) else 'Not specified'}\n"
+        f"Strand: {strand_title or 'General'}\n"
+        f"Sub-Strand: {sub_strand_title or 'General'}\n"
+        f"Official Learning Outcomes: {learning_outcomes or fallback['learning_objectives']}\n"
+        f"Key Inquiry Questions: {key_inquiry_questions or ''}\n"
+        f"Suggested Activities: {suggested_activities or ''}\n"
+        f"Duration (minutes): {duration_minutes}"
+    )
+
+    try:
+        raw_draft = generate_json_response(
+            system_instruction,
+            prompt,
+            LESSON_DRAFT_SCHEMA,
+            temperature=0.3,
+        )
+        merged = {
+            key: str(raw_draft.get(key) or fallback[key]).strip()
+            for key in fallback
+        }
+        return {"draft": merged, "ai_assisted": True}
+    except AIServiceError as exc:
+        logger.warning("AI lesson draft fallback used: %s", exc)
+        return {"draft": fallback, "ai_assisted": False, "note": str(exc)}
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Unexpected error during AI lesson draft")
+        return {"draft": fallback, "ai_assisted": False, "note": str(exc)}
 
 
 # ---------------------------------------------------------------------------

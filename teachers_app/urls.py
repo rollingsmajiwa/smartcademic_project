@@ -19,6 +19,8 @@ from .views import (
     LearnerProgressBulkView,
 )
 
+from .planning_views import LessonPlanAIDraftView
+
 urlpatterns = [
     path('assignment/', Teacher_assignments_view.as_view(), name="teacher-assignment"),
     path('exam/', Teacher_exams_view.as_view(), name="teacher-exam"),
@@ -63,6 +65,7 @@ urlpatterns = [
     path('tools/scheme-entries/<int:pk>/', SchemeWeekEntryUpdateView.as_view(), name='scheme-entry-update'),
     path('tools/lesson-plans/', LessonPlanListCreateView.as_view(), name='lesson-plan-list-create'),
     path('tools/lesson-plans/<int:pk>/', LessonPlanDetailView.as_view(), name='lesson-plan-detail'),
+    path('tools/lesson-plans/ai-draft/', LessonPlanAIDraftView.as_view(), name='lesson-plan-ai-draft'),
     path('tools/records-of-work/', RecordOfWorkListCreateView.as_view(), name='record-of-work-list-create'),
     path('tools/records-of-work/<int:pk>/', RecordOfWorkDetailView.as_view(), name='record-of-work-detail'),
     path('tools/learner-progress/', LearnerProgressBulkView.as_view(), name='learner-progress-bulk'),
