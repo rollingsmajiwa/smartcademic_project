@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import generics, status
+from rest_framework import generics, serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -29,7 +29,7 @@ from .serializers import (
     LearnerProgressRecordSerializer,
     LessonPlanSerializer,
     RecordOfWorkEntrySerializer,
-    SchemeOfWorkSerializer,
+    SchemeOfWorkSerializer as BaseSchemeOfWorkSerializer,
     SchemeWeekEntrySerializer,
     SchoolCalendarEventSerializer,
 )
@@ -174,7 +174,6 @@ RATIONALIZED_CBC_CURRICULUM = {
     },
 }
 
-# Specific rationalized KICD strands/sub-strands keyed by normalized lowercase area name
 AREA_SPECIFIC_STRANDS = {
     "integrated science": [
         (
@@ -516,11 +515,16 @@ def _resolve_or_create_area(area_id=None, area_name="", grade_label="", classroo
     or auto-create it with rationalized KICD strands/sub-strands so unseeded
     grades and learning areas work immediately.
     """
-    if area_id:
-        existing = CurriculumArea.objects.filter(pk=area_id).first()
-        if existing:
-            _seed_default_strands_for_area(existing)
-            return existing
+    if area_id not in (None, "", "null", "undefined"):
+        try:
+            pk = int(area_id)
+        except (TypeError, ValueError):
+            pk = None
+        if pk is not None:
+            existing = CurriculumArea.objects.filter(pk=pk).first()
+            if existing:
+                _seed_default_strands_for_area(existing)
+                return existing
 
     clean_name = (area_name or "").strip()
     if not clean_name:
@@ -567,6 +571,42 @@ def _resolve_or_create_area(area_id=None, area_name="", grade_label="", classroo
     )
     _seed_default_strands_for_area(created)
     return created
+
+
+class SchemeOfWorkCreateSerializer(BaseSchemeOfWorkSerializer):
+    """Allows area_name + grade_label when creating a scheme for an unseeded rationalized area."""
+
+    area = serializers.PrimaryKeyRelatedField(
+        queryset=CurriculumArea.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    area_name = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    grade_label = serializers.CharField(write_only=True, required=False, allow_blank=True)
+
+    class Meta(BaseSchemeOfWorkSerializer.Meta):
+        fields = "__all__"
+
+    def validate(self, attrs):
+        raw_data = getattr(self, "initial_data", {}) or {}
+        classroom = attrs.get("classroom")
+        area = attrs.get("area")
+        area_name = attrs.pop("area_name", "") or raw_data.get("area_name", "")
+        grade_label = attrs.pop("grade_label", "") or raw_data.get("grade_label", "")
+
+        resolved_area = _resolve_or_create_area(
+            area_id=area.pk if area else raw_data.get("area"),
+            area_name=area_name,
+            grade_label=grade_label,
+            classroom=classroom,
+        )
+        if not resolved_area:
+            raise serializers.ValidationError(
+                {"area": ["This field is required or provide area_name."]}
+            )
+
+        attrs["area"] = resolved_area
+        return super().validate(attrs)
 
 
 def _get_teacher(user):
@@ -711,7 +751,11 @@ class TeacherCurriculumCatalogView(APIView):
 
 class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
-    serializer_class = SchemeOfWorkSerializer
+
+    def get_serializer_class(self):
+        if self.request.method == "POST":
+            return SchemeOfWorkCreateSerializer
+        return BaseSchemeOfWorkSerializer
 
     def get_queryset(self):
         qs = SchemeOfWork.objects.select_related(
@@ -764,7 +808,7 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
 
 class SchemeOfWorkDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAuthenticated]
-    serializer_class = SchemeOfWorkSerializer
+    serializer_class = BaseSchemeOfWorkSerializer
     queryset = SchemeOfWork.objects.prefetch_related(
         "entries__sub_strand__strand", "entries__reference_resources"
     )
