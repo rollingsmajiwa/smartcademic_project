@@ -1,6 +1,23 @@
 from rest_framework import serializers
-from .models import Teacher, Assignment_post, Exam_post, TeacherAttendance, StudentMark, TeacherRevisionMaterial
 from student_app.models import AssignmentSubmission, ExamSubmission
+from .models import (
+    Assignment_post,
+    CurriculumArea,
+    CurriculumStrand,
+    CurriculumSubStrand,
+    Exam_post,
+    LearnerProgressRecord,
+    LessonPlan,
+    RecordOfWorkEntry,
+    ReferenceResource,
+    SchemeOfWork,
+    SchemeWeekEntry,
+    SchoolCalendarEvent,
+    StudentMark,
+    Teacher,
+    TeacherAttendance,
+    TeacherRevisionMaterial,
+)
 
 
 class TeacherSerializer(serializers.ModelSerializer):
@@ -123,3 +140,251 @@ class StudentMarkSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudentMark
         fields = '__all__'
+
+
+# =====================================================================
+# RATIONALIZED CURRICULUM, CALENDAR & TEACHER PLANNING SERIALIZERS
+# =====================================================================
+
+class SchoolCalendarEventSerializer(serializers.ModelSerializer):
+    event_type_display = serializers.CharField(source='get_event_type_display', read_only=True)
+
+    class Meta:
+        model = SchoolCalendarEvent
+        fields = [
+            'id',
+            'academic_year',
+            'term',
+            'title',
+            'event_type',
+            'event_type_display',
+            'start_date',
+            'end_date',
+            'blocks_teaching',
+            'notes',
+        ]
+
+
+class ReferenceResourceSerializer(serializers.ModelSerializer):
+    resource_type_display = serializers.CharField(
+        source='get_resource_type_display', read_only=True
+    )
+
+    class Meta:
+        model = ReferenceResource
+        fields = [
+            'id',
+            'area',
+            'sub_strand',
+            'title',
+            'author_or_publisher',
+            'resource_type',
+            'resource_type_display',
+            'notes_content',
+            'url_or_reference',
+        ]
+
+
+class CurriculumSubStrandSerializer(serializers.ModelSerializer):
+    strand_title = serializers.CharField(source='strand.title', read_only=True)
+    resources = ReferenceResourceSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = CurriculumSubStrand
+        fields = [
+            'id',
+            'strand',
+            'strand_title',
+            'order',
+            'title',
+            'learning_outcomes',
+            'key_inquiry_questions',
+            'suggested_activities',
+            'suggested_lessons',
+            'resources',
+        ]
+
+
+class CurriculumStrandSerializer(serializers.ModelSerializer):
+    sub_strands = CurriculumSubStrandSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = CurriculumStrand
+        fields = ['id', 'area', 'order', 'title', 'sub_strands']
+
+
+class CurriculumAreaSerializer(serializers.ModelSerializer):
+    strands = CurriculumStrandSerializer(many=True, read_only=True)
+    resources = ReferenceResourceSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = CurriculumArea
+        fields = [
+            'id',
+            'level_label',
+            'grade_label',
+            'name',
+            'is_rationalized',
+            'curriculum_version',
+            'strands',
+            'resources',
+        ]
+
+
+class SchemeWeekEntrySerializer(serializers.ModelSerializer):
+    sub_strand_title = serializers.CharField(source='sub_strand.title', read_only=True)
+    strand_title = serializers.CharField(source='sub_strand.strand.title', read_only=True)
+    reference_resource_ids = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=ReferenceResource.objects.all(),
+        source='reference_resources',
+        required=False,
+    )
+    reference_resource_titles = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SchemeWeekEntry
+        fields = [
+            'id',
+            'scheme',
+            'week_number',
+            'lesson_number',
+            'planned_date',
+            'is_holiday_or_break',
+            'break_label',
+            'sub_strand',
+            'sub_strand_title',
+            'strand_title',
+            'specific_learning_outcomes',
+            'learning_experiences',
+            'reference_resource_ids',
+            'reference_resource_titles',
+            'assessment_method',
+        ]
+        read_only_fields = ['scheme']
+
+    def get_reference_resource_titles(self, obj):
+        return [r.title for r in obj.reference_resources.all()]
+
+
+class SchemeOfWorkSerializer(serializers.ModelSerializer):
+    classroom_name = serializers.CharField(source='classroom.name', read_only=True)
+    area_name = serializers.CharField(source='area.name', read_only=True)
+    grade_label = serializers.CharField(source='area.grade_label', read_only=True)
+    level_label = serializers.CharField(source='area.level_label', read_only=True)
+    entries = SchemeWeekEntrySerializer(many=True, read_only=True)
+
+    class Meta:
+        model = SchemeOfWork
+        fields = [
+            'id',
+            'teacher',
+            'classroom',
+            'classroom_name',
+            'area',
+            'area_name',
+            'grade_label',
+            'level_label',
+            'academic_year',
+            'term',
+            'start_date',
+            'end_date',
+            'lessons_per_week',
+            'entries',
+            'created_at',
+            'updated_at',
+        ]
+        read_only_fields = ['teacher', 'created_at', 'updated_at']
+
+
+class LessonPlanSerializer(serializers.ModelSerializer):
+    classroom_name = serializers.CharField(source='classroom.name', read_only=True)
+    sub_strand_title = serializers.CharField(source='sub_strand.title', read_only=True)
+
+    class Meta:
+        model = LessonPlan
+        fields = [
+            'id',
+            'teacher',
+            'classroom',
+            'classroom_name',
+            'scheme_entry',
+            'sub_strand',
+            'sub_strand_title',
+            'lesson_date',
+            'duration_minutes',
+            'learning_objectives',
+            'introduction',
+            'lesson_development',
+            'conclusion_and_reflection',
+            'resources_and_notes',
+            'created_at',
+        ]
+        read_only_fields = ['teacher', 'created_at']
+
+
+class RecordOfWorkEntrySerializer(serializers.ModelSerializer):
+    classroom_name = serializers.CharField(source='classroom.name', read_only=True)
+    area_name = serializers.CharField(source='area.name', read_only=True)
+    sub_strand_title = serializers.CharField(source='sub_strand.title', read_only=True)
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    is_verified = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RecordOfWorkEntry
+        fields = [
+            'id',
+            'teacher',
+            'classroom',
+            'classroom_name',
+            'area',
+            'area_name',
+            'scheme_entry',
+            'sub_strand',
+            'sub_strand_title',
+            'date_taught',
+            'topic_or_work_done',
+            'status',
+            'status_display',
+            'remarks',
+            'approved_by',
+            'approved_at',
+            'is_verified',
+            'created_at',
+        ]
+        read_only_fields = ['teacher', 'approved_by', 'approved_at', 'created_at']
+
+    def get_is_verified(self, obj):
+        return bool(obj.approved_at or obj.approved_by_id)
+
+
+class LearnerProgressRecordSerializer(serializers.ModelSerializer):
+    student_name = serializers.SerializerMethodField()
+    admission_number = serializers.CharField(source='student.admission_number', read_only=True)
+    area_name = serializers.CharField(source='area.name', read_only=True)
+    sub_strand_title = serializers.CharField(source='sub_strand.title', read_only=True)
+
+    class Meta:
+        model = LearnerProgressRecord
+        fields = [
+            'id',
+            'student',
+            'student_name',
+            'admission_number',
+            'classroom',
+            'area',
+            'area_name',
+            'sub_strand',
+            'sub_strand_title',
+            'term',
+            'academic_year',
+            'rating_or_level',
+            'score_percent',
+            'teacher_comment',
+            'assessed_on',
+        ]
+
+    def get_student_name(self, obj):
+        u = obj.student.user
+        parts = [u.first_name, obj.student.surname, u.last_name]
+        return " ".join(p for p in parts if p).strip() or u.username

@@ -1,0 +1,2084 @@
+{
+  "calendar_events": [
+    {
+      "academic_year": 2027,
+      "term": "T1",
+      "title": "Term 1 Opening",
+      "event_type": "TERM_START",
+      "start_date": "2027-01-04",
+      "end_date": "2027-01-04",
+      "blocks_teaching": false,
+      "notes": "2027 Term 1 opening day"
+    },
+    {
+      "academic_year": 2027,
+      "term": "T1",
+      "title": "Term 1 Half-Term Break",
+      "event_type": "HALF_TERM",
+      "start_date": "2027-02-19",
+      "end_date": "2027-02-28",
+      "blocks_teaching": true,
+      "notes": "2027 Term 1 half-term break"
+    },
+    {
+      "academic_year": 2027,
+      "term": "T1",
+      "title": "Term 1 Closing",
+      "event_type": "TERM_END",
+      "start_date": "2027-04-09",
+      "end_date": "2027-04-09",
+      "blocks_teaching": false,
+      "notes": "2027 Term 1 closing day"
+    },
+    {
+      "academic_year": 2027,
+      "term": "T1",
+      "title": "April Holiday Break",
+      "event_type": "HOLIDAY",
+      "start_date": "2027-04-10",
+      "end_date": "2027-05-02",
+      "blocks_teaching": true,
+      "notes": "April school break"
+    },
+    {
+      "academic_year": 2027,
+      "term": "T2",
+      "title": "Term 2 Opening",
+      "event_type": "TERM_START",
+      "start_date": "2027-05-03",
+      "end_date": "2027-05-03",
+      "blocks_teaching": false,
+      "notes": "2027 Term 2 opening day"
+    },
+    {
+      "academic_year": 2027,
+      "term": "T2",
+      "title": "Term 2 Half-Term Break",
+      "event_type": "HALF_TERM",
+      "start_date": "2027-06-09",
+      "end_date": "2027-06-20",
+      "blocks_teaching": true,
+      "notes": "2027 Term 2 half-term break"
+    },
+    {
+      "academic_year": 2027,
+      "term": "T2",
+      "title": "Term 2 Closing",
+      "event_type": "TERM_END",
+      "start_date": "2027-07-30",
+      "end_date": "2027-07-30",
+      "blocks_teaching": false,
+      "notes": "2027 Term 2 closing day"
+    },
+    {
+      "academic_year": 2027,
+      "term": "T2",
+      "title": "August Holiday Break",
+      "event_type": "HOLIDAY",
+      "start_date": "2027-07-31",
+      "end_date": "2027-08-29",
+      "blocks_teaching": true,
+      "notes": "August school break"
+    },
+    {
+      "academic_year": 2027,
+      "term": "T3",
+      "title": "Term 3 Opening",
+      "event_type": "TERM_START",
+      "start_date": "2027-08-30",
+      "end_date": "2027-08-30",
+      "blocks_teaching": false,
+      "notes": "2027 Term 3 opening day"
+    },
+    {
+      "academic_year": 2027,
+      "term": "T3",
+      "title": "Term 3 National Assessment Window",
+      "event_type": "EXAM_PERIOD",
+      "start_date": "2027-11-01",
+      "end_date": "2027-11-05",
+      "blocks_teaching": true,
+      "notes": "End-of-year / national assessment period"
+    },
+    {
+      "academic_year": 2027,
+      "term": "T3",
+      "title": "Term 3 Closing",
+      "event_type": "TERM_END",
+      "start_date": "2027-11-05",
+      "end_date": "2027-11-05",
+      "blocks_teaching": false,
+      "notes": "2027 Term 3 closing day"
+    }
+  ],
+  "curriculum_areas": [
+    {
+      "level_label": "Pre-Primary",
+      "grade_label": "PP1",
+      "name": "Language Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Listening and Speaking",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Greetings, Politeness, and News Telling",
+              "learning_outcomes": "Use polite greetings and share simple daily experiences clearly.",
+              "key_inquiry_questions": "How do we greet people and share what happened today?",
+              "suggested_activities": "Circle time conversations, rhymes, and sharing news.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Pre-Primary",
+      "grade_label": "PP1",
+      "name": "Mathematical Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Classification and Numbers",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Sorting, Grouping, and Counting (1–10)",
+              "learning_outcomes": "Sort/group objects by colour, size, and shape, and count up to 10.",
+              "key_inquiry_questions": "How can we group and count objects around us?",
+              "suggested_activities": "Sorting bottle tops/blocks and counting rhymes.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Pre-Primary",
+      "grade_label": "PP1",
+      "name": "Environmental Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Myself, Family, and Immediate Surroundings",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Body Parts, Personal Cleanliness, and Home/School Safety",
+              "learning_outcomes": "Identify main body parts, practice basic cleanliness, and observe simple safety.",
+              "key_inquiry_questions": "How do we keep ourselves clean and safe?",
+              "suggested_activities": "Songs on body parts, handwashing practice, and safety talk.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Pre-Primary",
+      "grade_label": "PP1",
+      "name": "Creative Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Scribbling, Colouring, Singing, and Movement",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Basic Motor Play, Simple Songs, and Colouring",
+              "learning_outcomes": "Coordinate body movements in play, sing simple songs, and colour within outlines.",
+              "key_inquiry_questions": "How can we express ourselves through song, colour, and movement?",
+              "suggested_activities": "Action songs, hopping/balancing games, and crayon colouring.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Pre-Primary",
+      "grade_label": "PP1",
+      "name": "Religious Education Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Creator, Caring for Self and Others",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Gratitude, Sharing, and Respecting Others",
+              "learning_outcomes": "Show thankfulness, share with peers, and treat others with kindness.",
+              "key_inquiry_questions": "How do we show kindness and care to people around us?",
+              "suggested_activities": "Short stories, role-play on sharing, and moral songs.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Pre-Primary",
+      "grade_label": "PP2",
+      "name": "Language Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Oral Communication, Reading, and Writing Readiness",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Story Retelling, Letter Sounds, and Pattern Tracing",
+              "learning_outcomes": "Retell short stories, recognize initial letter sounds, and trace writing patterns.",
+              "key_inquiry_questions": "How do sounds and pictures help us tell and read stories?",
+              "suggested_activities": "Picture reading, sound games, and pattern worksheets.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Pre-Primary",
+      "grade_label": "PP2",
+      "name": "Mathematical Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Numbers and Measurement",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Counting to 20, Number Value, and Size/Length Comparisons",
+              "learning_outcomes": "Count up to 20, match numbers to sets, and compare lengths/sizes.",
+              "key_inquiry_questions": "How do we count larger sets and compare objects?",
+              "suggested_activities": "Counting stones/beads, number cards, and comparing sticks.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Pre-Primary",
+      "grade_label": "PP2",
+      "name": "Environmental Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Our Family, School, and Environment",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Hygiene Habits, Domestic Animals, and Weather",
+              "learning_outcomes": "Practice daily hygiene, identify domestic animals, and observe weather.",
+              "key_inquiry_questions": "How do animals, weather, and hygiene affect our daily life?",
+              "suggested_activities": "Observing sunny/rainy days, animal picture charts, and hygiene routines.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Pre-Primary",
+      "grade_label": "PP2",
+      "name": "Creative Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Art, Music, and Movement",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Drawing, Modelling, Rhythmic Singing, and Coordinated Play",
+              "learning_outcomes": "Draw and model simple shapes, keep rhythm in songs, and play cooperatively.",
+              "key_inquiry_questions": "How do rhythm, drawing, and movement make learning fun?",
+              "suggested_activities": "Clay/dough modelling, clapping rhythms, and group movement games.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Pre-Primary",
+      "grade_label": "PP2",
+      "name": "Religious Education Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Living Values and Moral Choices",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Honesty, Obedience, and Helping at Home and School",
+              "learning_outcomes": "Demonstrate honesty, follow simple instructions, and help others.",
+              "key_inquiry_questions": "Why is being honest and helpful important every day?",
+              "suggested_activities": "Story discussions, role-play, and classroom helper tasks.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 1",
+      "name": "English",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Listening, Speaking, Reading, and Language Use",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Phonics, Simple Sentences, and Guided Reading",
+              "learning_outcomes": "Blend sounds to read simple words, read short texts, and form simple sentences.",
+              "key_inquiry_questions": "How do letters and words combine to form meaning?",
+              "suggested_activities": "Sound blending, paired reading, and oral/written sentence framing.",
+              "suggested_lessons": 6
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 1",
+      "name": "Kiswahili",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Kusikiliza, Kuzungumza, Kusoma na Kuandika",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Silabi, Maneno Rahisi na Sentensi Fupi",
+              "learning_outcomes": "Kutambua silabi, kusoma maneno rahisi, na kuunda sentensi fupi kwa usahihi.",
+              "key_inquiry_questions": "Tunaundaje maneno na sentensi fupi za Kiswahili?",
+              "suggested_activities": "Kusoma kadi za silabi, mazungumzo, na kuandika maneno.",
+              "suggested_lessons": 6
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 1",
+      "name": "Indigenous Language",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Oral Expression and Basic Literacy",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Everyday Conversations, Songs, and Familiar Words",
+              "learning_outcomes": "Communicate familiar ideas and sing traditional/children's songs in the language.",
+              "key_inquiry_questions": "How do we use our language to share stories and traditions?",
+              "suggested_activities": "Oral storytelling, songs, and naming familiar objects.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 1",
+      "name": "Mathematics",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Numbers",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Whole Numbers up to 100 and Basic Addition/Subtraction",
+              "learning_outcomes": "Count, read, and write numbers up to 100 and add/subtract within 20.",
+              "key_inquiry_questions": "How do we count, add, and take away objects in daily life?",
+              "suggested_activities": "Counting bundles of tens, number lines, and word problems.",
+              "suggested_lessons": 6
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 1",
+      "name": "Environmental Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Our Environment and Hygiene",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Home/School Environment, Personal Hygiene, and Healthy Foods",
+              "learning_outcomes": "Care for home and school surroundings, practice hygiene, and identify healthy foods.",
+              "key_inquiry_questions": "How do hygiene and caring for our environment keep us healthy?",
+              "suggested_activities": "Clean-up routines, food group charts, and hygiene checklists.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 1",
+      "name": "Creative Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Art, Craft, Music, and Movement",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Drawing, Simple Crafts, Singing, and Basic Gymnastics/Games",
+              "learning_outcomes": "Create simple drawings/crafts, sing songs with rhythm, and perform basic movements.",
+              "key_inquiry_questions": "How do we create art and move safely in games?",
+              "suggested_activities": "Drawing/colouring, paper/fibre craft, singing, and movement drills.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 1",
+      "name": "Religious Education",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Moral Values and Faith Foundations",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Love, Respect, Sharing, and Care for Creation",
+              "learning_outcomes": "Show love and respect to others and care for living things in the environment.",
+              "key_inquiry_questions": "How can we show respect and care for people and nature?",
+              "suggested_activities": "Storytelling, group discussions, and role-play.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 2",
+      "name": "English",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Listening, Speaking, Reading, and Writing",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Fluent Short Reading, Basic Grammar, and Guided Writing",
+              "learning_outcomes": "Read short passages with understanding, use basic tenses/plurals, and write short sentences.",
+              "key_inquiry_questions": "How do we read and write clear sentences about everyday events?",
+              "suggested_activities": "Reading aloud, sentence completion, and short guided paragraphs.",
+              "suggested_lessons": 6
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 2",
+      "name": "Kiswahili",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Kusikiliza, Kuzungumza, Kusoma na Kuandika",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Kusoma Vifungu Vifupi, Msamiati na Kuandika Sentensi",
+              "learning_outcomes": "Kusoma vifungu vifupi kwa ufahamu, kutumia msamiati ufaao, na kuandika sentensi sahihi.",
+              "key_inquiry_questions": "Tunatumiaje msamiati ufaao katika mazungumzo na uandishi?",
+              "suggested_activities": "Ufahamu wa kusoma, michezo ya msamiati, na zoezi la kuandika.",
+              "suggested_lessons": 6
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 2",
+      "name": "Indigenous Language",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Speaking, Listening, and Early Reading",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Short Stories, Proverbs/Riddles, and Familiar Reading",
+              "learning_outcomes": "Narrate short stories and read simple familiar words and sentences.",
+              "key_inquiry_questions": "What lessons do stories and riddles teach us?",
+              "suggested_activities": "Story circles, riddles, and reading familiar word cards.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 2",
+      "name": "Mathematics",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Numbers and Measurement",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Place Value, Addition/Subtraction within 100, and Length/Mass",
+              "learning_outcomes": "Identify place value in tens and ones, add/subtract within 100, and measure length/mass.",
+              "key_inquiry_questions": "How do place value and measurement help us solve everyday tasks?",
+              "suggested_activities": "Place value charts, regrouping practice, and measuring with rulers/balances.",
+              "suggested_lessons": 6
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 2",
+      "name": "Environmental Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Community, Safety, and Care of Resources",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Safe Travel, Water Safety, and Caring for School/Home Property",
+              "learning_outcomes": "Follow road/water safety rules and care for shared resources responsibly.",
+              "key_inquiry_questions": "How do we stay safe and protect shared resources in our community?",
+              "suggested_activities": "Road safety role-play, water safety rules, and environment walk.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 2",
+      "name": "Creative Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Art, Craft, Music, and Movement",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Pattern Making, Weaving/Plaiting, Songs, and Ball/Movement Skills",
+              "learning_outcomes": "Create patterns and simple crafts, sing songs in tune, and control movement/balls.",
+              "key_inquiry_questions": "How do we combine pattern, rhythm, and movement in creative work?",
+              "suggested_activities": "Pattern printing, simple weaving, singing games, and throwing/catching.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 2",
+      "name": "Religious Education",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Values in Family and Community",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Forgiveness, Responsibility, and Respecting Elders",
+              "learning_outcomes": "Practice forgiveness, take responsibility for assigned tasks, and respect elders.",
+              "key_inquiry_questions": "How does forgiveness and responsibility build peaceful relationships?",
+              "suggested_activities": "Stories, role-play, and reflective group sharing.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 3",
+      "name": "English",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Listening, Speaking, Reading, and Writing",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Reading Comprehension, Parts of Speech, and Short Paragraphs",
+              "learning_outcomes": "Read short stories fluently, identify basic nouns/verbs/adjectives, and write short paragraphs.",
+              "key_inquiry_questions": "How do we organize ideas when speaking and writing short paragraphs?",
+              "suggested_activities": "Comprehension questions, word sorting, and guided paragraph writing.",
+              "suggested_lessons": 6
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 3",
+      "name": "Kiswahili",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Kusikiliza, Kuzungumza, Kusoma na Kuandika",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Ufahamu wa Hadithi, Nyakati na Kuandika Insha Fupi",
+              "learning_outcomes": "Kuelewa hadithi fupi, kutumia nyakati kwa usahihi, na kuandika aya/insha fupi.",
+              "key_inquiry_questions": "Tunawasilishaje ujumbe wazi kwa njia ya simulizi na maandishi?",
+              "suggested_activities": "Kusoma kwa zamu, kujibu maswali, na kuandika aya fupi.",
+              "suggested_lessons": 6
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 3",
+      "name": "Indigenous Language",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Reading, Writing, and Cultural Expression",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Short Texts, Cultural Practices, and Guided Writing",
+              "learning_outcomes": "Read short texts with comprehension and write simple sentences/short notes.",
+              "key_inquiry_questions": "How can we preserve positive cultural practices through language?",
+              "suggested_activities": "Reading short passages, discussions, and simple sentence writing.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 3",
+      "name": "Mathematics",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Numbers, Measurement, and Geometry",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Numbers up to 1000, Multiplication/Division, Fractions, and Shapes",
+              "learning_outcomes": "Work with numbers up to 1000, basic multiplication/division, halves/quarters, and shapes.",
+              "key_inquiry_questions": "How do multiplication, division, and fractions apply to sharing and grouping?",
+              "suggested_activities": "Grouping/sharing counters, folding fraction shapes, and identifying 2D shapes.",
+              "suggested_lessons": 6
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 3",
+      "name": "Environmental Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Environment, Weather, and Care of Resources",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Soil, Water, Plants/Animals, and Environmental Care",
+              "learning_outcomes": "Identify soil and water uses, care for plants and animals, and practice conservation.",
+              "key_inquiry_questions": "How do we conserve soil, water, and living things around us?",
+              "suggested_activities": "Simple experiments, gardening care, and conservation posters.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 3",
+      "name": "Creative Activities",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Art, Craft, Music, and Movement",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Collage/Drawing, Simple Instruments, Folk Songs, and Games",
+              "learning_outcomes": "Produce simple artworks/crafts, perform songs/rhythms, and play structured games.",
+              "key_inquiry_questions": "How do we work as a team in creative arts and games?",
+              "suggested_activities": "Collage making, percussion rhythms, folk songs, and team relays.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Lower Primary",
+      "grade_label": "Grade 3",
+      "name": "Religious Education",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Peace, Integrity, and Service to Others",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Peaceful Conflict Resolution, Honesty, and Helping Others",
+              "learning_outcomes": "Resolve disagreements peacefully, act honestly, and show compassion to others.",
+              "key_inquiry_questions": "How do we promote peace and fairness in our class and community?",
+              "suggested_activities": "Role-plays, moral stories, and group reflections.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 4",
+      "name": "English",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Listening, Speaking, Reading, and Grammar in Use",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Child Rights, Oral Fluency, Comprehension, and Word Classes",
+              "learning_outcomes": "Listen for main ideas, read grade-level texts fluently, and use nouns/pronouns/verbs accurately.",
+              "key_inquiry_questions": "How do we express our views clearly and respectfully?",
+              "suggested_activities": "Role-play, silent and oral reading, and grammar exercises.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 4",
+      "name": "Kiswahili",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Kusikiliza, Kuzungumza, Kusoma na Kuandika",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Haki za Mtoto, Ufahamu, Sarufi na Insha",
+              "learning_outcomes": "Kusikiliza na kujibu maswali, kusoma kwa ufasaha, na kutumia sarufi na uandishi ufaao.",
+              "key_inquiry_questions": "Tunazingatiaje kanuni za uandishi bora wa Kiswahili?",
+              "suggested_activities": "Mazungumzo, ufahamu wa kusoma, na kuandika aya/insha.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 4",
+      "name": "Mathematics",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Numbers",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Place Value, Rounding Off, and Four Operations on Whole Numbers",
+              "learning_outcomes": "Identify place value, round off numbers, and solve problems using addition, subtraction, multiplication, and division.",
+              "key_inquiry_questions": "When and how do we round off and calculate with large numbers?",
+              "suggested_activities": "Place value charts, rounding exercises, and practical word problems.",
+              "suggested_lessons": 6
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 4",
+      "name": "Science and Technology",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Living Things and Matter",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Plants, Animals, and States of Matter",
+              "learning_outcomes": "Identify characteristics of living things and observe properties of solids, liquids, and gases.",
+              "key_inquiry_questions": "How do living things and states of matter differ in our environment?",
+              "suggested_activities": "Observation walks, simple experiments, and group recording.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 4",
+      "name": "Social Studies",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Natural and Built Environments & People",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Compass Direction, Physical Features, and County Leadership",
+              "learning_outcomes": "Use cardinal directions, identify physical features, and explain leadership roles in the county.",
+              "key_inquiry_questions": "How do physical features and leadership shape our county?",
+              "suggested_activities": "Compass exercises, map/feature charts, and community discussions.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 4",
+      "name": "Agriculture and Nutrition",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Conservation of Resources and Food Production",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Compost/Soil Conservation, Kitchen Gardening, and Balanced Diet",
+              "learning_outcomes": "Prepare simple compost/soil conservation and plan healthy meals with locally available foods.",
+              "key_inquiry_questions": "How do we grow food sustainably and eat a balanced diet?",
+              "suggested_activities": "Compost/garden plot work and food group planning.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 4",
+      "name": "Creative Arts",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Visual Arts, Performing Arts, and Physical Education",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Drawing/Painting, Rhythm & Melody, and Basic Athletics/Games",
+              "learning_outcomes": "Create artworks, perform simple rhythms/songs, and practice basic movement/athletic skills.",
+              "key_inquiry_questions": "How do art, music, and physical activity support healthy expression?",
+              "suggested_activities": "Drawing/colouring, rhythm clapping/singing, and warm-ups/games.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 4",
+      "name": "Religious Education",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Moral Values, Responsibility, and Community Service",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Self-Awareness, Integrity, and Care for the Needy",
+              "learning_outcomes": "Demonstrate self-awareness, honesty, and willingness to help others in need.",
+              "key_inquiry_questions": "How do moral values guide our decisions every day?",
+              "suggested_activities": "Case stories, discussions, and class service tasks.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 5",
+      "name": "English",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Listening, Speaking, Reading, and Grammar in Use",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Oral Presentations, Reading Fluency, Tenses, and Paragraph Writing",
+              "learning_outcomes": "Deliver clear oral points, read with fluency and comprehension, and use verb tenses accurately.",
+              "key_inquiry_questions": "How do tenses and clear structure improve our writing?",
+              "suggested_activities": "Group presentations, reading comprehension, and guided composition.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 5",
+      "name": "Kiswahili",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Kusikiliza, Kuzungumza, Kusoma na Kuandika",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Mazungumzo Rasmi na Yasiyo Rasmi, Ufahamu na Utungaji",
+              "learning_outcomes": "Kushiriki mazungumzo kwa ufasaha, kuelewa matini, na kuandika insha zenye mpangilio.",
+              "key_inquiry_questions": "Tunazingatiaje misingi ya uandishi wa insha zenye mvuto?",
+              "suggested_activities": "Majadiliano ya vikundi, kusoma kwa sauti, na kuandika insha.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 5",
+      "name": "Mathematics",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Numbers and Fractions",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Large Whole Numbers, Factors/Multiples, Fractions, and Decimals",
+              "learning_outcomes": "Read/write large numbers, find factors/multiples, and add/subtract fractions and decimals.",
+              "key_inquiry_questions": "How are fractions, decimals, and whole numbers related?",
+              "suggested_activities": "Factor trees, fraction strips, and decimal grid exercises.",
+              "suggested_lessons": 6
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 5",
+      "name": "Science and Technology",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Living Things, Health, and Environment",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Fungi/Plants/Animals, Human Breathing/Digestion, and Light/Sound",
+              "learning_outcomes": "Classify organisms, explain basic body systems, and investigate light and sound properties.",
+              "key_inquiry_questions": "How do systems in living things and forms of energy work?",
+              "suggested_activities": "Specimen observation, diagrams, and simple light/sound activities.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 5",
+      "name": "Social Studies",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Environment, Governance, and Citizenship",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Climate/Vegetation, Traditional/Modern Governance, and Good Citizenship",
+              "learning_outcomes": "Relate climate to vegetation, compare governance structures, and practice responsible citizenship.",
+              "key_inquiry_questions": "How do climate and governance influence life in our country?",
+              "suggested_activities": "Map reading, group charts, and civic responsibility discussions.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 5",
+      "name": "Agriculture and Nutrition",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Soil Conservation, Crop Care, and Food Preparation",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Erosion Control, Weeding/Mulching, and Safe Food Handling",
+              "learning_outcomes": "Apply soil conservation and crop care practices and handle/prepare food hygienically.",
+              "key_inquiry_questions": "How do we protect fertile soil and prepare safe, nutritious meals?",
+              "suggested_activities": "Mulching/weeding practice and food hygiene demonstrations.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 5",
+      "name": "Creative Arts",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Visual Arts, Music, and Physical Education",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Still Life/Composition, Melody & Instruments, and Track/Field/Team Games",
+              "learning_outcomes": "Create compositions, perform melodies/rhythms, and demonstrate skills in games/athletics.",
+              "key_inquiry_questions": "How do technique and teamwork improve creative and sports performance?",
+              "suggested_activities": "Art compositions, musical rhythm/melody drills, and game skills.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 5",
+      "name": "Religious Education",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Moral Values, Leadership, and Service",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Fairness, Humility, Forgiveness, and Caring for the Environment",
+              "learning_outcomes": "Practice fairness and humility in daily interactions and care for the environment.",
+              "key_inquiry_questions": "How does fairness strengthen friendships and communities?",
+              "suggested_activities": "Story analysis, debates/discussions, and group reflection.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 6",
+      "name": "English",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Listening, Speaking, Reading, and Writing",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Active Listening, Summary/Inference, Clauses/Punctuation, and Composition",
+              "learning_outcomes": "Summarize key points from texts, apply punctuation and grammar accurately, and write structured compositions.",
+              "key_inquiry_questions": "How do punctuation and structure help readers follow our writing?",
+              "suggested_activities": "Comprehension tasks, editing exercises, and composition writing.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 6",
+      "name": "Kiswahili",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Kusikiliza, Kuzungumza, Kusoma na Kuandika",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Uwasilishaji, Ufahamu wa kina, Ngeli/Sarufi na Insha",
+              "learning_outcomes": "Kutoa hoja kwa ufasaha, kuchambua ujumbe wa matini, na kuandika insha kwa mtindo ufaao.",
+              "key_inquiry_questions": "Je, tunatumiaje lugha fasaha kueleza mawazo changamano?",
+              "suggested_activities": "Majadiliano, ufahamu, na uandishi wa insha mbalimbali.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 6",
+      "name": "Mathematics",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Numbers, Measurement, and Geometry",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Operations on Fractions/Decimals, Percentages, Area/Volume, and Angles",
+              "learning_outcomes": "Solve problems involving fractions, decimals, percentages, area/volume, and geometric angles.",
+              "key_inquiry_questions": "How do percentages, area, and volume help solve real-life problems?",
+              "suggested_activities": "Grid models, measurement tasks, and angle estimation/drawing.",
+              "suggested_lessons": 6
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 6",
+      "name": "Science and Technology",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Living Things, Matter, Force, and Energy",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Invertebrates/Plants, Human Systems, Simple Machines, and Heat/Electricity",
+              "learning_outcomes": "Classify organisms, explain body functions, and investigate simple machines, heat, and electricity.",
+              "key_inquiry_questions": "How do simple machines and energy forms make work easier?",
+              "suggested_activities": "Investigations, diagrams, and group problem-solving.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 6",
+      "name": "Social Studies",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Natural Environment, History, Governance, and Citizenship",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Map Reading & Scale, Eastern Africa/Kenya History, and National Governance",
+              "learning_outcomes": "Interpret maps and scales, trace key historical/cultural developments, and explain national governance.",
+              "key_inquiry_questions": "How do geography, history, and governance shape national identity?",
+              "suggested_activities": "Map exercises, timelines, and group presentations.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 6",
+      "name": "Agriculture and Nutrition",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Resource Conservation, Farming Practices, and Nutrition",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Water/Soil Conservation, Crop & Small Livestock Care, and Meal Planning",
+              "learning_outcomes": "Conserve water and soil, care for crops/small livestock, and plan balanced meals for different needs.",
+              "key_inquiry_questions": "How can we produce food responsibly and maintain good nutrition?",
+              "suggested_activities": "Practical plot/garden tasks, care logs, and meal planning activities.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 6",
+      "name": "Creative Arts",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Visual Arts, Performing Arts, and Physical Education",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "2D/3D Artworks, Music & Dance, and Athletics/Ball/Indoor Games",
+              "learning_outcomes": "Create 2D/3D artworks, perform music/dance pieces, and apply rules and skills in games.",
+              "key_inquiry_questions": "How do creativity, discipline, and fair play enrich school life?",
+              "suggested_activities": "Art making, group performances, and structured sports drills.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Upper Primary",
+      "grade_label": "Grade 6",
+      "name": "Religious Education",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Values, Ethics, and Community Responsibility",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Stewardship, Integrity, Tolerance, and Service",
+              "learning_outcomes": "Demonstrate stewardship, integrity, and tolerance in school and community life.",
+              "key_inquiry_questions": "How can we live peacefully and responsibly in a diverse society?",
+              "suggested_activities": "Case studies, discussions, and community/school service reflections.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 7",
+      "name": "English",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Listening, Speaking, Reading, Grammar, and Writing",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Oral Skills, Reading Comprehension, Word Classes, and Functional/Creative Writing",
+              "learning_outcomes": "Communicate clearly in speech and writing, analyze grade-level texts, and apply grammar rules accurately.",
+              "key_inquiry_questions": "How do we adapt language for different audiences and purposes?",
+              "suggested_activities": "Role-plays, comprehension analysis, grammar drills, and essay/letter writing.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 7",
+      "name": "Kiswahili",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Kusikiliza na Kuzungumza, Kusoma, Sarufi na Kuandika",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Uwasilishaji, Ufahamu na Fasihi, Ngeli/Sarufi na Insha",
+              "learning_outcomes": "Kujieleza kwa ufasaha, kuchambua matini na vipengele vya fasihi, na kuandika insha sahihi.",
+              "key_inquiry_questions": "Tunatumiaje lugha na fasihi kukuza maadili na mawasiliano?",
+              "suggested_activities": "Mazungumzo, uchambuzi wa matini, na uandishi wa insha.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 7",
+      "name": "Mathematics",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Numbers, Algebra, Measurement, Geometry, and Data",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Whole Numbers, Fractions/Decimals, Algebraic Expressions, and Measurements",
+              "learning_outcomes": "Solve problems involving numbers, basic algebraic expressions, measurements, and geometric figures.",
+              "key_inquiry_questions": "How do mathematical models help solve real-life problems?",
+              "suggested_activities": "Problem-solving tasks, algebraic expression practice, and measurement activities.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 7",
+      "name": "Integrated Science",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Scientific Investigation, Mixtures, Living Things, and Energy",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Lab Safety, Separating Mixtures, Cells/Reproduction, and Force/Energy",
+              "learning_outcomes": "Apply lab safety, separate mixtures, explain basic biological/physical concepts, and record observations.",
+              "key_inquiry_questions": "How does scientific inquiry explain matter, life, and energy?",
+              "suggested_activities": "Laboratory practicals, separation activities, and structured observations.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 7",
+      "name": "Social Studies",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Maps, Historical Heritage, Governance, and Citizenship",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Map Interpretation, Early Civilizations, Constitution/Governance, and Human Rights",
+              "learning_outcomes": "Interpret maps, analyze historical/social developments, and explain governance and civic rights.",
+              "key_inquiry_questions": "How do history, geography, and citizenship shape society?",
+              "suggested_activities": "Map work, case studies, and group discussions.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 7",
+      "name": "Agriculture",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Conservation of Resources and Crop/Livestock Production",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Soil & Water Conservation, Kitchen Gardening, and Poultry/Livestock Care",
+              "learning_outcomes": "Implement conservation structures, grow kitchen crops, and practice safe animal husbandry.",
+              "key_inquiry_questions": "How can sustainable agriculture improve food security and livelihoods?",
+              "suggested_activities": "Practical plot/garden work, conservation setups, and record-keeping.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 7",
+      "name": "Pre-Technical Studies",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Safety, Technical Drawing, Materials, and Computing Basics",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Workplace Safety, Sketching/Drawing, Tools/Materials, and Digital Literacy",
+              "learning_outcomes": "Observe safety rules, produce basic technical drawings, identify materials/tools, and use basic digital tools.",
+              "key_inquiry_questions": "How do technical skills and digital tools support design and problem-solving?",
+              "suggested_activities": "Sketching exercises, safety checks, and practical tool/computer tasks.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 7",
+      "name": "Creative Arts and Sports",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Visual Arts, Performing Arts, and Sports",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Drawing/Design, Music/Drama/Dance, and Athletics/Ball Games",
+              "learning_outcomes": "Create visual compositions, perform music/drama/dance, and apply rules/skills in sports.",
+              "key_inquiry_questions": "How do creative expression and sports develop discipline and teamwork?",
+              "suggested_activities": "Art/design tasks, stage/music practice, and sports drills/matches.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 7",
+      "name": "Religious Education",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Values, Ethics, Leadership, and Social Responsibility",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Integrity, Compassion, Decision-Making, and Community Service",
+              "learning_outcomes": "Apply ethical values in decision-making and demonstrate social responsibility.",
+              "key_inquiry_questions": "How do ethical principles guide responsible choices in daily life?",
+              "suggested_activities": "Scenario discussions, reflections, and service projects.",
+              "suggested_lessons": 3
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 8",
+      "name": "English",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Listening, Speaking, Reading, Grammar, and Writing",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Conversational Skills, Reading Analysis, Grammar Structures, and Composition",
+              "learning_outcomes": "Speak and write persuasively/informatively, analyze texts, and use grammatical structures accurately.",
+              "key_inquiry_questions": "How do tone, vocabulary, and structure shape effective communication?",
+              "suggested_activities": "Discussions, text analysis, grammar practice, and composition writing.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 8",
+      "name": "Kiswahili",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Kusikiliza na Kuzungumza, Kusoma, Sarufi na Kuandika",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Mazungumzo na Ufahamu, Fasihi Simulizi/Andishi, Sarufi na Insha",
+              "learning_outcomes": "Kujadili mada mbalimbali kwa ufasaha, kuchambua matini na fasihi, na kuandika insha bora.",
+              "key_inquiry_questions": "Tunatumiaje lugha sahihi na fasihi kuelimisha jamii?",
+              "suggested_activities": "Majadiliano, uchambuzi wa matini, na uandishi wa insha.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 8",
+      "name": "Mathematics",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Numbers, Algebra, Measurement, Geometry, and Data",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Integers, Linear Equations, Angles/Polygons, Area/Volume, and Data Handling",
+              "learning_outcomes": "Operate with integers, solve linear equations, apply geometric properties, and interpret data.",
+              "key_inquiry_questions": "How do algebra, geometry, and data help model everyday situations?",
+              "suggested_activities": "Equation solving, geometric constructions/angles, and data graphs.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 8",
+      "name": "Integrated Science",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Matter, Living Things, and Energy/Force",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Structure of Matter/Reactions, Nutrition/Transport, and Magnetism/Electricity",
+              "learning_outcomes": "Explain properties of matter/changes, biological processes, and basic magnetism/electricity concepts.",
+              "key_inquiry_questions": "How do interactions of matter and energy drive natural processes?",
+              "suggested_activities": "Experiments, observations, and structured lab notes.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 8",
+      "name": "Social Studies",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Geography, History, Governance, and Citizenship",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Weather/Climate & Resources, Historical Developments, and Peace/Governance",
+              "learning_outcomes": "Analyze environmental/resource patterns, historical events, and peaceful conflict resolution/governance.",
+              "key_inquiry_questions": "How do historical and civic lessons guide sustainable communities?",
+              "suggested_activities": "Map/data reading, group research, and civic discussions.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 8",
+      "name": "Agriculture",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Resource Conservation, Crop Management, and Livestock Production",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Water Harvesting/Conservation, Crop Husbandry, and Animal Care/Products",
+              "learning_outcomes": "Apply water/soil conservation, manage crop production, and care for livestock/products.",
+              "key_inquiry_questions": "How do sound agricultural practices sustain production and resources?",
+              "suggested_activities": "Field/garden work, conservation setups, and care logs.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 8",
+      "name": "Pre-Technical Studies",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Technical Drawing, Materials, Entrepreneurship, and Computing",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Orthographic/Dimensioned Drawing, Production Materials, and Digital Productivity",
+              "learning_outcomes": "Read/create basic technical drawings, select suitable materials, and use productivity software/digital tools.",
+              "key_inquiry_questions": "How do accurate drawings and digital skills support practical projects?",
+              "suggested_activities": "Drawing practice, material testing/sorting, and digital tasks.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 8",
+      "name": "Creative Arts and Sports",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Visual Arts, Performing Arts, and Sports",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "2D/3D Craft & Design, Music/Drama/Dance Performance, and Athletics/Team Sports",
+              "learning_outcomes": "Produce artworks/designs, perform music/drama/dance, and apply tactics/skills in sports.",
+              "key_inquiry_questions": "How do creativity, performance, and sportsmanship build character?",
+              "suggested_activities": "Studio/design tasks, rehearsals/performances, and sports practice.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 8",
+      "name": "Religious Education",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Values, Ethics, Relationships, and Service",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Moral Responsibility, Justice, Reconciliation, and Community Service",
+              "learning_outcomes": "Demonstrate moral responsibility, fairness, and constructive service in the community.",
+              "key_inquiry_questions": "How do values shape healthy relationships and a just society?",
+              "suggested_activities": "Case discussions, reflections, and service activities.",
+              "suggested_lessons": 3
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 9",
+      "name": "English",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Listening, Speaking, Reading, Grammar, and Writing",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Critical Listening/Speaking, Literary/Informational Reading, Grammar, and Extended Writing",
+              "learning_outcomes": "Communicate with clarity and accuracy across speech and writing, and analyze varied texts.",
+              "key_inquiry_questions": "How do we write and speak clearly for academic and real-world contexts?",
+              "suggested_activities": "Presentations, comprehension/literary tasks, grammar drills, and writing.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 9",
+      "name": "Kiswahili",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Kusikiliza na Kuzungumza, Kusoma, Sarufi na Kuandika",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Uwasilishaji Makinifu, Uchambuzi wa Matini/Fasihi, Sarufi na Insha",
+              "learning_outcomes": "Kuwasilisha hoja kwa ufasaha, kuchambua matini na fasihi, na kuandika insha zilizokamilika.",
+              "key_inquiry_questions": "Tunatumiaje lugha na fasihi kujenga hoja na uelewa wa kina?",
+              "suggested_activities": "Majadiliano, uchambuzi wa matini, na uandishi wa insha.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 9",
+      "name": "Mathematics",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Numbers, Algebra, Measurement, Geometry, and Statistics/Probability",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Real Numbers/Indices, Linear/Quadratic Expressions, Geometry, and Statistics",
+              "learning_outcomes": "Solve problems involving numbers/indices, algebraic expressions/equations, geometry, and statistics.",
+              "key_inquiry_questions": "How do algebraic, geometric, and statistical tools solve practical problems?",
+              "suggested_activities": "Problem-solving exercises, geometric proofs/constructions, and data interpretation.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 9",
+      "name": "Integrated Science",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Matter, Living Things, and Energy/Waves",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Chemical Reactions/Properties, Human Systems/Ecology, and Forces/Energy/Waves",
+              "learning_outcomes": "Investigate matter/changes, biological/ecological relationships, and forces, energy, and waves.",
+              "key_inquiry_questions": "How do scientific principles explain systems in nature and technology?",
+              "suggested_activities": "Practical investigations, structured observations, and data recording.",
+              "suggested_lessons": 5
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 9",
+      "name": "Social Studies",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Geography, History, Governance, and Global/Civic Awareness",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Resource Use/Sustainability, Historical & Civic Systems, and Leadership/Democracy",
+              "learning_outcomes": "Evaluate resource use, analyze historical/civic systems, and explain democratic leadership.",
+              "key_inquiry_questions": "How do civic values and sustainable resource use shape society?",
+              "suggested_activities": "Case analysis, map/chart interpretation, and group discussions.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 9",
+      "name": "Agriculture",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Sustainable Agriculture, Crop Production, and Livestock Management",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Soil/Water Conservation, Crop Management, and Livestock Care/Value Addition",
+              "learning_outcomes": "Apply sustainable farming practices, manage crops and livestock, and handle produce safely.",
+              "key_inquiry_questions": "How do sustainable practices improve agricultural productivity and quality?",
+              "suggested_activities": "Practical plot/garden work, conservation setups, and care/production logs.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 9",
+      "name": "Pre-Technical Studies",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Technical Drawing, Materials/Tools, Entrepreneurship, and Computing",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Engineering/Technical Drawing, Materials/Fabrication, Business Basics, and ICT Tools",
+              "learning_outcomes": "Interpret technical drawings, work safely with materials/tools, apply basic enterprise ideas, and use ICT tools.",
+              "key_inquiry_questions": "How do technical design, enterprise skills, and ICT solve real-world problems?",
+              "suggested_activities": "Drawing tasks, practical project work, enterprise scenarios, and ICT tasks.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 9",
+      "name": "Creative Arts and Sports",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Visual Arts, Performing Arts, and Sports",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Visual Composition/Design, Music/Drama/Dance, and Athletics/Games Mastery",
+              "learning_outcomes": "Create refined visual artworks/designs, perform music/drama/dance, and apply rules/skills in sports.",
+              "key_inquiry_questions": "How do skill, creativity, and teamwork elevate artistic and athletic performance?",
+              "suggested_activities": "Art/design projects, performances, and sports training/matches.",
+              "suggested_lessons": 4
+            }
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "level_label": "Junior School",
+      "grade_label": "Grade 9",
+      "name": "Religious Education",
+      "is_rationalized": true,
+      "curriculum_version": "KICD Rationalized",
+      "strands": [
+        {
+          "order": 1,
+          "title": "Values, Ethics, Social Justice, and Service",
+          "sub_strands": [
+            {
+              "order": 1,
+              "title": "Ethical Decision-Making, Social Cohesion, Leadership, and Service",
+              "learning_outcomes": "Apply ethical principles in personal and civic choices and contribute positively to the community.",
+              "key_inquiry_questions": "How do moral values guide ethical leadership and social cohesion?",
+              "suggested_activities": "Case discussions, reflections, and community service tasks.",
+              "suggested_lessons": 3
+            }
+          ]
+        }
+      ],
+      "resources": []
+    }
+  ]
+}

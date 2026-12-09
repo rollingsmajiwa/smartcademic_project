@@ -1,7 +1,8 @@
+from django.conf import settings
+from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
-from django.contrib.auth.models import User
-from admin_app.models import TeacherProfile, StudentProfile
+from admin_app.models import Classroom, StudentProfile, TeacherProfile
 
 
 class Teacher(models.Model):
@@ -144,3 +145,224 @@ class ReportFormTemplate(models.Model):
     def __str__(self):
         label = "Default Uploaded" if self.is_default_template else ("Built-in Default" if self.use_default_template else "Custom")
         return f"{self.title} ({label})"
+
+
+# =====================================================================
+# RATIONALIZED CURRICULUM, CALENDAR & TEACHER PLANNING TOOLS
+# =====================================================================
+
+class SchoolCalendarEvent(models.Model):
+    EVENT_TYPES = [
+        ("TERM_START", "Term Opening"),
+        ("TERM_END", "Term Closing"),
+        ("HALF_TERM", "Half-Term Break"),
+        ("HOLIDAY", "Holiday / School Break"),
+        ("EXAM_PERIOD", "Assessment / Exam Window"),
+        ("SCHOOL_DAY_OFF", "Non-Teaching Day"),
+    ]
+
+    academic_year = models.PositiveIntegerField(default=2027, db_index=True)
+    term = models.CharField(max_length=16, default="T1", db_index=True)
+    title = models.CharField(max_length=140)
+    event_type = models.CharField(max_length=24, choices=EVENT_TYPES, default="HOLIDAY")
+    start_date = models.DateField(db_index=True)
+    end_date = models.DateField(db_index=True)
+    blocks_teaching = models.BooleanField(default=True)
+    notes = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta:
+        ordering = ["start_date", "id"]
+
+    def __str__(self):
+        return f"{self.title} ({self.start_date} to {self.end_date})"
+
+
+class CurriculumArea(models.Model):
+    level_label = models.CharField(max_length=60, db_index=True)
+    grade_label = models.CharField(max_length=40, db_index=True)
+    name = models.CharField(max_length=140, db_index=True)
+    is_rationalized = models.BooleanField(default=True)
+    curriculum_version = models.CharField(max_length=60, default="KICD Rationalized")
+
+    class Meta:
+        ordering = ["grade_label", "name"]
+        unique_together = ("grade_label", "name")
+
+    def __str__(self):
+        return f"{self.grade_label} - {self.name}"
+
+
+class CurriculumStrand(models.Model):
+    area = models.ForeignKey(CurriculumArea, on_delete=models.CASCADE, related_name="strands")
+    order = models.PositiveSmallIntegerField(default=1)
+    title = models.CharField(max_length=180)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.area.name}: {self.title}"
+
+
+class CurriculumSubStrand(models.Model):
+    strand = models.ForeignKey(CurriculumStrand, on_delete=models.CASCADE, related_name="sub_strands")
+    order = models.PositiveSmallIntegerField(default=1)
+    title = models.CharField(max_length=200)
+    learning_outcomes = models.TextField(blank=True, default="")
+    key_inquiry_questions = models.TextField(blank=True, default="")
+    suggested_activities = models.TextField(blank=True, default="")
+    suggested_lessons = models.PositiveSmallIntegerField(default=4)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.title
+
+
+class ReferenceResource(models.Model):
+    RESOURCE_TYPES = [
+        ("TEXTBOOK", "Rationalized Textbook"),
+        ("TEACHER_GUIDE", "Teacher's Guide"),
+        ("NOTES", "Lesson Notes / Summary"),
+        ("WORKSHEET", "Worksheet / Activity"),
+        ("LINK", "Reference Link / File"),
+    ]
+
+    area = models.ForeignKey(CurriculumArea, on_delete=models.CASCADE, related_name="resources")
+    sub_strand = models.ForeignKey(
+        CurriculumSubStrand, on_delete=models.SET_NULL, null=True, blank=True, related_name="resources"
+    )
+    title = models.CharField(max_length=200)
+    author_or_publisher = models.CharField(max_length=160, blank=True, default="")
+    resource_type = models.CharField(max_length=20, choices=RESOURCE_TYPES, default="TEXTBOOK")
+    notes_content = models.TextField(blank=True, default="")
+    url_or_reference = models.CharField(max_length=300, blank=True, default="")
+
+    class Meta:
+        ordering = ["resource_type", "title"]
+
+    def __str__(self):
+        return f"{self.title} ({self.get_resource_type_display()})"
+
+
+class SchemeOfWork(models.Model):
+    teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE, related_name="schemes_of_work")
+    classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE, related_name="schemes_of_work")
+    area = models.ForeignKey(CurriculumArea, on_delete=models.PROTECT, related_name="schemes_of_work")
+    academic_year = models.PositiveIntegerField(default=2027)
+    term = models.CharField(max_length=16, default="T1")
+    start_date = models.DateField()
+    end_date = models.DateField()
+    lessons_per_week = models.PositiveSmallIntegerField(default=5)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-academic_year", "-term", "-id"]
+
+    def __str__(self):
+        return f"Scheme: {self.area} ({self.classroom.name}, {self.term} {self.academic_year})"
+
+
+class SchemeWeekEntry(models.Model):
+    scheme = models.ForeignKey(SchemeOfWork, on_delete=models.CASCADE, related_name="entries")
+    week_number = models.PositiveSmallIntegerField()
+    lesson_number = models.PositiveSmallIntegerField(default=1)
+    planned_date = models.DateField(null=True, blank=True)
+    is_holiday_or_break = models.BooleanField(default=False)
+    break_label = models.CharField(max_length=120, blank=True, default="")
+    sub_strand = models.ForeignKey(
+        CurriculumSubStrand, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    specific_learning_outcomes = models.TextField(blank=True, default="")
+    learning_experiences = models.TextField(blank=True, default="")
+    reference_resources = models.ManyToManyField(ReferenceResource, blank=True)
+    assessment_method = models.CharField(max_length=160, blank=True, default="")
+
+    class Meta:
+        ordering = ["week_number", "lesson_number", "id"]
+
+
+class LessonPlan(models.Model):
+    teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE, related_name="lesson_plans")
+    classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE, related_name="lesson_plans")
+    scheme_entry = models.ForeignKey(
+        SchemeWeekEntry, on_delete=models.SET_NULL, null=True, blank=True, related_name="lesson_plans"
+    )
+    sub_strand = models.ForeignKey(
+        CurriculumSubStrand, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    lesson_date = models.DateField(default=timezone.localdate)
+    duration_minutes = models.PositiveSmallIntegerField(default=35)
+    learning_objectives = models.TextField()
+    introduction = models.TextField(blank=True, default="")
+    lesson_development = models.TextField(blank=True, default="")
+    conclusion_and_reflection = models.TextField(blank=True, default="")
+    resources_and_notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-lesson_date", "-id"]
+
+    def __str__(self):
+        return f"Lesson Plan: {self.sub_strand or self.classroom.name} ({self.lesson_date})"
+
+
+class RecordOfWorkEntry(models.Model):
+    STATUS_CHOICES = [
+        ("COVERED", "Covered as Planned"),
+        ("PARTIAL", "Partially Covered"),
+        ("CARRIED_FORWARD", "Carried Forward"),
+    ]
+
+    teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE, related_name="records_of_work")
+    classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE, related_name="records_of_work")
+    area = models.ForeignKey(CurriculumArea, on_delete=models.PROTECT, related_name="records_of_work")
+    scheme_entry = models.ForeignKey(
+        SchemeWeekEntry, on_delete=models.SET_NULL, null=True, blank=True, related_name="work_records"
+    )
+    sub_strand = models.ForeignKey(
+        CurriculumSubStrand, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    date_taught = models.DateField(default=timezone.localdate)
+    topic_or_work_done = models.CharField(max_length=220)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="COVERED")
+    remarks = models.TextField(blank=True, default="")
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="approved_records_of_work",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date_taught", "-id"]
+
+    def __str__(self):
+        return f"ROW: {self.topic_or_work_done} ({self.date_taught} - {self.get_status_display()})"
+
+
+class LearnerProgressRecord(models.Model):
+    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="progress_records")
+    classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE, related_name="progress_records")
+    area = models.ForeignKey(CurriculumArea, on_delete=models.PROTECT, related_name="progress_records")
+    sub_strand = models.ForeignKey(
+        CurriculumSubStrand, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    term = models.CharField(max_length=16, default="T1")
+    academic_year = models.PositiveIntegerField(default=2027)
+    rating_or_level = models.CharField(max_length=32)
+    score_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    teacher_comment = models.CharField(max_length=255, blank=True, default="")
+    assessed_on = models.DateField(default=timezone.localdate)
+
+    class Meta:
+        ordering = ["-assessed_on", "-id"]
+        unique_together = ("student", "area", "sub_strand", "term", "academic_year")
+
+    def __str__(self):
+        return f"{self.student} - {self.area.name}: {self.rating_or_level} ({self.term} {self.academic_year})"

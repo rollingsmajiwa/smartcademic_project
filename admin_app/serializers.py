@@ -18,6 +18,12 @@ from teachers_app.models import TeacherAttendance
 from decimal import Decimal
 from .models import BudgetAllocation, SchoolBudget, SchoolExpense
 
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
+
+
+User = get_user_model()
+
 
 class BudgetAllocationSerializer(serializers.ModelSerializer):
     category_display = serializers.CharField(
@@ -226,74 +232,139 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         return super().update(instance, validated_data)
 
 
+
+
 class TeacherProfileSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
-    first_name = serializers.CharField(source='user.first_name', required=False, allow_blank=True)
-    last_name = serializers.CharField(source='user.last_name', required=False, allow_blank=True)
-    email = serializers.CharField(source='user.email', required=False, allow_blank=True)
-    username = serializers.CharField(source='user.username', read_only=True)
+    first_name = serializers.CharField(
+        source="user.first_name", required=False, allow_blank=True
+    )
+    last_name = serializers.CharField(
+        source="user.last_name", required=False, allow_blank=True
+    )
+    email = serializers.EmailField(
+        source="user.email", required=False, allow_blank=True
+    )
+    username = serializers.CharField(source="user.username", read_only=True)
+    date_joined = serializers.DateField(
+        input_formats=["%Y-%m-%d", "%d/%m/%Y"],
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = TeacherProfile
         fields = [
-            'id', 'user', 'tsc_number', 'first_name', 'surname', 'last_name',
-            'username', 'email', 'gender', 'date_joined', 'department', 'raw_password',
+            "id",
+            "user",
+            "tsc_number",
+            "first_name",
+            "surname",
+            "last_name",
+            "username",
+            "email",
+            "gender",
+            "date_joined",
+            "department",
+            "raw_password",
         ]
         extra_kwargs = {
-            'tsc_number': {'validators': []},
+            "tsc_number": {"validators": []},
         }
 
     def validate_tsc_number(self, value):
-        instance = getattr(self, 'instance', None)
-        qs = TeacherProfile.objects.filter(tsc_number=value)
+        cleaned = (value or "").strip()
+        if not cleaned:
+            raise serializers.ValidationError("TSC number is required.")
+        instance = getattr(self, "instance", None)
+        qs = TeacherProfile.objects.filter(tsc_number=cleaned)
         if instance:
             qs = qs.exclude(pk=instance.pk)
         if qs.exists():
-            raise serializers.ValidationError("A teacher profile with this TSC number already exists.")
-        return value
+            raise serializers.ValidationError(
+                "A teacher profile with this TSC number already exists."
+            )
+        return cleaned
+
+    def validate_email(self, value):
+        cleaned = (value or "").strip()
+        if not cleaned:
+            return cleaned
+        user = getattr(self.instance, "user", None)
+        qs = User.objects.filter(email__iexact=cleaned)
+        if user:
+            qs = qs.exclude(pk=user.pk)
+        if qs.exists():
+            raise serializers.ValidationError(
+                "A user with this email already exists."
+            )
+        return cleaned
 
     def create(self, validated_data):
-        user_info = validated_data.pop('user', {})
-        first_name = user_info.get('first_name', '')
-        last_name = user_info.get('last_name', '')
-        email = user_info.get('email', '')
+        user_info = validated_data.pop("user", {})
+        first_name = (user_info.get("first_name") or "").strip()
+        last_name = (user_info.get("last_name") or "").strip()
+        email = (user_info.get("email") or validated_data.get("email") or "").strip()
 
-        if not email and 'email' in validated_data:
-            email = validated_data.get('email', '')
+        username = email if email else (first_name if first_name else "teacher")
+        password = validated_data.get("raw_password") or "password123"
 
-        username = email if email else (first_name.strip() if first_name else 'teacher')
-        password = validated_data.get('raw_password', 'password123')
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    username=username,
+                    first_name=first_name,
+                    last_name=last_name,
+                    email=email,
+                    password=password,
+                    is_staff=True,
+                )
+                return TeacherProfile.objects.create(user=user, **validated_data)
+        except IntegrityError as exc:
+            raise serializers.ValidationError({"detail": str(exc)}) from exc
 
-        user = User.objects.create_user(
-            username=username,
-            first_name=first_name,
-            last_name=last_name,
-            email=email,
-            password=password,
-            is_staff=True,
-        )
-        return TeacherProfile.objects.create(user=user, **validated_data)
-
+    @transaction.atomic
     def update(self, instance, validated_data):
-        user_info = validated_data.pop('user', {})
+        user_info = validated_data.pop("user", {})
         user = instance.user
 
-        if 'first_name' in user_info:
-            user.first_name = user_info['first_name']
-        if 'last_name' in user_info:
-            user.last_name = user_info['last_name']
-        if 'email' in user_info:
-            user.email = user_info['email']
-            user.username = user_info['email']
+        if user is not None:
+            if "first_name" in user_info:
+                user.first_name = (user_info["first_name"] or "").strip()
+            if "last_name" in user_info:
+                user.last_name = (user_info["last_name"] or "").strip()
+            if "email" in user_info:
+                new_email = (user_info["email"] or "").strip()
+                user.email = new_email
+                if new_email:
+                    username_taken = (
+                        User.objects.filter(username__iexact=new_email)
+                        .exclude(pk=user.pk)
+                        .exists()
+                    )
+                    if username_taken:
+                        raise serializers.ValidationError(
+                            {
+                                "email": "This email/username is already in use by another account."
+                            }
+                        )
+                    user.username = new_email
 
-        user.is_staff = True
+            user.is_staff = True
 
-        raw_pwd = validated_data.get('raw_password')
-        if raw_pwd:
-            user.set_password(raw_pwd)
+            raw_pwd = validated_data.get("raw_password")
+            if raw_pwd:
+                user.set_password(raw_pwd)
 
-        user.save()
-        return super().update(instance, validated_data)
+            try:
+                user.save()
+            except IntegrityError as exc:
+                raise serializers.ValidationError({"detail": str(exc)}) from exc
+
+        try:
+            return super().update(instance, validated_data)
+        except IntegrityError as exc:
+            raise serializers.ValidationError({"detail": str(exc)}) from exc
 
 
 class TeacherAttendanceSerializer(serializers.ModelSerializer):

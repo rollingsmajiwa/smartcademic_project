@@ -7,7 +7,16 @@ from .views import (
     BulkMarkSaveView, TeacherOverviewAPIView, TeacherListView,
     TeacherRevisionsView, ClassListView,
     AISuggestMarkView, ReportTemplateView, GenerateStudentReportFormsView,
-    MarkingSchemeUploadView
+    MarkingSchemeUploadView,
+    TeacherCurriculumCatalogView,
+    SchemeOfWorkListCreateView,
+    SchemeOfWorkDetailView,
+    SchemeWeekEntryUpdateView,
+    LessonPlanListCreateView,
+    LessonPlanDetailView,
+    RecordOfWorkListCreateView,
+    RecordOfWorkDetailView,
+    LearnerProgressBulkView,
 )
 
 urlpatterns = [
@@ -46,4 +55,15 @@ urlpatterns = [
     path('list/', TeacherListView.as_view(), name='teacher-list'),
     path('classes/', ClassListView.as_view(), name='teacher-class-list'),
     path("marking-scheme/", MarkingSchemeUploadView.as_view(), name='marking-scheme'),
+
+    # Curriculum Catalog, Schemes of Work, Lesson Plans, Records of Work & Learner Progress
+    path('tools/catalog/', TeacherCurriculumCatalogView.as_view(), name='teacher-curriculum-catalog'),
+    path('tools/schemes/', SchemeOfWorkListCreateView.as_view(), name='scheme-list-create'),
+    path('tools/schemes/<int:pk>/', SchemeOfWorkDetailView.as_view(), name='scheme-detail'),
+    path('tools/scheme-entries/<int:pk>/', SchemeWeekEntryUpdateView.as_view(), name='scheme-entry-update'),
+    path('tools/lesson-plans/', LessonPlanListCreateView.as_view(), name='lesson-plan-list-create'),
+    path('tools/lesson-plans/<int:pk>/', LessonPlanDetailView.as_view(), name='lesson-plan-detail'),
+    path('tools/records-of-work/', RecordOfWorkListCreateView.as_view(), name='record-of-work-list-create'),
+    path('tools/records-of-work/<int:pk>/', RecordOfWorkDetailView.as_view(), name='record-of-work-detail'),
+    path('tools/learner-progress/', LearnerProgressBulkView.as_view(), name='learner-progress-bulk'),
 ]
