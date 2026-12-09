@@ -14,6 +14,7 @@ Sections:
 import hashlib
 import logging
 import secrets
+import traceback
 from typing import Optional
 
 import resend
@@ -442,7 +443,6 @@ class SendUniversalOTPView(PublicAPIView):
         if user and get_user_role(user) in STAFF_ROLES and has_admin_approval(user):
             code = create_otp(email)
             try:
-                # Resend HTTPS API instead of Gmail SMTP (Render blocks SMTP ports).
                 send_resend_email(
                     email,
                     "Your Smart Academic Login Code",
@@ -598,8 +598,6 @@ class AdminInviteUserView(APIView):
         if role == ADMIN and not request.user.is_superuser:
             return error("Only superusers can invite admins.", status.HTTP_403_FORBIDDEN)
 
-        # A pending (inactive) user from an earlier failed attempt is reused so the
-        # admin can always get a fresh link. Only active accounts block a new invite.
         existing = User.objects.filter(email__iexact=email).first()
         if existing and existing.is_active:
             return error("A user with this email already exists and is active.")
@@ -701,8 +699,6 @@ class AdminBulkInviteUserView(APIView):
                 skipped.append({"email": email, "reason": "Only superusers can invite admins."})
                 continue
 
-            # Reuse pending (inactive) users so a failed earlier attempt can be retried
-            # and still yields a fresh activation link.
             existing = User.objects.filter(email__iexact=email).first()
             if existing and existing.is_active:
                 skipped.append({"email": email, "reason": "User already exists and is active."})
@@ -921,12 +917,40 @@ class AdminUserDetailUpdateView(generics.RetrieveUpdateAPIView):
     queryset = User.objects.select_related("profile")
     serializer_class = AdminUserManagementSerializer
     permission_classes = [permissions.IsAuthenticated, IsAdminRole]
+    lookup_field = "id"
+
+    def _safe_update(self, request, *args, **kwargs):
+        try:
+            return (
+                super().patch(request, *args, **kwargs)
+                if request.method == "PATCH"
+                else super().put(request, *args, **kwargs)
+            )
+        except Exception as exc:
+            logger.exception(
+                "AdminUserDetailUpdateView update failed for id=%s", kwargs.get("id")
+            )
+            return Response(
+                {
+                    "error": str(exc) or "Internal server error while updating user.",
+                    "type": type(exc).__name__,
+                    "trace": traceback.format_exc().splitlines()[-8:],
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    def patch(self, request, *args, **kwargs):
+        return self._safe_update(request, *args, **kwargs)
+
+    def put(self, request, *args, **kwargs):
+        return self._safe_update(request, *args, **kwargs)
 
 
 class AdminUserDeleteView(generics.DestroyAPIView):
     queryset = User.objects.all()
     serializer_class = AdminUserManagementSerializer
     permission_classes = [permissions.IsAuthenticated, IsAdminRole]
+    lookup_field = "id"
 
     def perform_destroy(self, instance):
         if instance.pk == self.request.user.pk:
