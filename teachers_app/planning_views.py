@@ -62,25 +62,46 @@ RATIONALIZED_CBC_CURRICULUM = {
         ],
         "default_strands": [
             (
-                "Thematic Learning & Foundational Activities",
+                "Listening and Speaking",
                 [
                     (
-                        "Listening, Speaking, Pre-Reading & Emergent Writing",
-                        "By the end of the lesson, the learner should be able to:\na) identify familiar sounds, words, and everyday objects,\nb) speak in simple sentences and demonstrate pre-reading/writing readiness,\nc) appreciate confidence and clarity when communicating with peers.",
-                        "How do we listen, speak, and prepare to read and write in everyday activities?",
-                        "The learner is guided to:\n• listen to stories, rhymes, and songs and name familiar objects,\n• practise picture talk, oral games, and basic tracing/scribbling,\n• share ideas politely with classmates.",
-                        "• KICD Rationalized Pre-Primary Curriculum Design\n• Pre-Primary Learner's Activity Book & Teacher's Guide\n• Picture cards, storybooks, flash cards & audio rhymes\n• Crayons, slates/manila sheets & realia",
-                        "• Oral observation\n• Activity checklist\n• Portfolio work",
-                        2,
+                        "Attentive Listening and Oral Expression",
+                        "How do we listen carefully and speak clearly in everyday situations?",
+                        "The learner is guided to:\n• listen to stories, rhymes, and songs and identify key messages,\n• speak clearly in short sentences during class and group activities.",
+                        3,
                     ),
+                ],
+            ),
+            (
+                "Reading and Writing Readiness",
+                [
                     (
-                        "Numbers, Measurement, Environment & Creative Expression",
-                        "By the end of the lesson, the learner should be able to:\na) recognize basic numbers, shapes, and environmental features,\nb) count, sort, match, and create simple art/movement pieces,\nc) appreciate caring for surroundings and working harmoniously in play.",
-                        "How do we count, sort, and explore our immediate environment?",
-                        "The learner is guided to:\n• count and sort everyday objects by colour, size, and shape,\n• observe safe features of the school environment,\n• sing, draw, and participate in guided movement activities.",
-                        "• KICD Rationalized Pre-Primary Curriculum Design\n• Pre-Primary Activity Book & number/shape charts\n• Counting counters (stones, seeds, bottle tops), blocks & crayons\n• Safe outdoor play space & musical/rhythm cues",
-                        "• Observation checklist\n• Oral questioning\n• Practical task check",
-                        2,
+                        "Print Awareness and Emergent Writing",
+                        "How do pictures, symbols, and marks prepare us for reading and writing?",
+                        "The learner is guided to:\n• talk about pictures, storybooks, and familiar symbols,\n• practise tracing, pattern making, and emergent writing.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Numbers and Measurement",
+                [
+                    (
+                        "Sorting, Counting and Everyday Comparisons",
+                        "How do we group, count, and compare objects around us?",
+                        "The learner is guided to:\n• sort and group objects by colour, size, and shape,\n• count objects and compare sizes, lengths, and quantities.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Our Environment and Creative Expression",
+                [
+                    (
+                        "Caring for Surroundings and Creative Play",
+                        "How do we care for our environment and express ideas creatively?",
+                        "The learner is guided to:\n• observe clean and safe habits in the school compound,\n• colour, draw, sing, and engage in guided creative activities.",
+                        3,
                     ),
                 ],
             ),
@@ -98,25 +119,46 @@ RATIONALIZED_CBC_CURRICULUM = {
         ],
         "default_strands": [
             (
-                "Foundational Literacy, Numeracy & Environment",
+                "Listening, Speaking, Reading and Writing",
                 [
                     (
-                        "Phonics, Vocabulary, Reading Fluency & Guided Writing",
-                        "By the end of the lesson, the learner should be able to:\na) identify target letter-sound patterns and key vocabulary in context,\nb) read short texts fluently and write neat words/sentences,\nc) appreciate interest and confidence in reading and expressing ideas.",
-                        "How do letter sounds, vocabulary, and reading help us communicate clearly?",
-                        "The learner is guided to:\n• practise letter-sound blending and vocabulary building,\n• read short passages in pairs or small groups,\n• write guided words and short sentences.",
-                        "• KICD Rationalized Lower Primary Curriculum Design\n• Approved Learner's Book & Teacher's Guide\n• Word/phonic cards, pocket chart & graded readers\n• Exercise books, pencils & digital audio/visual aids",
-                        "• Reading & oral check\n• Written exercise\n• Observation checklist",
-                        2,
+                        "Phonics, Vocabulary and Guided Comprehension",
+                        "How do sounds, new words, and reading help us understand texts?",
+                        "The learner is guided to:\n• identify target letter sounds and practise blending words,\n• read short passages and write neat words and sentences.",
+                        3,
                     ),
+                ],
+            ),
+            (
+                "Numbers",
+                [
                     (
-                        "Whole Numbers, Operations, Measurement & Environmental Care",
-                        "By the end of the lesson, the learner should be able to:\na) explain place value, basic number operations, or measurement/hygiene concepts,\nb) solve everyday problems accurately and demonstrate clean/safe habits,\nc) appreciate accuracy, cleanliness, and care for self and surroundings.",
-                        "How do we use numbers, measurement, and hygiene practices in daily life?",
-                        "The learner is guided to:\n• work through practical number, operation, or measurement activities,\n• discuss hygiene, nutrition, or environmental care routines,\n• complete guided exercises individually and in pairs.",
-                        "• KICD Rationalized Lower Primary Curriculum Design\n• Approved Learner's Book & Teacher's Guide\n• Abacus/counters, rulers/measuring containers & hygiene charts\n• Digital learning aids & realia",
-                        "• Written tasks\n• Practical/observation check\n• Oral questions",
-                        2,
+                        "Whole Numbers, Place Value and Basic Operations",
+                        "How do place value and number operations help us solve daily problems?",
+                        "The learner is guided to:\n• identify place value and count/order numbers accurately,\n• carry out addition, subtraction, multiplication, and division tasks.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Measurement and Geometry",
+                [
+                    (
+                        "Length, Mass, Capacity, Time and Shapes",
+                        "How do we measure quantities and recognize shapes in daily life?",
+                        "The learner is guided to:\n• measure length, mass, capacity, and time using standard/non-standard units,\n• identify and draw basic 2D shapes.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Environment and Creative Activities",
+                [
+                    (
+                        "Hygiene, Environmental Care and Creative Making",
+                        "How do hygiene, environmental care, and creative activities support daily life?",
+                        "The learner is guided to:\n• discuss personal hygiene and keeping the environment clean,\n• make simple creative items using safe, accessible materials.",
+                        3,
                     ),
                 ],
             ),
@@ -135,25 +177,35 @@ RATIONALIZED_CBC_CURRICULUM = {
         ],
         "default_strands": [
             (
-                "Core Concepts, Practical Inquiry & Application",
+                "Foundational Concepts and Inquiry",
                 [
                     (
-                        "Key Principles, Structured Investigation & Problem Solving",
-                        "By the end of the lesson, the learner should be able to:\na) explain key concepts, facts, and procedures in the sub-strand,\nb) carry out guided activities/investigations and solve structured problems,\nc) appreciate curiosity, integrity, and cooperation during learning tasks.",
-                        "How do we investigate key concepts and apply them to everyday situations?",
-                        "The learner is guided to:\n• discuss key concepts and key inquiry questions in groups,\n• perform guided activities, exercises, or practical demonstrations,\n• present findings and review work with the teacher.",
-                        "• KICD Rationalized Upper Primary Curriculum Design\n• Approved Learner's Book & Teacher's Guide\n• Reference charts, models/realia & activity worksheets\n• Digital devices / educational media",
-                        "• Written tests & exercises\n• Observation schedule\n• Oral questions & checklists",
-                        2,
+                        "Core Principles and Structured Investigation",
+                        "How do core concepts and investigations help us understand everyday topics?",
+                        "The learner is guided to:\n• search print or digital media for information on key concepts,\n• discuss findings in groups and complete structured exercises.",
+                        3,
                     ),
+                ],
+            ),
+            (
+                "Practical Skills and Application",
+                [
                     (
-                        "Applied Competencies, Citizenship & Responsible Practice",
-                        "By the end of the lesson, the learner should be able to:\na) identify safe practices, values, and real-life applications of the topic,\nb) apply learned skills to practical or community-related tasks,\nc) appreciate responsibility, ethical conduct, and lifelong learning.",
-                        "How can we apply these competencies responsibly in school and community life?",
-                        "The learner is guided to:\n• analyse real-life scenarios and practical tasks in small groups,\n• demonstrate safe procedures and responsible decision-making,\n• record reflections and complete formative assessment tasks.",
-                        "• KICD Rationalized Upper Primary Curriculum Design\n• Approved Learner's Book & Teacher's Guide\n• Portfolio materials, charts & case study cards\n• Digital reference resources",
-                        "• Portfolio / practical check\n• Rubrics & checklists\n• Written & oral assessment",
-                        2,
+                        "Guided Practice and Problem Solving",
+                        "How do we apply practical skills to solve real-life problems?",
+                        "The learner is guided to:\n• carry out guided practical tasks and group problem-solving activities,\n• present work and review accuracy with peers and the teacher.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Values, Safety and Citizenship",
+                [
+                    (
+                        "Safe Practices and Responsible Application",
+                        "Why are safety, integrity, and responsibility important in daily tasks?",
+                        "The learner is guided to:\n• identify safe practices and core values relevant to the topic,\n• apply learned skills responsibly in school and home tasks.",
+                        3,
                     ),
                 ],
             ),
@@ -173,25 +225,35 @@ RATIONALIZED_CBC_CURRICULUM = {
         ],
         "default_strands": [
             (
-                "Core Strands, Inquiry & Applied Competencies",
+                "Foundational Concepts and Inquiry",
                 [
                     (
-                        "Foundational Concepts, Analysis & Structured Inquiry",
-                        "By the end of the lesson, the learner should be able to:\na) explain core concepts, principles, and procedures accurately,\nb) analyse information, demonstrate relevant skills, and solve problems,\nc) appreciate curiosity, safety awareness, and collaborative work.",
-                        "How do core principles and structured inquiry help solve real-world problems?",
-                        "The learner is guided to:\n• use print or digital media to search for information and discuss core concepts in groups,\n• carry out guided practical, analytical, or problem-solving tasks,\n• share conclusions and respond to formative questions.",
-                        "• KICD Rationalized Junior School Curriculum Design\n• Approved Learner's Book & Teacher's Guide\n• Reference charts, models/apparatus & worksheets\n• Digital devices & curated learning media",
-                        "• Written tests\n• Observation schedules\n• Checklists & oral tests",
-                        2,
+                        "Core Concepts and Structured Analysis",
+                        "How do core concepts and structured analysis help solve real-world problems?",
+                        "The learner is guided to:\n• use print or digital media to search for information on core concepts,\n• analyse examples in groups and complete structured tasks.",
+                        3,
                     ),
+                ],
+            ),
+            (
+                "Practical Application and Problem Solving",
+                [
                     (
-                        "Practical Application, Innovation & Core Competencies",
-                        "By the end of the lesson, the learner should be able to:\na) describe safe applications, standards, and real-life relevance of the topic,\nb) execute practical/project tasks and communicate findings clearly,\nc) appreciate integrity, perseverance, and responsible citizenship.",
-                        "How can we apply these skills effectively and responsibly in daily life?",
-                        "The learner is guided to:\n• plan and execute structured activities or mini-tasks in pairs/groups,\n• apply safety rules and quality standards during work,\n• review outcomes and complete assessment tasks.",
-                        "• KICD Rationalized Junior School Curriculum Design\n• Approved Learner's Book & Teacher's Guide\n• Practical materials, tool/reference aids & assessment rubrics\n• Digital presentation / reference tools",
-                        "• Rubrics & checklists\n• Practical / project work\n• Written & oral assessment",
-                        2,
+                        "Applied Tasks and Skill Demonstration",
+                        "How do we apply practical skills and procedures to everyday tasks?",
+                        "The learner is guided to:\n• carry out guided practical or analytical activities in pairs/groups,\n• demonstrate procedures accurately and record findings.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Safety, Standards and Everyday Relevance",
+                [
+                    (
+                        "Safe Practice and Real-Life Application",
+                        "How do safety standards and real-life applications guide responsible practice?",
+                        "The learner is guided to:\n• apply safety rules and quality standards during tasks,\n• discuss real-life applications and complete formative checks.",
+                        3,
                     ),
                 ],
             ),
@@ -199,37 +261,122 @@ RATIONALIZED_CBC_CURRICULUM = {
     },
 }
 
+# Strand -> list of (sub_strand_title, key_inquiry_question, learning_experiences, suggested_lessons)
 AREA_SPECIFIC_STRANDS = {
+    "mathematics": [
+        (
+            "Numbers",
+            [
+                (
+                    "Whole Numbers and Place Value",
+                    "How do place value and number relationships help us work with large numbers?",
+                    "The learner is guided to:\n• identify place value and total value of digits using charts and place value blocks,\n• read, write, round off, and order numbers in real-life contexts.",
+                    3,
+                ),
+                (
+                    "Operations on Whole Numbers",
+                    "How do we apply number operations accurately to solve everyday problems?",
+                    "The learner is guided to:\n• perform combined operations following order of operations,\n• solve real-life word problems involving whole numbers.",
+                    3,
+                ),
+                (
+                    "Fractions, Decimals and Percentages",
+                    "How are fractions, decimals, and percentages related and used in daily life?",
+                    "The learner is guided to:\n• convert between fractions, decimals, and percentages using visual aids,\n• solve practical problems involving fractions, decimals, and percentages.",
+                    3,
+                ),
+                (
+                    "Ratios, Proportions and Rates",
+                    "How do ratios, proportions, and rates help compare quantities in daily life?",
+                    "The learner is guided to:\n• express quantities as ratios and proportions in practical contexts,\n• calculate rates and share quantities proportionally.",
+                    2,
+                ),
+            ],
+        ),
+        (
+            "Algebra",
+            [
+                (
+                    "Algebraic Expressions",
+                    "How do we form and simplify algebraic expressions to represent real situations?",
+                    "The learner is guided to:\n• form algebraic expressions from word statements and everyday scenarios,\n• simplify algebraic expressions by collecting like terms and expanding brackets.",
+                    3,
+                ),
+                (
+                    "Linear Equations and Inequalities",
+                    "How are linear equations and inequalities used to find unknown values?",
+                    "The learner is guided to:\n• form and solve linear equations in one or two unknowns,\n• represent and solve simple linear inequalities.",
+                    3,
+                ),
+            ],
+        ),
+        (
+            "Measurement",
+            [
+                (
+                    "Length, Perimeter and Area",
+                    "How do we measure length and calculate perimeter and area of shapes accurately?",
+                    "The learner is guided to:\n• convert metric units of length and area accurately,\n• calculate perimeter and area of plane figures in practical contexts.",
+                    3,
+                ),
+                (
+                    "Volume, Capacity, Mass, Time and Money",
+                    "How do we use volume, capacity, mass, time, and money calculations in daily life?",
+                    "The learner is guided to:\n• calculate volume and capacity of solids and containers,\n• solve everyday problems involving mass, time, speed, and money.",
+                    3,
+                ),
+            ],
+        ),
+        (
+            "Geometry",
+            [
+                (
+                    "Angles, Lines and Geometric Constructions",
+                    "How do angle properties and geometric constructions help describe shapes and spaces?",
+                    "The learner is guided to:\n• identify angle relationships on straight lines and intersecting/parallel lines,\n• construct angles, triangles, and geometric figures using instruments.",
+                    3,
+                ),
+                (
+                    "Polygons, Circles and Solids",
+                    "What properties distinguish polygons, circles, and 3D geometric solids?",
+                    "The learner is guided to:\n• identify properties of regular/irregular polygons and circle parts,\n• relate nets and properties of common 3D solids.",
+                    2,
+                ),
+            ],
+        ),
+        (
+            "Data Handling",
+            [
+                (
+                    "Data Collection, Representation and Interpretation",
+                    "How do we collect, organize, and interpret data to make informed decisions?",
+                    "The learner is guided to:\n• collect and organize data into frequency tables,\n• draw and interpret bar graphs, pie charts, or line graphs and find averages.",
+                    2,
+                ),
+            ],
+        ),
+    ],
     "pre-technical studies": [
         (
             "Foundations of Pre-Technical Studies",
             [
                 (
                     "Safety on Raised Platforms",
-                    "By the end of the lesson, the learner should be able to:\na) identify types of raised platforms and state safety precautions when working on them,\nb) sketch raised platforms and demonstrate safe mounting, positioning, and tool handling,\nc) appreciate personal and peer safety to prevent workplace accidents.",
                     "How do we ensure safety when working on raised platforms in technical environments?",
-                    "The learner is guided to:\n• observe raised platforms and identify potential hazards in the locality,\n• discuss guardrails, stable footing, PPE, and safe tool handling,\n• sketch platforms and role-play safe work practices.",
-                    "• KICD Rationalized Grade 9 Pre-Technical Studies Curriculum Design\n• Approved Learner's Book & Teacher's Guide\n• PPE samples (hard hat, safety boots, vest) & safety charts\n• Digital devices, video clips & manila sheets",
-                    "• Observation schedules\n• Checklists & rubrics\n• Oral & written tests",
+                    "The learner is guided to:\n• observe raised platforms and identify potential hazards in the locality,\n• discuss guardrails, stable footing, PPE, and safe tool handling,\n• sketch platforms and demonstrate safe work practices.",
                     2,
                 ),
                 (
                     "Handling Hazardous Substances",
-                    "By the end of the lesson, the learner should be able to:\na) classify hazardous substances and describe safe storage and disposal procedures,\nb) interpret hazard warning symbols and apply safe handling/emergency steps,\nc) appreciate caution, responsibility, and respect for safety labels.",
                     "How are hazardous substances identified, handled safely, and disposed of?",
-                    "The learner is guided to:\n• examine hazard symbols on charts, labels, or digital media,\n• classify substances and analyse safe storage/disposal cases,\n• practise safe handling procedures under supervision.",
-                    "• KICD Rationalized Grade 9 Pre-Technical Studies Curriculum Design\n• Approved Learner's Book & hazard symbol charts\n• Safe sample labels/containers, gloves & safety reference cards\n• Digital devices & reference manuals",
-                    "• Checklists & rubrics\n• Oral & written tests\n• Observation schedules",
+                    "The learner is guided to:\n• examine hazard symbols on charts, labels, or digital media,\n• classify substances and analyse safe storage and disposal procedures,\n• practise safe handling precautions under supervision.",
                     2,
                 ),
                 (
                     "Self-Exploration and Career Development",
-                    "By the end of the lesson, the learner should be able to:\na) identify personal talents, abilities, and career pathways in Pre-Technical Studies,\nb) match personal strengths with relevant technical, ICT, and business careers,\nc) appreciate self-awareness and continuous growth in career planning.",
                     "How do personal talents and interests guide career choices in Pre-Technical Studies?",
-                    "The learner is guided to:\n• complete a self-assessment of talents, interests, and strengths,\n• research careers in technical, ICT, and business fields using print/digital media,\n• present personal career profiles.",
-                    "• KICD Rationalized Grade 9 Pre-Technical Studies Curriculum Design\n• Approved Learner's Book & career pathway charts\n• Career brochures, profiles & self-rating worksheets\n• Digital devices & reference guides",
-                    "• Checklists & portfolios\n• Oral presentations\n• Observation schedules",
-                    1,
+                    "The learner is guided to:\n• identify personal talents, abilities, and areas of interest,\n• research careers in technical, ICT, and business fields using print or digital media,\n• present career profiles.",
+                    2,
                 ),
             ],
         ),
@@ -238,11 +385,8 @@ AREA_SPECIFIC_STRANDS = {
             [
                 (
                     "Oblique Projection",
-                    "By the end of the lesson, the learner should be able to:\na) explain principles of oblique projection (cavalier and cabinet) and dimensioning rules,\nb) construct neat oblique drawings with proper lines, dimensions, and labels,\nc) appreciate neatness, accuracy, and patience in technical drawing.",
                     "How is oblique projection used to communicate object shapes and dimensions clearly?",
-                    "The learner is guided to:\n• observe oblique drawings and identify front face, 45° receding axis, and dimensions,\n• practise drawing cavalier and cabinet oblique sketches using drawing instruments,\n• mount finished drawings for peer review.",
-                    "• KICD Rationalized Grade 9 Pre-Technical Studies Curriculum Design\n• Approved Learner's Book & sample oblique drawings\n• Drawing boards, T-squares, 45° set squares, rulers, pencils & erasers\n• Dimensioning charts & digital visual examples",
-                    "• Drawing rubrics\n• Checklists & portfolios\n• Observation & written tests",
+                    "The learner is guided to:\n• observe oblique drawings and identify front face, receding axis, and dimensions,\n• construct neat oblique drawings (cavalier and cabinet) using drawing instruments,\n• dimension and label drawings accurately.",
                     3,
                 ),
             ],
@@ -252,20 +396,14 @@ AREA_SPECIFIC_STRANDS = {
             [
                 (
                     "Wood",
-                    "By the end of the lesson, the learner should be able to:\na) distinguish hardwood from softwood and explain timber conversion and seasoning,\nb) classify wood samples by physical characteristics and explain proper wood preparation,\nc) appreciate curiosity and care for sustainable use of wood materials.",
                     "How are wood types classified, prepared, and seasoned for production?",
-                    "The learner is guided to:\n• inspect assorted wood samples and compare physical characteristics,\n• discuss conversion and seasoning methods using charts and digital media,\n• record classification and preparation notes.",
-                    "• KICD Rationalized Grade 9 Pre-Technical Studies Curriculum Design\n• Approved Learner's Book & assorted hardwood/softwood samples\n• Magnifying lens, charts & timber conversion/seasoning diagrams\n• Digital devices, video clips & reference manuals",
-                    "• Practical work & checklists\n• Observation schedules\n• Oral & written tests",
-                    2,
+                    "The learner is guided to:\n• inspect wood samples and classify wood by physical characteristics (hardwood and softwood),\n• discuss timber conversion and seasoning methods using charts and digital media.",
+                    3,
                 ),
                 (
                     "Handling Waste Materials",
-                    "By the end of the lesson, the learner should be able to:\na) identify waste categories and explain safe waste handling and management methods,\nb) sort waste materials safely and create a useful item from recyclable waste,\nc) appreciate a clean environment and responsible waste management.",
                     "How are waste materials handled, reduced, reused, recycled, and disposed of safely?",
-                    "The learner is guided to:\n• identify waste materials in the locality and discuss handling/disposal methods,\n• practise safe sorting and upcycling/reuse activities,\n• present completed practical items.",
-                    "• KICD Rationalized Grade 9 Pre-Technical Studies Curriculum Design\n• Approved Learner's Book & clean recyclable/waste materials\n• Gloves, safety labels, charts & tools\n• Digital media & reference manuals",
-                    "• Practical work & rubrics\n• Checklists & portfolios\n• Observation & written tests",
+                    "The learner is guided to:\n• identify waste materials in the locality and discuss safe handling methods,\n• practise reducing, reusing, recycling, and safe disposal of waste materials.",
                     3,
                 ),
             ],
@@ -275,81 +413,39 @@ AREA_SPECIFIC_STRANDS = {
             [
                 (
                     "Holding Tools",
-                    "By the end of the lesson, the learner should be able to:\na) identify holding tools, their uses, and safety/maintenance practices,\nb) select, use safely, clean, and store holding tools for given tasks,\nc) appreciate care, discipline, and safety consciousness when using holding tools.",
                     "How are holding tools selected, used safely, and maintained in production?",
-                    "The learner is guided to:\n• examine holding tools (vices, clamps, pliers, tongs, clips) and discuss their uses,\n• practise safe clamping/holding, cleaning, and storage,\n• inspect tools for safe condition.",
-                    "• KICD Rationalized Grade 9 Pre-Technical Studies Curriculum Design\n• Approved Learner's Book & holding tools (vices, clamps, pliers, tongs)\n• Tool charts, cleaning cloths, storage racks & PPE\n• Digital devices & reference guides",
-                    "• Practical work & rubrics\n• Checklists & observation\n• Oral & written tests",
+                    "The learner is guided to:\n• identify holding tools (vices, clamps, pliers, tongs, clips) and their uses,\n• select and use holding tools safely for given tasks,\n• clean, inspect, and store holding tools properly.",
                     2,
                 ),
                 (
                     "Driving Tools",
-                    "By the end of the lesson, the learner should be able to:\na) identify driving tools, their functions, and care/storage requirements,\nb) select and use driving tools safely on tasks and inspect them for defects,\nc) appreciate safety, accuracy, and accountability in handling driving tools.",
                     "How are driving tools used safely and cared for during practical tasks?",
-                    "The learner is guided to:\n• observe driving tools (hammers, mallets, screwdrivers, punches, spanners) and their uses,\n• practise safe striking/driving and tool inspection/storage,\n• complete practical and written checks.",
-                    "• KICD Rationalized Grade 9 Pre-Technical Studies Curriculum Design\n• Approved Learner's Book & driving tools (hammers, mallets, screwdrivers, punches)\n• Practice materials, PPE, tool charts & storage racks\n• Digital devices & reference manuals",
-                    "• Practical work & rubrics\n• Checklists & observation\n• Oral & written tests",
+                    "The learner is guided to:\n• identify driving tools (hammers, mallets, screwdrivers, punches, spanners) and their uses,\n• select and use driving tools safely for given tasks,\n• clean, inspect, and store driving tools properly.",
                     2,
-                ),
-            ],
-        ),
-    ],
-    "mathematics": [
-        (
-            "Numbers",
-            [
-                (
-                    "Whole Numbers, Fractions, Decimals & Ratios",
-                    "By the end of the lesson, the learner should be able to:\na) explain place value, operations, fractions, decimals, and ratios accurately,\nb) solve numerical and real-life word problems step by step,\nc) appreciate accuracy, logical thinking, and confidence in mathematics.",
-                    "How do number operations, fractions, decimals, and ratios help solve everyday problems?",
-                    "The learner is guided to:\n• discuss place value, operations, fractions, decimals, and ratios through examples,\n• solve individual and group problems on charts and exercise books,\n• verify solutions with peers.",
-                    "• KICD Rationalized Curriculum Design (Mathematics)\n• Approved Learner's Book & Teacher's Guide\n• Place value charts, fraction/decimal strips & mathematical sets\n• Digital calculators/tools & practice worksheets",
-                    "• Written exercises & tests\n• Observation & checklists\n• Oral problem-solving check",
-                    3,
-                ),
-            ],
-        ),
-        (
-            "Algebra",
-            [
-                (
-                    "Algebraic Expressions and Linear Equations",
-                    "By the end of the lesson, the learner should be able to:\na) identify algebraic terms, coefficients, and rules for simplifying/solving linear equations,\nb) simplify algebraic expressions and solve linear equations in real-life contexts,\nc) appreciate orderliness, precision, and perseverance when solving equations.",
-                    "How are algebraic expressions and equations used to model everyday relationships?",
-                    "The learner is guided to:\n• translate word statements into algebraic expressions and equations,\n• simplify expressions and solve linear equations step by step,\n• check solutions through substitution.",
-                    "• KICD Rationalized Curriculum Design (Mathematics)\n• Approved Learner's Book & Teacher's Guide\n• Algebra wall charts, expression cards & worksheets\n• Digital graphing/practice aids",
-                    "• Written tests & assignments\n• Observation checklist\n• Peer & oral review",
-                    2,
-                ),
-            ],
-        ),
-        (
-            "Measurement & Geometry",
-            [
-                (
-                    "Length, Area, Volume, Capacity, Time & Geometric Figures",
-                    "By the end of the lesson, the learner should be able to:\na) state formulas and units for measurement and properties of geometric figures,\nb) measure accurately, calculate measurements, and construct geometric figures,\nc) appreciate precision, neatness, and practical utility in measurement and geometry.",
-                    "How do measurement units and geometric properties apply to practical tasks?",
-                    "The learner is guided to:\n• measure real objects using rulers, tapes, or measuring vessels,\n• calculate perimeter, area, volume, capacity, or angles accurately,\n• construct geometric shapes neatly.",
-                    "• KICD Rationalized Curriculum Design (Mathematics)\n• Approved Learner's Book & Teacher's Guide\n• Geometrical instruments, tape measures, containers & 2D/3D models\n• Wall charts & digital geometry visuals",
-                    "• Practical & written tasks\n• Geometry construction check\n• Observation & oral tests",
-                    3,
                 ),
             ],
         ),
     ],
     "integrated science": [
         (
-            "Scientific Investigation & Matter",
+            "Scientific Investigation",
             [
                 (
-                    "Laboratory Safety, Apparatus & Mixtures",
-                    "By the end of the lesson, the learner should be able to:\na) state laboratory safety rules, apparatus uses, and methods of separating mixtures,\nb) handle apparatus safely and separate mixtures using appropriate techniques,\nc) appreciate safety consciousness, accuracy, and scientific curiosity.",
-                    "How do safe laboratory practices and separation techniques help us investigate matter?",
-                    "The learner is guided to:\n• review lab safety rules and examine common laboratory apparatus,\n• carry out guided mixture separation activities and record observations,\n• discuss findings in groups.",
-                    "• KICD Rationalized Junior School Curriculum Design (Integrated Science)\n• Approved Learner's Book & Teacher's Guide\n• Lab apparatus, mixture samples, safety charts & PPE (goggles, lab coats)\n• Digital devices & science simulation/video clips",
-                    "• Practical lab observation\n• Checklists & written tests\n• Oral questioning",
+                    "Laboratory Safety and Apparatus",
+                    "Why are laboratory safety rules and proper apparatus handling essential in science?",
+                    "The learner is guided to:\n• identify laboratory hazards, safety symbols, and first-aid basics,\n• identify common laboratory apparatus and demonstrate safe handling.",
                     2,
+                ),
+            ],
+        ),
+        (
+            "Matter",
+            [
+                (
+                    "Mixtures, Elements, Compounds and Physical Changes",
+                    "How do we separate mixtures and distinguish physical from chemical changes?",
+                    "The learner is guided to:\n• separate mixtures using appropriate methods such as filtration, evaporation, or distillation,\n• investigate physical and chemical changes and record observations.",
+                    3,
                 ),
             ],
         ),
@@ -357,13 +453,10 @@ AREA_SPECIFIC_STRANDS = {
             "Living Things and Their Environment",
             [
                 (
-                    "Cells, Body Systems & Preventive Health",
-                    "By the end of the lesson, the learner should be able to:\na) describe structures and functions of cells/body systems and preventive health measures,\nb) observe specimens/diagrams and apply preventive health practices,\nc) appreciate personal health, hygiene, and respect for living organisms.",
+                    "Cells, Body Systems and Preventive Health",
                     "How do body systems function and how do healthy habits protect wellbeing?",
-                    "The learner is guided to:\n• examine models, charts, or digital visuals of cells and body systems,\n• discuss preventive health and hygiene practices,\n• complete structured observation and review tasks.",
-                    "• KICD Rationalized Junior School Curriculum Design (Integrated Science)\n• Approved Learner's Book & Teacher's Guide\n• Anatomical/cell charts, models, hand lens/microscope & health leaflets\n• Digital devices & educational media",
-                    "• Observation schedules\n• Written & oral tests\n• Checklists",
-                    2,
+                    "The learner is guided to:\n• observe charts, models, or slides of cells and body systems,\n• discuss preventive health measures and hygiene practices.",
+                    3,
                 ),
             ],
         ),
@@ -371,12 +464,9 @@ AREA_SPECIFIC_STRANDS = {
             "Force and Energy",
             [
                 (
-                    "Energy Transformations & Simple Circuits",
-                    "By the end of the lesson, the learner should be able to:\na) explain forms of energy, energy transformations, and basic circuit components,\nb) set up simple circuits/energy demonstrations safely and record observations,\nc) appreciate safety care, inquiry, and responsible energy use.",
+                    "Energy Transformations and Simple Circuits",
                     "How is energy transformed and used safely in everyday devices?",
-                    "The learner is guided to:\n• identify energy forms and transformations in everyday devices,\n• assemble simple circuits or energy models safely in groups,\n• discuss safe electrical/energy practices.",
-                    "• KICD Rationalized Junior School Curriculum Design (Integrated Science)\n• Approved Learner's Book & Teacher's Guide\n• Dry cells, bulbs, wires, switches, energy charts & models\n• Digital devices & reference guides",
-                    "• Practical demonstration check\n• Observation & checklists\n• Written & oral tests",
+                    "The learner is guided to:\n• trace energy transformations in everyday appliances and activities,\n• set up simple electrical circuits or energy demonstrations safely.",
                     2,
                 ),
             ],
@@ -403,7 +493,21 @@ def _format_roman_term(term_code: str) -> str:
     return mapping.get(str(term_code or "").strip().upper(), str(term_code or ""))
 
 
-def _format_sample_outcomes(raw_outcomes: str, sub_title: str, area_name: str) -> str:
+def _clean_topic_label(sub_title: str, fallback: str = "") -> str:
+    cleaned = re.sub(
+        r"^(?:\d+(?:\.\d+)*\s+|\([A-Za-z0-9\s]+\)\s*)+",
+        "",
+        str(sub_title or "").strip(),
+    ).strip()
+    cleaned = re.sub(
+        r"\s*\((?:PP[12]|Grade\s*[1-9])\)\s*$", "", cleaned, flags=re.I
+    ).strip()
+    return cleaned or str(fallback or "").strip() or "the topic"
+
+
+def _format_sample_outcomes(
+    raw_outcomes: str, sub_title: str, fallback_topic: str = ""
+) -> str:
     text = (raw_outcomes or "").strip()
     has_abc = (
         "a)" in text.lower()
@@ -415,19 +519,28 @@ def _format_sample_outcomes(raw_outcomes: str, sub_title: str, area_name: str) -
             return f"By the end of the lesson, the learner should be able to:\n{text}"
         return text
 
-    clean_topic = (
-        re.sub(r"^(?:\d+\.\d+\s+|\([A-Za-z0-9\s]+\)\s*)+", "", sub_title or "").strip()
-        or area_name
-    )
+    topic = _clean_topic_label(sub_title, fallback_topic)
     return (
         "By the end of the lesson, the learner should be able to:\n"
-        f"a) identify key concepts and features of {clean_topic},\n"
-        f"b) demonstrate and apply skills on {clean_topic} accurately,\n"
-        f"c) appreciate the use and value of {clean_topic} in daily life."
+        f"a) identify key concepts and features of {topic},\n"
+        f"b) demonstrate and apply skills on {topic} accurately,\n"
+        f"c) appreciate the use and value of {topic} in daily life."
     )
 
 
-def _format_varied_resources(raw_resources: list, area_name: str, grade_label: str) -> str:
+def _format_inquiry_question(
+    raw_question: str, sub_title: str, strand_title: str = ""
+) -> str:
+    q = (raw_question or "").strip()
+    if q and not re.search(r"\b(?:is|are)\s+-\s+applied\b", q, flags=re.I):
+        return q
+    topic = _clean_topic_label(sub_title, strand_title)
+    return f"How is {topic} applied in day-to-day life?"
+
+
+def _format_varied_resources(
+    raw_resources: list, area_name: str, grade_label: str
+) -> str:
     items = []
     for r in raw_resources or []:
         title = getattr(r, "title", None) or (
@@ -439,7 +552,7 @@ def _format_varied_resources(raw_resources: list, area_name: str, grade_label: s
     standard_pack = [
         "• Digital Devices • Print / Audio-Visual Media",
         "• Manilla Papers • Charts • Realia / Models",
-        f"• Approved {grade_label} {area_name} Learner's Book & Teacher's Guide",
+        f"• Approved {grade_label} {area_name} Learner's Book & Teacher's Guide".strip(),
     ]
     if not items:
         return "\n".join(standard_pack)
@@ -466,10 +579,7 @@ def _seed_default_strands_for_area(area: CurriculumArea):
     strand_field_names = {f.name for f in CurriculumStrand._meta.get_fields()}
     sub_field_names = {f.name for f in CurriculumSubStrand._meta.get_fields()}
 
-    for s_idx, template in enumerate(strand_templates, start=1):
-        strand_title = template[0]
-        sub_items = template[1]
-
+    for s_idx, (strand_title, sub_items) in enumerate(strand_templates, start=1):
         strand_kwargs = {
             "area": area,
             "title": strand_title,
@@ -478,17 +588,11 @@ def _seed_default_strands_for_area(area: CurriculumArea):
             strand_kwargs["order"] = s_idx
         strand = CurriculumStrand.objects.create(**strand_kwargs)
 
-        for sub_idx, item in enumerate(sub_items, start=1):
-            sub_title = item[0]
-            outcomes = _format_sample_outcomes(item[1], sub_title, area.name)
-            inquiry_q = item[2]
-            activities = item[3]
-            if len(item) >= 7:
-                lessons_count = int(item[6] or 2)
-            elif len(item) >= 5:
-                lessons_count = int(item[4] or 2)
-            else:
-                lessons_count = 2
+        for sub_idx, (sub_title, inquiry_q, activities, lessons_count) in enumerate(
+            sub_items, start=1
+        ):
+            outcomes = _format_sample_outcomes("", sub_title, strand_title)
+            clean_q = _format_inquiry_question(inquiry_q, sub_title, strand_title)
 
             sub_kwargs = {
                 "strand": strand,
@@ -499,11 +603,11 @@ def _seed_default_strands_for_area(area: CurriculumArea):
             if "learning_outcomes" in sub_field_names:
                 sub_kwargs["learning_outcomes"] = outcomes
             if "key_inquiry_questions" in sub_field_names:
-                sub_kwargs["key_inquiry_questions"] = inquiry_q
+                sub_kwargs["key_inquiry_questions"] = clean_q
             if "suggested_activities" in sub_field_names:
                 sub_kwargs["suggested_activities"] = activities
             if "suggested_lessons" in sub_field_names:
-                sub_kwargs["suggested_lessons"] = lessons_count
+                sub_kwargs["suggested_lessons"] = int(lessons_count or 2)
             CurriculumSubStrand.objects.create(**sub_kwargs)
 
 
@@ -538,7 +642,7 @@ def _resolve_or_create_area(area_id=None, area_name="", grade_label="", classroo
             "Grade 8",
             "Grade 9",
         ]:
-            if candidate.lower() in classroom.name.lower():
+            if re.search(rf"\b{re.escape(candidate)}\b", classroom.name, flags=re.I):
                 clean_grade = candidate
                 break
     clean_grade = clean_grade or "Grade 9"
@@ -582,6 +686,32 @@ def _find_blocking_event(target_date, events):
     return None
 
 
+def _build_revision_entry(scheme, day, week_num, lesson_num, first_sub):
+    area_name = getattr(scheme.area, "name", "") or "the learning area"
+    return SchemeWeekEntry(
+        scheme=scheme,
+        week_number=week_num,
+        lesson_number=lesson_num,
+        planned_date=day,
+        is_holiday_or_break=False,
+        break_label="",
+        sub_strand=first_sub,
+        specific_learning_outcomes=(
+            "By the end of the lesson, the learner should be able to:\n"
+            f"a) recall key concepts and skills covered in previous {area_name} work,\n"
+            f"b) complete guided revision tasks accurately to build readiness for the term,\n"
+            "c) show confidence, focus, and willingness to participate in class revision."
+        ),
+        learning_experiences=(
+            "The learner is guided to:\n"
+            "• participate in a structured recap of prior concepts and key terms,\n"
+            "• attempt guided revision exercises individually and in pairs,\n"
+            "• review solutions and identify areas needing extra practice."
+        ),
+        assessment_method="• Oral Recap Questions\n• Revision Exercise & Checklists\n• Observation",
+    )
+
+
 def _build_scheme_entries(scheme, events):
     sub_strands = list(
         CurriculumSubStrand.objects.filter(strand__area=scheme.area)
@@ -606,15 +736,46 @@ def _build_scheme_entries(scheme, events):
         cur += timedelta(days=1)
 
     lessons_per_week = max(1, min(int(scheme.lessons_per_week or 4), 10))
+    total_weeks = max(1, (len(weekdays) + lessons_per_week - 1) // lessons_per_week)
+
+    has_calendar_half_term = any(
+        getattr(ev, "blocks_teaching", False)
+        and (
+            getattr(ev, "event_type", "") == "HALF_TERM"
+            or "half" in (getattr(ev, "title", "") or "").lower()
+        )
+        for ev in (events or [])
+    )
+    fallback_half_term_week = None
+    if not has_calendar_half_term and total_weeks >= 5:
+        fallback_half_term_week = max(2, min(total_weeks - 1, (total_weeks // 2) + 1))
+
+    first_sub = sub_strands[0] if sub_strands else None
     entries_to_create = []
     unit_idx = 0
+    total_units = len(expanded_units)
+    fallback_half_term_inserted = False
 
     for idx, day in enumerate(weekdays):
         week_num = (idx // lessons_per_week) + 1
         lesson_num = (idx % lessons_per_week) + 1
-        blocking_ev = _find_blocking_event(day, events)
 
+        # First lesson of the opening is strictly for revision
+        if week_num == 1 and lesson_num == 1:
+            entries_to_create.append(
+                _build_revision_entry(scheme, day, week_num, lesson_num, first_sub)
+            )
+            continue
+
+        blocking_ev = _find_blocking_event(day, events)
         if blocking_ev:
+            ev_title = (blocking_ev.title or "").strip()
+            break_title = (
+                "HALF TERM"
+                if getattr(blocking_ev, "event_type", "") == "HALF_TERM"
+                or "half" in ev_title.lower()
+                else (ev_title or "HALF TERM").upper()
+            )
             entries_to_create.append(
                 SchemeWeekEntry(
                     scheme=scheme,
@@ -622,7 +783,7 @@ def _build_scheme_entries(scheme, events):
                     lesson_number=lesson_num,
                     planned_date=day,
                     is_holiday_or_break=True,
-                    break_label=(blocking_ev.title or "HALF TERM").upper(),
+                    break_label=break_title,
                     sub_strand=None,
                     specific_learning_outcomes="",
                     learning_experiences="",
@@ -631,21 +792,53 @@ def _build_scheme_entries(scheme, events):
             )
             continue
 
-        sub = expanded_units[unit_idx] if unit_idx < len(expanded_units) else None
-        if sub is not None:
-            unit_idx += 1
+        if (
+            fallback_half_term_week is not None
+            and week_num == fallback_half_term_week
+            and lesson_num == 1
+            and not fallback_half_term_inserted
+        ):
+            fallback_half_term_inserted = True
+            entries_to_create.append(
+                SchemeWeekEntry(
+                    scheme=scheme,
+                    week_number=week_num,
+                    lesson_number=lesson_num,
+                    planned_date=day,
+                    is_holiday_or_break=True,
+                    break_label="HALF TERM",
+                    sub_strand=None,
+                    specific_learning_outcomes="",
+                    learning_experiences="",
+                    assessment_method="",
+                )
+            )
+            continue
 
+        sub = expanded_units[unit_idx % total_units] if total_units > 0 else None
+        unit_idx += 1
+
+        strand_title = (
+            sub.strand.title.strip()
+            if sub and getattr(sub, "strand", None) and sub.strand.title
+            else "Core Concepts and Inquiry"
+        )
+        sub_title = (
+            sub.title.strip()
+            if sub and sub.title
+            else f"{strand_title} Practice"
+        )
         outcomes = _format_sample_outcomes(
             sub.learning_outcomes if sub else "",
-            sub.title if sub else f"General {scheme.area.name}",
-            scheme.area.name,
+            sub_title,
+            strand_title,
         )
         experiences = (
             sub.suggested_activities.strip()
             if sub and getattr(sub, "suggested_activities", "")
             else (
                 f"The learner is guided to:\n"
-                f"• use print or digital media to search for information on {sub.title if sub else scheme.area.name},\n"
+                f"• use print or digital media to search for information on {sub_title},\n"
                 f"• practise key activities in groups and individually."
             )
         )
@@ -724,7 +917,7 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
     section.right_margin = Inches(0.45)
 
     area = scheme.area
-    grade_label = getattr(area, "grade_label", "Grade 9") or "Grade 9"
+    grade_label = getattr(area, "grade_label", "") or ""
     area_name = getattr(area, "name", "Learning Area") or "Learning Area"
     school_val = (school_name or "").strip() or "................................."
     teacher_val = (
@@ -741,9 +934,10 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
         or "................................."
     )
     term_roman = _format_roman_term(scheme.term)
+    title_prefix = f"{grade_label.upper()} " if grade_label else ""
     heading_text = (
         (custom_title or "").strip()
-        or f"{grade_label.upper()} {area_name.upper()} SCHEMES OF WORK"
+        or f"{title_prefix}{area_name.upper()} SCHEMES OF WORK"
     )
 
     tp = document.add_paragraph()
@@ -847,22 +1041,40 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
             rm.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
             continue
 
+        is_opening_revision = entry.week_number == 1 and entry.lesson_number == 1
         sub = entry.sub_strand
-        raw_strand = getattr(getattr(sub, "strand", None), "title", "") or ""
+        raw_strand = (
+            "REVISION"
+            if is_opening_revision
+            else (getattr(getattr(sub, "strand", None), "title", "") or "").strip()
+        )
         strand_display = ""
-        if raw_strand and raw_strand != last_strand_title:
+        if raw_strand and raw_strand.lower() != last_strand_title.lower():
             strand_display = raw_strand.upper()
             last_strand_title = raw_strand
 
-        sub_title = getattr(sub, "title", "") or "Rationalized Sub-Strand"
+        sub_title = (
+            "Revision of Previous Work"
+            if is_opening_revision
+            else (
+                (getattr(sub, "title", "") or "").strip()
+                or (f"{raw_strand} Practice" if raw_strand else "Sub-Strand")
+            )
+        )
         outcomes_text = _format_sample_outcomes(
             entry.specific_learning_outcomes
             or (getattr(sub, "learning_outcomes", "") if sub else ""),
             sub_title,
-            area_name,
+            raw_strand,
         )
-        kiq_text = (getattr(sub, "key_inquiry_questions", "") if sub else "") or (
-            f"How do we apply {sub_title} in everyday situations?"
+        kiq_text = (
+            "Which previous concepts and skills do we need to review to get ready for this term?"
+            if is_opening_revision
+            else _format_inquiry_question(
+                getattr(sub, "key_inquiry_questions", "") if sub else "",
+                sub_title,
+                raw_strand,
+            )
         )
         exp_text = (
             entry.learning_experiences
@@ -1375,8 +1587,6 @@ class LearnerProgressBulkView(APIView):
                 "teacher_comment": (item.get("teacher_comment") or "").strip(),
                 "assessed_on": timezone.localdate(),
             }
-            if teacher is not None:
-                defaults["teacher"] = teacher
 
             obj, _ = LearnerProgressRecord.objects.update_or_create(
                 student=student,

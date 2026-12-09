@@ -278,7 +278,8 @@ class SchemeWeekEntry(models.Model):
     specific_learning_outcomes = models.TextField(blank=True, default="")
     learning_experiences = models.TextField(blank=True, default="")
     reference_resources = models.ManyToManyField(ReferenceResource, blank=True)
-    assessment_method = models.CharField(max_length=160, blank=True, default="")
+    assessment_method = models.TextField(blank=True, default="")
+    reflection = models.TextField(blank=True, default="")
 
     class Meta:
         ordering = ["week_number", "lesson_number", "id"]

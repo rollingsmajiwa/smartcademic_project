@@ -232,8 +232,9 @@ class CurriculumAreaSerializer(serializers.ModelSerializer):
 
 
 class SchemeWeekEntrySerializer(serializers.ModelSerializer):
-    sub_strand_title = serializers.CharField(source='sub_strand.title', read_only=True)
-    strand_title = serializers.CharField(source='sub_strand.strand.title', read_only=True)
+    sub_strand_title = serializers.SerializerMethodField()
+    strand_title = serializers.SerializerMethodField()
+    key_inquiry_questions = serializers.SerializerMethodField()
     reference_resource_ids = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=ReferenceResource.objects.all(),
@@ -256,12 +257,49 @@ class SchemeWeekEntrySerializer(serializers.ModelSerializer):
             'sub_strand_title',
             'strand_title',
             'specific_learning_outcomes',
+            'key_inquiry_questions',
             'learning_experiences',
             'reference_resource_ids',
             'reference_resource_titles',
             'assessment_method',
+            'reflection',
         ]
         read_only_fields = ['scheme']
+
+    def _is_opening_revision(self, obj):
+        return (
+            not obj.is_holiday_or_break
+            and obj.week_number == 1
+            and obj.lesson_number == 1
+        )
+
+    def get_strand_title(self, obj):
+        if obj.is_holiday_or_break:
+            return ""
+        if self._is_opening_revision(obj):
+            return "REVISION"
+        strand = getattr(getattr(obj, 'sub_strand', None), 'strand', None)
+        return getattr(strand, 'title', '') or ''
+
+    def get_sub_strand_title(self, obj):
+        if obj.is_holiday_or_break:
+            return ""
+        if self._is_opening_revision(obj):
+            return "Revision of Previous Work"
+        sub = getattr(obj, 'sub_strand', None)
+        return getattr(sub, 'title', '') or ''
+
+    def get_key_inquiry_questions(self, obj):
+        if obj.is_holiday_or_break:
+            return ""
+        if self._is_opening_revision(obj):
+            return "Which previous concepts and skills do we need to review to get ready for this term?"
+        sub = getattr(obj, 'sub_strand', None)
+        q = (getattr(sub, 'key_inquiry_questions', '') or '').strip()
+        if q:
+            return q
+        topic = self.get_sub_strand_title(obj) or self.get_strand_title(obj) or "this topic"
+        return f"How is {topic} applied in day-to-day life?"
 
     def get_reference_resource_titles(self, obj):
         return [r.title for r in obj.reference_resources.all()]

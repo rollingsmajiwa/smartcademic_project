@@ -257,13 +257,49 @@ def build_fallback_lesson_draft(
     learning_outcomes: str = "",
     key_inquiry_questions: str = "",
     suggested_activities: str = "",
+    duration_minutes: int = 35,
     school_name: str = "",
 ) -> Dict[str, str]:
     """Deterministic CBC lesson plan draft grounded in KICD curriculum metadata."""
     area_title = area_name or "Learning Area"
     class_title = class_name or "Class"
+    is_revision = "revision" in (sub_strand_title or "").lower() or "revision" in (
+        strand_title or ""
+    ).lower()
 
-    if sub_strand_title:
+    header_bits = [
+        item
+        for item in [
+            school_name.strip(),
+            f"{grade_label} {area_title}".strip(),
+            strand_title.strip(),
+            f"{duration_minutes} mins" if duration_minutes else "",
+        ]
+        if item
+    ]
+    resources = " • ".join(header_bits) or area_title
+
+    if is_revision:
+        objectives = (
+            learning_outcomes
+            or f"By the end of the {duration_minutes}-minute lesson, learners should:\n"
+            f"a) recall key concepts and skills from previous {area_title} work,\n"
+            f"b) complete revision tasks accurately,\n"
+            "c) show confidence and readiness for the term."
+        )
+        introduction = (
+            f"Key Inquiry Question: {key_inquiry_questions}"
+            if key_inquiry_questions
+            else f"Welcome learners and recap key prior knowledge in {area_title}."
+        )
+        development = (
+            suggested_activities
+            or "Guide learners through oral recap, structured revision exercises in pairs/groups, and targeted support for learners needing extra review."
+        )
+        conclusion = (
+            "Review revision responses together, highlight common errors to watch out for, and introduce upcoming term work."
+        )
+    elif sub_strand_title:
         strand_label = strand_title or area_title
         objectives = (
             learning_outcomes
@@ -281,22 +317,11 @@ def build_fallback_lesson_draft(
         conclusion = (
             f"Summarize key points on {sub_strand_title}, check learner understanding through oral/observation prompts, and note next steps."
         )
-        header_bits = [
-            item
-            for item in [
-                school_name.strip(),
-                f"{grade_label} {area_title}".strip(),
-                strand_label,
-            ]
-            if item
-        ]
-        resources = " • ".join(header_bits) or area_title
     else:
         objectives = f"Learners achieve key competencies for {area_title} ({class_title})."
         introduction = f"Warm-up discussion and key inquiry question for {area_title}."
         development = f"Structured CBC learning activities, pair/group work, and formative observation in {class_title}."
         conclusion = "Summarize lesson outcomes and record learner progress."
-        resources = school_name.strip() or area_title
 
     return {
         "learning_objectives": objectives,
@@ -333,15 +358,16 @@ def generate_lesson_plan_draft(
         learning_outcomes=learning_outcomes,
         key_inquiry_questions=key_inquiry_questions,
         suggested_activities=suggested_activities,
+        duration_minutes=duration_minutes,
         school_name=school_name,
     )
 
     system_instruction = (
         "You are a Kenyan CBC lesson plan drafting assistant aligned with KICD curriculum designs. "
-        "Draft a practical, concise classroom lesson plan based strictly on the provided KICD sub-strand, "
-        "learning outcomes, key inquiry question, and suggested activities. Do not invent new strands or "
-        "contradict official learning outcomes. Include brief differentiated support for learners needing extra "
-        "help and learners ready for extension."
+        "Draft a practical, concise classroom lesson plan based strictly on the provided strand, "
+        "sub-strand, learning outcomes, key inquiry question, and suggested activities. If the lesson "
+        "is a revision lesson, keep the focus strictly on reviewing prior concepts and building readiness. "
+        "Include brief differentiated support for learners needing extra help and learners ready for extension."
     )
     prompt = (
         f"School: {school_name or 'Not specified'}\n"
