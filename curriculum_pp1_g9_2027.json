@@ -1435,30 +1435,6 @@
     {
       "level_label": "Junior School",
       "grade_label": "Grade 7",
-      "name": "English",
-      "is_rationalized": true,
-      "curriculum_version": "KICD Rationalized",
-      "strands": [
-        {
-          "order": 1,
-          "title": "Listening, Speaking, Reading, Grammar, and Writing",
-          "sub_strands": [
-            {
-              "order": 1,
-              "title": "Oral Skills, Reading Comprehension, Word Classes, and Functional/Creative Writing",
-              "learning_outcomes": "Communicate clearly in speech and writing, analyze grade-level texts, and apply grammar rules accurately.",
-              "key_inquiry_questions": "How do we adapt language for different audiences and purposes?",
-              "suggested_activities": "Role-plays, comprehension analysis, grammar drills, and essay/letter writing.",
-              "suggested_lessons": 5
-            }
-          ]
-        }
-      ],
-      "resources": []
-    },
-    {
-      "level_label": "Junior School",
-      "grade_label": "Grade 7",
       "name": "Kiswahili",
       "is_rationalized": true,
       "curriculum_version": "KICD Rationalized",

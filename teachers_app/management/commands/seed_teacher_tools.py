@@ -60,6 +60,7 @@ class Command(BaseCommand):
             "events_updated": 0,
             "areas_created": 0,
             "areas_updated": 0,
+            "areas_skipped": 0,
             "strands_created": 0,
             "strands_updated": 0,
             "sub_strands_created": 0,
@@ -94,6 +95,11 @@ class Command(BaseCommand):
             area_name = _clean_str(area_data.get("name"))
             level_label = _clean_str(area_data.get("level_label"), "Lower Primary")
             if not grade_label or not area_name:
+                continue
+
+            # Grade 7 English is managed by seed_grade_7_english; skip if present in JSON
+            if grade_label.lower() == "grade 7" and area_name.lower() == "english":
+                stats["areas_skipped"] += 1
                 continue
 
             area, area_created = CurriculumArea.objects.update_or_create(
@@ -180,7 +186,7 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 "Seed complete | "
-                f"Areas: +{stats['areas_created']}/~{stats['areas_updated']} | "
+                f"Areas: +{stats['areas_created']}/~{stats['areas_updated']} (skipped {stats['areas_skipped']}) | "
                 f"Strands: +{stats['strands_created']}/~{stats['strands_updated']} | "
                 f"Sub-strands: +{stats['sub_strands_created']}/~{stats['sub_strands_updated']} | "
                 f"Resources: +{stats['resources_created']}/~{stats['resources_updated']} | "

@@ -5,6 +5,8 @@ Level: Junior School — Grade 7
 Coverage: Themes 1.0 – 15.0 (75 Sub-Strands)
 """
 
+from django.db import transaction
+
 ENGLISH_GRADE_7_CURRICULUM = [
     # =========================================================================
     # THEME 1.0: PERSONAL RESPONSIBILITY
@@ -1760,12 +1762,54 @@ ENGLISH_GRADE_7_CURRICULUM = [
     },
 ]
 
+
+
+
 def _to_text(value):
     if value is None:
         return ""
     if isinstance(value, (list, tuple)):
         return "\n".join(str(v) for v in value)
     return str(value)
+
+
+def _merge_or_get_area(subject_model, subject_name, grade_name):
+    matching_areas = list(
+        subject_model.objects.filter(
+            name__iexact=subject_name,
+            grade_label__iexact=grade_name,
+        ).order_by("id")
+    )
+    if matching_areas:
+        primary = matching_areas[0]
+        if not primary.level_label:
+            primary.level_label = "Junior School"
+        if hasattr(primary, "is_rationalized"):
+            primary.is_rationalized = True
+        if hasattr(primary, "curriculum_version"):
+            primary.curriculum_version = "KICD Rationalized"
+        primary.save()
+
+        for duplicate in matching_areas[1:]:
+            for rel in primary._meta.related_objects:
+                accessor = rel.get_accessor_name()
+                related_manager = getattr(duplicate, accessor, None)
+                if related_manager is not None and rel.field.name:
+                    related_manager.update(**{rel.field.name: primary})
+            duplicate.delete()
+
+        return primary
+
+    created, _ = subject_model.objects.get_or_create(
+        name=subject_name,
+        grade_label=grade_name,
+        defaults={
+            "level_label": "Junior School",
+            "is_rationalized": True,
+            "curriculum_version": "KICD Rationalized",
+        },
+    )
+    return created
 
 
 def seed_grade_7_english(
@@ -1777,27 +1821,18 @@ def seed_grade_7_english(
     grade_name="Grade 7",
     clear_existing=False,
 ):
-    from django.db import transaction
-
     with transaction.atomic():
-        area = subject_model.objects.filter(
-            name__iexact=subject_name,
-            grade_label__iexact=grade_name,
-        ).first()
-
-        if area is None:
-            area, _ = subject_model.objects.get_or_create(
-                name=subject_name,
-                grade_label=grade_name,
-                defaults={
-                    "level_label": "Junior School",
-                    "is_rationalized": True,
-                    "curriculum_version": "KICD Rationalized",
-                },
-            )
+        area = _merge_or_get_area(subject_model, subject_name, grade_name)
 
         if clear_existing:
             strand_model.objects.filter(area=area).delete()
+        else:
+            valid_strand_titles = {
+                item["strand_title"] for item in ENGLISH_GRADE_7_CURRICULUM
+            }
+            strand_model.objects.filter(area=area).exclude(
+                title__in=valid_strand_titles
+            ).delete()
 
         created_strands = 0
         created_sub_strands = 0
