@@ -508,20 +508,35 @@ def _clean_topic_label(sub_title: str, fallback: str = "") -> str:
 def _format_sample_outcomes(
     raw_outcomes: str, sub_title: str, fallback_topic: str = ""
 ) -> str:
+    header = "By the end of the lesson, the learner should be able to:"
     text = (raw_outcomes or "").strip()
+
+    # Strip repeated lead-in phrases ("by the end of the lesson..." or "by the end of the sub strand...")
+    cleaned_lines = []
+    for line in text.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if re.match(
+            r"^by the end of (?:the\s+)?(?:lesson|sub[\s-]*strand)\b.*$",
+            s,
+            flags=re.I,
+        ):
+            continue
+        cleaned_lines.append(s)
+
+    body = "\n".join(cleaned_lines).strip()
     has_abc = (
-        "a)" in text.lower()
-        and "b)" in text.lower()
-        and ("c)" in text.lower() or "appreciate" in text.lower())
+        "a)" in body.lower()
+        and "b)" in body.lower()
+        and ("c)" in body.lower() or "appreciate" in body.lower())
     )
     if has_abc:
-        if not text.lower().startswith("by the end of the lesson"):
-            return f"By the end of the lesson, the learner should be able to:\n{text}"
-        return text
+        return f"{header}\n{body}"
 
     topic = _clean_topic_label(sub_title, fallback_topic)
     return (
-        "By the end of the lesson, the learner should be able to:\n"
+        f"{header}\n"
         f"a) identify key concepts and features of {topic},\n"
         f"b) demonstrate and apply skills on {topic} accurately,\n"
         f"c) appreciate the use and value of {topic} in daily life."
@@ -626,6 +641,7 @@ def _seed_default_strands_for_area(area: CurriculumArea):
             if "suggested_lessons" in sub_field_names:
                 sub_kwargs["suggested_lessons"] = int(lessons_count or 2)
             CurriculumSubStrand.objects.create(**sub_kwargs)
+
 
 def _resolve_or_create_area(area_id=None, area_name="", grade_label="", classroom=None):
     if area_id not in (None, "", "null", "undefined"):
@@ -950,11 +966,7 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
         or "................................."
     )
     term_roman = _format_roman_term(scheme.term)
-    title_prefix = f"{grade_label.upper()} " if grade_label else ""
-    heading_text = (
-        (custom_title or "").strip()
-        or f"{title_prefix}{area_name.upper()} SCHEMES OF WORK"
-    )
+    heading_text = (custom_title or "").strip() or "SCHEME OF WORK TEMPLATE"
 
     tp = document.add_paragraph()
     tp.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -963,42 +975,84 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
     tr = tp.add_run(heading_text)
     tr.bold = True
     tr.font.size = Pt(12)
-    tr.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+    tr.font.color.rgb = RGBColor(0x1E, 0x3A, 0x8A)
 
-    mp = document.add_paragraph()
-    mp.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    mp.paragraph_format.space_before = Pt(0)
-    mp.paragraph_format.space_after = Pt(6)
-    mr = mp.add_run(
-        f"SCHOOL {school_val}     TERM {term_roman} ({scheme.academic_year})          TEACHERS NAME {teacher_val}"
-    )
-    mr.bold = True
-    mr.font.size = Pt(8.5)
-    mr.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+    # Administrative Details & Teacher's Details header block matching template
+    meta_rows = [
+        ("Administrative Details", ""),
+        ("School", school_val),
+        ("Year", str(scheme.academic_year)),
+        ("Term", f"Term {term_roman}"),
+        ("Subject/Learning Area", area_name),
+        ("Grade", grade_label),
+        (
+            "Teacher's Details",
+            f"Name: {teacher_val}          TSC: ......................          Gender: ......................",
+        ),
+    ]
+    meta_tbl = document.add_table(rows=len(meta_rows), cols=2)
+    meta_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _set_table_borders(meta_tbl)
+    meta_widths = [Inches(2.10), Inches(8.69)]
+    for m_idx, (label_txt, val_txt) in enumerate(meta_rows):
+        mrow = meta_tbl.rows[m_idx]
+        _prevent_row_split(mrow)
+        is_section_hdr = m_idx in (0, 6)
+        c0 = mrow.cells[0]
+        c1 = mrow.cells[1]
+        c0.width = meta_widths[0]
+        c1.width = meta_widths[1]
+        _set_cell_bg(c0, "F1F5F9" if is_section_hdr else "FFFFFF")
+        _set_cell_bg(c1, "F1F5F9" if is_section_hdr else "FFFFFF")
+        _set_cell_margins(c0, top=45, bottom=45, left=60, right=60)
+        _set_cell_margins(c1, top=45, bottom=45, left=60, right=60)
 
+        p0 = c0.paragraphs[0]
+        p0.paragraph_format.space_before = Pt(0)
+        p0.paragraph_format.space_after = Pt(0)
+        r0 = p0.add_run(label_txt)
+        r0.bold = True
+        r0.font.size = Pt(7.8)
+        r0.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+        p1 = c1.paragraphs[0]
+        p1.paragraph_format.space_before = Pt(0)
+        p1.paragraph_format.space_after = Pt(0)
+        r1 = p1.add_run(val_txt)
+        r1.bold = is_section_hdr
+        r1.font.size = Pt(7.8)
+        r1.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+    sp = document.add_paragraph()
+    sp.paragraph_format.space_before = Pt(0)
+    sp.paragraph_format.space_after = Pt(4)
+
+    # Column order matching template: Week, Lesson, Strand, Sub Strand,
+    # Lesson Learning Outcomes, Learning Experiences, Key Inquiry Questions(KIQ),
+    # Learning Resources, Assessment, Reflection
     col_widths = [
-        Inches(0.36),  # Wk
-        Inches(0.42),  # LSN
-        Inches(1.05),  # strand
-        Inches(1.05),  # Sub-strand
-        Inches(2.15),  # Lesson Learning Outcomes
-        Inches(1.05),  # Key Inquiry Question(s)
-        Inches(1.55),  # Learning Experiences
-        Inches(1.25),  # Learning Resources
-        Inches(0.96),  # Assessment Methods
-        Inches(0.80),  # Refl
+        Inches(0.45),  # Week
+        Inches(0.50),  # Lesson
+        Inches(1.05),  # Strand
+        Inches(1.05),  # Sub Strand
+        Inches(2.10),  # Lesson Learning Outcomes
+        Inches(1.60),  # Learning Experiences
+        Inches(1.10),  # Key Inquiry Questions(KIQ)
+        Inches(1.15),  # Learning Resources
+        Inches(0.94),  # Assessment
+        Inches(0.75),  # Reflection
     ]
     headers = [
-        "Wk",
-        "LSN",
-        "strand",
-        "Sub-strand",
+        "Week",
+        "Lesson",
+        "Strand",
+        "Sub Strand",
         "Lesson Learning Outcomes",
-        "Key Inquiry Question(s)",
         "Learning Experiences",
+        "Key Inquiry Questions(KIQ)",
         "Learning Resources",
-        "Assessment Methods",
-        "Refl",
+        "Assessment",
+        "Reflection",
     ]
 
     entries = list(
@@ -1083,6 +1137,11 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
             sub_title,
             raw_strand,
         )
+        exp_text = (
+            entry.learning_experiences
+            or (getattr(sub, "suggested_activities", "") if sub else "")
+            or f"The learner is guided to:\n• explore and practise {sub_title}."
+        )
         kiq_text = (
             "Which previous concepts and skills do we need to review to get ready for this term?"
             if is_opening_revision
@@ -1091,11 +1150,6 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
                 sub_title,
                 raw_strand,
             )
-        )
-        exp_text = (
-            entry.learning_experiences
-            or (getattr(sub, "suggested_activities", "") if sub else "")
-            or f"The learner is guided to:\n• explore and practise {sub_title}."
         )
         res_list = (
             list(entry.reference_resources.all())
@@ -1115,8 +1169,8 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
             strand_display,
             sub_title,
             outcomes_text,
-            kiq_text,
             exp_text,
+            kiq_text,
             res_text,
             assess_text,
             refl_text,
@@ -1147,7 +1201,7 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
 
 
 class SchemeOfWorkDocxExportView(APIView):
-    """Exports a generated Scheme of Work as a Word (.docx) document matching sample layout."""
+    """Exports a generated Scheme of Work as a Word (.docx) document matching template layout."""
 
     permission_classes = [IsAuthenticated]
 
