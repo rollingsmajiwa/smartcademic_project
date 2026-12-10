@@ -14,9 +14,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 1.0: Personal Responsibility",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "1.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Conversational Skills: Polite Language",
+        "title": "1.1.1 Conversational Skills: Polite Language",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. Why is it important to use polite language in communication?\n"
@@ -38,9 +38,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 1.0: Personal Responsibility",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "1.2 Reading",
         "sub_strand_order": 1,
-        "title": " Extensive Reading: Independent Reading",
+        "title": "1.2.1 Extensive Reading: Independent Reading",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. Why should we read widely?\n"
@@ -62,9 +62,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 1.0: Personal Responsibility",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "1.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Word Classes: Nouns",
+        "title": "1.3.1 Word Classes: Nouns",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why is it important to classify nouns accurately?",
         "learning_outcomes": (
@@ -83,9 +83,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 1.0: Personal Responsibility",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "1.4 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive Reading: Trickster Narratives",
+        "title": "1.4.1 Intensive Reading: Trickster Narratives",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. What makes trickster narratives interesting?\n"
@@ -108,9 +108,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 1.0: Personal Responsibility",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "1.5 Writing",
         "sub_strand_order": 1,
-        "title": " Handwriting: Legibility and Neatness",
+        "title": "1.5.1 Handwriting: Legibility and Neatness",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why is neat and legible handwriting important?",
         "learning_outcomes": (
@@ -133,9 +133,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 2.0: Science and Health Education",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "2.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Oral Presentations: Oral Narratives",
+        "title": "2.1.1 Oral Presentations: Oral Narratives",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How can one make an oral narrative presentation captivating?",
         "learning_outcomes": (
@@ -154,9 +154,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 2.0: Science and Health Education",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "2.2 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive Reading: Simple Poems",
+        "title": "2.2.1 Intensive Reading: Simple Poems",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How do poems differ from prose texts?",
         "learning_outcomes": (
@@ -176,9 +176,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 2.0: Science and Health Education",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "2.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Word Classes: Nouns (Count, Non-count, Singular and Plural)",
+        "title": "2.3.1 Word Classes: Nouns (Count, Non-count, Singular and Plural)",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why do some nouns change form in the plural while others do not?",
         "learning_outcomes": (
@@ -197,9 +197,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 2.0: Science and Health Education",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "2.4 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive Reading: Class Reader",
+        "title": "2.4.1 Intensive Reading: Class Reader",
         "suggested_lessons": 2,
         "key_inquiry_questions": "What makes a storybook enjoyable to read?",
         "learning_outcomes": (
@@ -218,9 +218,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 2.0: Science and Health Education",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "2.5 Writing",
         "sub_strand_order": 1,
-        "title": " Mechanics of Writing: Punctuation Marks",
+        "title": "2.5.1 Mechanics of Writing: Punctuation Marks",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How do punctuation marks affect the meaning of a sentence?",
         "learning_outcomes": (
@@ -243,9 +243,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 3.0: Hygiene",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "3.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Listening for Information and the Main Idea",
+        "title": "3.1.1 Listening for Information and the Main Idea",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How can you identify the main idea in a spoken text?",
         "learning_outcomes": (
@@ -264,9 +264,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 3.0: Hygiene",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "3.2 Reading",
         "sub_strand_order": 1,
-        "title": " Reading for Information and Meaning",
+        "title": "3.2.1 Reading for Information and Meaning",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How can we determine the meaning of unfamiliar words while reading?",
         "learning_outcomes": (
@@ -285,9 +285,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 3.0: Hygiene",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "3.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Verbs and Tense (Regular and Irregular Verbs)",
+        "title": "3.3.1 Verbs and Tense (Regular and Irregular Verbs)",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How do regular and irregular verbs differ in forming the past tense?",
         "learning_outcomes": (
@@ -306,9 +306,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 3.0: Hygiene",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "3.4 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive Reading: Poetry",
+        "title": "3.4.1 Intensive Reading: Poetry",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why do poets repeat certain words or lines in a poem?",
         "learning_outcomes": (
@@ -327,9 +327,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 3.0: Hygiene",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "3.5 Writing",
         "sub_strand_order": 1,
-        "title": " Writing Narrative Paragraphs",
+        "title": "3.5.1 Writing Narrative Paragraphs",
         "suggested_lessons": 2,
         "key_inquiry_questions": "What are the key parts of a well-structured paragraph?",
         "learning_outcomes": (
@@ -352,9 +352,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 4.0: Leadership",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "4.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Selective Listening",
+        "title": "4.1.1 Selective Listening",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why is it important to listen selectively for specific information?",
         "learning_outcomes": (
@@ -372,9 +372,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 4.0: Leadership",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "4.2 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive Reading",
+        "title": "4.2.1 Intensive Reading",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How do reading strategies help us understand a text better?",
         "learning_outcomes": (
@@ -393,9 +393,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 4.0: Leadership",
         "strand_order": 3,
-        "strand_title": " Grammar",
+        "strand_title": "4.3 Grammar",
         "sub_strand_order": 1,
-        "title": " Verbs and Tense",
+        "title": "4.3.1 Verbs and Tense",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why is it necessary to indicate when an activity takes place?",
         "learning_outcomes": (
@@ -420,9 +420,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 4.0: Leadership",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "4.4 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive Reading: Class Readers",
+        "title": "4.4.1 Intensive Reading: Class Readers",
         "suggested_lessons": 2,
         "key_inquiry_questions": "What would you consider when selecting a storybook to read?",
         "learning_outcomes": (
@@ -445,9 +445,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 4.0: Leadership",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "4.5 Writing",
         "sub_strand_order": 1,
-        "title": " Paragraphing: Using examples and incidents",
+        "title": "4.5.1 Paragraphing: Using examples and incidents",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How can you organise your ideas logically?",
         "learning_outcomes": (
@@ -472,9 +472,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 5.0: Family",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "5.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Pronunciation: Sounds and Word Stress",
+        "title": "5.1.1 Pronunciation: Sounds and Word Stress",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why is it important to articulate sounds correctly?",
         "learning_outcomes": (
@@ -497,9 +497,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 5.0: Family",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "5.2 Reading",
         "sub_strand_order": 1,
-        "title": " Synonyms and Antonyms",
+        "title": "5.2.1 Synonyms and Antonyms",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why do we use antonyms and synonyms?",
         "learning_outcomes": (
@@ -524,9 +524,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 5.0: Family",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "5.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Comparative and Superlative Adjectives",
+        "title": "5.3.1 Comparative and Superlative Adjectives",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why is it important to make comparisons in life?",
         "learning_outcomes": (
@@ -549,9 +549,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 5.0: Family",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "5.4 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive Reading: Oral Narratives",
+        "title": "5.4.1 Intensive Reading: Oral Narratives",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why is it important to learn about heroes in society?",
         "learning_outcomes": (
@@ -574,9 +574,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 5.0: Family",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "5.5 Writing",
         "sub_strand_order": 1,
-        "title": " Functional Writing: Friendly Letters",
+        "title": "5.5.1 Functional Writing: Friendly Letters",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why do we write friendly letters?",
         "learning_outcomes": (
@@ -599,9 +599,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 6.0: Drug and Substance Abuse",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "6.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Conversation Skills",
+        "title": "6.1.1 Conversation Skills",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. How can you ensure that you do not dominate in a conversation?\n"
@@ -625,9 +625,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 6.0: Drug and Substance Abuse",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "6.2 Reading",
         "sub_strand_order": 1,
-        "title": " Reading: Fluency",
+        "title": "6.2.1 Reading: Fluency",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why is it important to read fluently?",
         "learning_outcomes": (
@@ -646,9 +646,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 6.0: Drug and Substance Abuse",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "6.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Word Classes: Adverbs",
+        "title": "6.3.1 Word Classes: Adverbs",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why is it important to describe where, when and how events happen?",
         "learning_outcomes": (
@@ -667,9 +667,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 6.0: Drug and Substance Abuse",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "6.4 Reading",
         "sub_strand_order": 1,
-        "title": " Oral literature: Songs",
+        "title": "6.4.1 Oral literature: Songs",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How are songs similar to poems?",
         "learning_outcomes": (
@@ -689,9 +689,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 6.0: Drug and Substance Abuse",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "6.5 Writing",
         "sub_strand_order": 1,
-        "title": " Commonly Misspelt Words",
+        "title": "6.5.1 Commonly Misspelt Words",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How can we improve our spelling?",
         "learning_outcomes": (
@@ -714,9 +714,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 7.0: Natural Resources – Forests",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "7.1 Listening and Speaking",
         "sub_strand_order": 2,
-        "title": " Listening Comprehension: Listening for Details",
+        "title": "7.1.2 Listening Comprehension: Listening for Details",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. What factors interfere with one's ability to listen well?\n"
@@ -738,9 +738,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 7.0: Natural Resources – Forests",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "7.2 Reading",
         "sub_strand_order": 1,
-        "title": " Independent Reading: Visuals",
+        "title": "7.2.1 Independent Reading: Visuals",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why are pictures and photographs important in written texts?",
         "learning_outcomes": (
@@ -759,9 +759,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 7.0: Natural Resources – Forests",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "7.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Personal and Possessive Pronouns",
+        "title": "7.3.1 Personal and Possessive Pronouns",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why should we avoid unnecessary repetition?",
         "learning_outcomes": (
@@ -780,9 +780,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 7.0: Natural Resources – Forests",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "7.4 Reading",
         "sub_strand_order": 1,
-        "title": " Characters in Class Readers",
+        "title": "7.4.1 Characters in Class Readers",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. How can you tell the difference between a main and a minor character in a story?\n"
@@ -804,9 +804,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 7.0: Natural Resources – Forests",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "7.5 Writing",
         "sub_strand_order": 1,
-        "title": " Composition: The Writing Process",
+        "title": "7.5.1 Composition: The Writing Process",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How does one write a good composition?",
         "learning_outcomes": (
@@ -829,9 +829,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 8.0: Travel",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "8.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Listening Comprehension: Explanatory Narratives",
+        "title": "8.1.1 Listening Comprehension: Explanatory Narratives",
         "suggested_lessons": 2,
         "key_inquiry_questions": "What are the functions of oral narratives?",
         "learning_outcomes": (
@@ -851,9 +851,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 8.0: Travel",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "8.2 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive Reading",
+        "title": "8.2.1 Intensive Reading",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. How can you identify the message in a poem?\n"
@@ -878,9 +878,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 8.0: Travel",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "8.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Simple Prepositions",
+        "title": "8.3.1 Simple Prepositions",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. How do we show the relationship between words?\n"
@@ -902,9 +902,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 8.0: Travel",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "8.4 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive Reading: Poetry",
+        "title": "8.4.1 Intensive Reading: Poetry",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why are human characters important in poetry?",
         "learning_outcomes": (
@@ -923,9 +923,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 8.0: Travel",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "8.5 Writing",
         "sub_strand_order": 1,
-        "title": " Composition Writing: Self-Assessment",
+        "title": "8.5.1 Composition Writing: Self-Assessment",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. Why is it important to assess writing?\n"
@@ -951,9 +951,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 9.0: Heroes and Heroines - Kenya",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "9.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Pronunciation: Consonant and Vowel Sounds",
+        "title": "9.1.1 Pronunciation: Consonant and Vowel Sounds",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. Why should you pronounce words correctly?\n"
@@ -975,9 +975,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 9.0: Heroes and Heroines - Kenya",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "9.2 Reading",
         "sub_strand_order": 1,
-        "title": " Grade-appropriate fiction materials",
+        "title": "9.2.1 Grade-appropriate fiction materials",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. Why is it important to read fictional materials?\n"
@@ -998,9 +998,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 9.0: Heroes and Heroines - Kenya",
         "strand_order": 3,
-        "strand_title": " Grammar In Use",
+        "strand_title": "9.3 Grammar In Use",
         "sub_strand_order": 1,
-        "title": " Conjunctions",
+        "title": "9.3.1 Conjunctions",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How are the words and, but and, or used in conversation?",
         "learning_outcomes": (
@@ -1018,9 +1018,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 9.0: Heroes and Heroines - Kenya",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "9.4 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive reading: Class Reader",
+        "title": "9.4.1 Intensive reading: Class Reader",
         "suggested_lessons": 2,
         "key_inquiry_questions": "What marks the climax of a story?",
         "learning_outcomes": (
@@ -1038,9 +1038,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 9.0: Heroes and Heroines - Kenya",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "9.5 Writing",
         "sub_strand_order": 1,
-        "title": " Creative writing: Narrative compositions",
+        "title": "9.5.1 Creative writing: Narrative compositions",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Which things make a narrative composition memorable?",
         "learning_outcomes": (
@@ -1062,9 +1062,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 10.0: Music",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "10.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Oral Presentations: Delivering Speeches",
+        "title": "10.1.1 Oral Presentations: Delivering Speeches",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How can one deliver a speech effectively?",
         "learning_outcomes": (
@@ -1082,9 +1082,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 10.0: Music",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "10.2 Reading",
         "sub_strand_order": 1,
-        "title": " Study Skills: Note Making",
+        "title": "10.2.1 Study Skills: Note Making",
         "suggested_lessons": 2,
         "key_inquiry_questions": "What is the importance of note-making in reading?",
         "learning_outcomes": (
@@ -1102,9 +1102,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 10.0: Music",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "10.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Determiners",
+        "title": "10.3.1 Determiners",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How do we indicate that something belongs to somebody?",
         "learning_outcomes": (
@@ -1122,9 +1122,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 10.0: Music",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "10.4 Reading",
         "sub_strand_order": 1,
-        "title": " Characters and their traits",
+        "title": "10.4.1 Characters and their traits",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. What is the relevance of oral narratives in modern society?\n"
@@ -1146,9 +1146,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 10.0: Music",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "10.5 Writing",
         "sub_strand_order": 1,
-        "title": " Functional Writing: Packing and Shopping lists",
+        "title": "10.5.1 Functional Writing: Packing and Shopping lists",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. What should one consider when grouping items in a packing list?\n"
@@ -1175,9 +1175,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 11.0: Professions",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "11.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Interviews",
+        "title": "11.1.1 Interviews",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why are interviews important?",
         "learning_outcomes": (
@@ -1197,9 +1197,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 11.0: Professions",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "11.2 Reading",
         "sub_strand_order": 1,
-        "title": " Extensive Reading: Non-Fiction materials",
+        "title": "11.2.1 Extensive Reading: Non-Fiction materials",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why should we read non-fiction materials?",
         "learning_outcomes": (
@@ -1218,9 +1218,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 11.0: Professions",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "11.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Formation of Adjectives",
+        "title": "11.3.1 Formation of Adjectives",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. How are adjectives formed?\n"
@@ -1241,9 +1241,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 11.0: Professions",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "11.4 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive reading: Dilemma Narratives",
+        "title": "11.4.1 Intensive reading: Dilemma Narratives",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. What are the qualities of a good narrator?\n"
@@ -1264,9 +1264,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 11.0: Professions",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "11.5 Writing",
         "sub_strand_order": 1,
-        "title": " Spelling antonyms, synonyms, and numbers",
+        "title": "11.5.1 Spelling antonyms, synonyms, and numbers",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. Why is it important to tell the synonyms and antonyms of words?\n"
@@ -1290,9 +1290,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 12.0: Traditional Fashion",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "12.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Listening: Views/ Opinions",
+        "title": "12.1.1 Listening: Views/ Opinions",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why is it important to express one's opinion?",
         "learning_outcomes": (
@@ -1310,9 +1310,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 12.0: Traditional Fashion",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "12.2 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive Reading-Comprehension",
+        "title": "12.2.1 Intensive Reading-Comprehension",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How can we tell the meaning of words and phrases in a text?",
         "learning_outcomes": (
@@ -1331,9 +1331,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 12.0: Traditional Fashion",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "12.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Phrasal Verbs",
+        "title": "12.3.1 Phrasal Verbs",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why should we use phrasal verbs correctly?",
         "learning_outcomes": (
@@ -1351,9 +1351,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 12.0: Traditional Fashion",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "12.4 Reading",
         "sub_strand_order": 1,
-        "title": " Class Reader: Main Ideas",
+        "title": "12.4.1 Class Reader: Main Ideas",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. Why do people read story books?\n"
@@ -1374,9 +1374,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 12.0: Traditional Fashion",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "12.5 Writing",
         "sub_strand_order": 1,
-        "title": " The Writing Process: Dialogues",
+        "title": "12.5.1 The Writing Process: Dialogues",
         "suggested_lessons": 2,
         "key_inquiry_questions": "What should we consider before writing a dialogue?",
         "learning_outcomes": (
@@ -1398,9 +1398,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 13.0: Land Travel",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "13.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Listening Comprehension: Extensive Listening",
+        "title": "13.1.1 Listening Comprehension: Extensive Listening",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How can we tell the main message in a song?",
         "learning_outcomes": (
@@ -1419,9 +1419,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 13.0: Land Travel",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "13.2 Reading",
         "sub_strand_order": 1,
-        "title": " Intensive Reading: Comprehension Strategies",
+        "title": "13.2.1 Intensive Reading: Comprehension Strategies",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. What is the importance of reading a passage?\n"
@@ -1443,9 +1443,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 13.0: Land Travel",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "13.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Sentences: Simple Sentences",
+        "title": "13.3.1 Sentences: Simple Sentences",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. What is the role of sentences in a text?\n"
@@ -1467,9 +1467,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 13.0: Land Travel",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "13.4 Reading",
         "sub_strand_order": 1,
-        "title": " Oral Literature: Praise Songs",
+        "title": "13.4.1 Oral Literature: Praise Songs",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. Why do we sing?\n"
@@ -1492,9 +1492,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 13.0: Land Travel",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "13.5 Writing",
         "sub_strand_order": 1,
-        "title": " Creative Writing: Narrative Composition",
+        "title": "13.5.1 Creative Writing: Narrative Composition",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. What makes a story memorable?\n"
@@ -1520,9 +1520,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 14.0: Sports - Outdoor Games",
         "strand_order": 1,
-        "strand_title": " Listening",
+        "strand_title": "14.1 Listening",
         "sub_strand_order": 1,
-        "title": " Consonant Sounds and Intonation",
+        "title": "14.1.1 Consonant Sounds and Intonation",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How can one learn to correctly pronounce words?",
         "learning_outcomes": (
@@ -1540,9 +1540,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 14.0: Sports - Outdoor Games",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "14.2 Reading",
         "sub_strand_order": 1,
-        "title": " Study Skills: Summarising",
+        "title": "14.2.1 Study Skills: Summarising",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. Why is it important to summarise information?\n"
@@ -1568,9 +1568,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 14.0: Sports - Outdoor Games",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "14.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Subject-Verb Agreement",
+        "title": "14.3.1 Subject-Verb Agreement",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How do we construct sentences?",
         "learning_outcomes": (
@@ -1588,9 +1588,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 14.0: Sports - Outdoor Games",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "14.4 Reading",
         "sub_strand_order": 1,
-        "title": " Features of style",
+        "title": "14.4.1 Features of style",
         "suggested_lessons": 2,
         "key_inquiry_questions": "Why do we use stylistic devices in writing?",
         "learning_outcomes": (
@@ -1608,9 +1608,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 14.0: Sports - Outdoor Games",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "14.5 Writing",
         "sub_strand_order": 1,
-        "title": " Descriptive Writing (200 – 240 words)",
+        "title": "14.5.1 Descriptive Writing (200 – 240 words)",
         "suggested_lessons": 2,
         "key_inquiry_questions": "What do you consider when describing something?",
         "learning_outcomes": (
@@ -1635,9 +1635,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 15.0: Tourist Attraction Sites - Kenya",
         "strand_order": 1,
-        "strand_title": " Listening and Speaking",
+        "strand_title": "15.1 Listening and Speaking",
         "sub_strand_order": 1,
-        "title": " Oral Reports",
+        "title": "15.1.1 Oral Reports",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How can you make an oral report presentation interesting?",
         "learning_outcomes": (
@@ -1659,9 +1659,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 15.0: Tourist Attraction Sites - Kenya",
         "strand_order": 2,
-        "strand_title": " Reading",
+        "strand_title": "15.2 Reading",
         "sub_strand_order": 1,
-        "title": " Reading Fluency",
+        "title": "15.2.1 Reading Fluency",
         "suggested_lessons": 2,
         "key_inquiry_questions": "How can you improve your reading fluency?",
         "learning_outcomes": (
@@ -1683,9 +1683,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 15.0: Tourist Attraction Sites - Kenya",
         "strand_order": 3,
-        "strand_title": " Grammar in Use",
+        "strand_title": "15.3 Grammar in Use",
         "sub_strand_order": 1,
-        "title": " Affirmative and Negative Sentences",
+        "title": "15.3.1 Affirmative and Negative Sentences",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. When do we use affirmative statements?\n"
@@ -1711,9 +1711,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 15.0: Tourist Attraction Sites - Kenya",
         "strand_order": 4,
-        "strand_title": " Reading",
+        "strand_title": "15.4 Reading",
         "sub_strand_order": 1,
-        "title": " Poetry",
+        "title": "15.4.1 Poetry",
         "suggested_lessons": 2,
         "key_inquiry_questions": (
             "1. Why would you use a poem instead of a story to pass information?\n"
@@ -1738,9 +1738,9 @@ ENGLISH_GRADE_7_CURRICULUM = [
     {
         "theme": "Theme 15.0: Tourist Attraction Sites - Kenya",
         "strand_order": 5,
-        "strand_title": " Writing",
+        "strand_title": "15.5 Writing",
         "sub_strand_order": 1,
-        "title": " Functional Writing: Notices and Posters",
+        "title": "15.5.1 Functional Writing: Notices and Posters",
         "suggested_lessons": 2,
         "key_inquiry_questions": "What kind of messages do posters convey?",
         "learning_outcomes": (
