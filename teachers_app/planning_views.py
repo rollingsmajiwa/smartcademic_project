@@ -493,26 +493,31 @@ def _format_roman_term(term_code: str) -> str:
     return mapping.get(str(term_code or "").strip().upper(), str(term_code or ""))
 
 
-def _clean_topic_label(sub_title: str, fallback: str = "") -> str:
+def _strip_curriculum_numbering(label: str) -> str:
     cleaned = re.sub(
         r"^(?:\d+(?:\.\d+)*\s+|\([A-Za-z0-9\s]+\)\s*)+",
         "",
-        str(sub_title or "").strip(),
+        str(label or "").strip(),
     ).strip()
+    return cleaned or str(label or "").strip()
+
+
+def _clean_topic_label(sub_title: str, fallback: str = "") -> str:
+    cleaned = _strip_curriculum_numbering(sub_title)
     cleaned = re.sub(
         r"\s*\((?:PP[12]|Grade\s*[1-9])\)\s*$", "", cleaned, flags=re.I
     ).strip()
-    return cleaned or str(fallback or "").strip() or "the topic"
+    return cleaned or _strip_curriculum_numbering(fallback) or "the topic"
 
 
 def _format_sample_outcomes(
     raw_outcomes: str, sub_title: str, fallback_topic: str = ""
 ) -> str:
     header = "By the end of the lesson, the learner should be able to:"
+    topic = _clean_topic_label(sub_title, fallback_topic)
     text = (raw_outcomes or "").strip()
 
-    # Strip repeated lead-in phrases ("by the end of the lesson..." or "by the end of the sub strand...")
-    cleaned_lines = []
+    item_lines = []
     for line in text.splitlines():
         s = line.strip()
         if not s:
@@ -523,24 +528,29 @@ def _format_sample_outcomes(
             flags=re.I,
         ):
             continue
-        cleaned_lines.append(s)
+        m = re.match(r"^(?:[a-z]|[1-9])\)\s*(.+)$", s, flags=re.I)
+        if m:
+            item_lines.append(m.group(1).strip().rstrip(",;.") + ",")
+        else:
+            item_lines.append(s.rstrip(",;.") + ",")
 
-    body = "\n".join(cleaned_lines).strip()
-    has_abc = (
-        "a)" in body.lower()
-        and "b)" in body.lower()
-        and ("c)" in body.lower() or "appreciate" in body.lower())
-    )
-    if has_abc:
-        return f"{header}\n{body}"
+    # Never exceed 3 outcomes (Knowledge, Skills, Attitude)
+    items = item_lines[:3]
+    while len(items) < 3:
+        if len(items) == 0:
+            items.append(f"identify key concepts and features of {topic},")
+        elif len(items) == 1:
+            items.append(f"demonstrate and apply skills on {topic} accurately,")
+        else:
+            items.append(f"appreciate the use and value of {topic} in daily life,")
 
-    topic = _clean_topic_label(sub_title, fallback_topic)
-    return (
-        f"{header}\n"
-        f"a) identify key concepts and features of {topic},\n"
-        f"b) demonstrate and apply skills on {topic} accurately,\n"
-        f"c) appreciate the use and value of {topic} in daily life."
-    )
+    letters = ("a", "b", "c")
+    formatted_items = []
+    for idx, item_txt in enumerate(items[:3]):
+        punct = "." if idx == 2 else ","
+        formatted_items.append(f"{letters[idx]}) {item_txt.rstrip(',;.')}{punct}")
+
+    return f"{header}\n" + "\n".join(formatted_items)
 
 
 def _format_inquiry_question(
@@ -977,7 +987,7 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
     tr.font.size = Pt(12)
     tr.font.color.rgb = RGBColor(0x1E, 0x3A, 0x8A)
 
-    # Administrative Details & Teacher's Details header block matching template
+    # Administrative Details & Teacher's Details header block
     meta_rows = [
         ("Administrative Details", ""),
         ("School", school_val),
@@ -1027,9 +1037,8 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
     sp.paragraph_format.space_before = Pt(0)
     sp.paragraph_format.space_after = Pt(4)
 
-    # Column order matching template: Week, Lesson, Strand, Sub Strand,
-    # Lesson Learning Outcomes, Learning Experiences, Key Inquiry Questions(KIQ),
-    # Learning Resources, Assessment, Reflection
+    # Column order: Week, Lesson, Strand, Sub Strand, Lesson Learning Outcomes,
+    # Learning Experiences, Key Inquiry Questions(KIQ), Learning Resources, Assessment, Reflection
     col_widths = [
         Inches(0.45),  # Week
         Inches(0.50),  # Lesson
@@ -1116,7 +1125,9 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
         raw_strand = (
             "REVISION"
             if is_opening_revision
-            else (getattr(getattr(sub, "strand", None), "title", "") or "").strip()
+            else _strip_curriculum_numbering(
+                getattr(getattr(sub, "strand", None), "title", "") or ""
+            )
         )
         strand_display = ""
         if raw_strand and raw_strand.lower() != last_strand_title.lower():
@@ -1127,7 +1138,7 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
             "Revision of Previous Work"
             if is_opening_revision
             else (
-                (getattr(sub, "title", "") or "").strip()
+                _strip_curriculum_numbering(getattr(sub, "title", "") or "")
                 or (f"{raw_strand} Practice" if raw_strand else "Sub-Strand")
             )
         )
