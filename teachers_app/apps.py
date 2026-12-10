@@ -1,4 +1,3 @@
-import os
 import sys
 
 from django.apps import AppConfig
@@ -10,7 +9,6 @@ class TeachersAppConfig(AppConfig):
     name = "teachers_app"
 
     def ready(self):
-        # Skip during management commands that inspect or modify schema/static files
         blocked_commands = {
             "makemigrations",
             "migrate",
@@ -20,10 +18,6 @@ class TeachersAppConfig(AppConfig):
             "createsuperuser",
         }
         if any(cmd in sys.argv[1:] for cmd in blocked_commands):
-            return
-
-        # In Django's dev autoreloader, only run in the main reloader process
-        if os.environ.get("RUN_MAIN") not in (None, "true"):
             return
 
         try:
@@ -58,5 +52,4 @@ class TeachersAppConfig(AppConfig):
                     clear_existing=True,
                 )
         except (OperationalError, ProgrammingError):
-            # Database tables may not exist yet on a fresh database
             pass
