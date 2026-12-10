@@ -50,6 +50,8 @@ from .serializers import (
     SchoolCalendarEventSerializer,
 )
 
+HALF_TERM_RE = re.compile(r"\b(?:half[\s-]*term|mid[\s-]*term)\b", re.IGNORECASE)
+
 # Standardized KICD Rationalized CBC learning areas and weekly lesson counts
 RATIONALIZED_CBC_CURRICULUM = {
     "Pre-Primary": {
@@ -475,6 +477,23 @@ AREA_SPECIFIC_STRANDS = {
 }
 
 
+def _is_half_term_item(item) -> bool:
+    if item is None:
+        return False
+    event_type = str(getattr(item, "event_type", "") or "").strip().upper()
+    if event_type == "HALF_TERM":
+        return True
+    combined = " ".join(
+        str(getattr(item, attr, "") or "")
+        for attr in ("break_label", "title", "event_type")
+    )
+    return bool(HALF_TERM_RE.search(combined))
+
+
+def _is_term_three(term_code: str) -> bool:
+    return str(term_code or "").strip().upper() == "T3"
+
+
 def _infer_level_label(grade_label: str) -> str:
     g = (grade_label or "").strip()
     if g in ("PP1", "PP2"):
@@ -721,9 +740,14 @@ def _get_teacher(user):
     return Teacher.objects.filter(user=user).first()
 
 
-def _find_blocking_event(target_date, events):
-    for ev in events:
-        if ev.blocks_teaching and ev.start_date <= target_date <= ev.end_date:
+def _find_blocking_event(target_date, events, term_code=""):
+    is_term_three = _is_term_three(term_code)
+    for ev in events or []:
+        if not getattr(ev, "blocks_teaching", False):
+            continue
+        if is_term_three and _is_half_term_item(ev):
+            continue
+        if ev.start_date <= target_date <= ev.end_date:
             return ev
     return None
 
@@ -779,17 +803,14 @@ def _build_scheme_entries(scheme, events):
 
     lessons_per_week = max(1, min(int(scheme.lessons_per_week or 4), 10))
     total_weeks = max(1, (len(weekdays) + lessons_per_week - 1) // lessons_per_week)
+    is_term_three = _is_term_three(getattr(scheme, "term", ""))
 
     has_calendar_half_term = any(
-        getattr(ev, "blocks_teaching", False)
-        and (
-            getattr(ev, "event_type", "") == "HALF_TERM"
-            or "half" in (getattr(ev, "title", "") or "").lower()
-        )
+        getattr(ev, "blocks_teaching", False) and _is_half_term_item(ev)
         for ev in (events or [])
     )
     fallback_half_term_week = None
-    if not has_calendar_half_term and total_weeks >= 5:
+    if not is_term_three and not has_calendar_half_term and total_weeks >= 5:
         fallback_half_term_week = max(2, min(total_weeks - 1, (total_weeks // 2) + 1))
 
     first_sub = sub_strands[0] if sub_strands else None
@@ -798,30 +819,38 @@ def _build_scheme_entries(scheme, events):
     total_units = len(expanded_units)
     fallback_half_term_inserted = False
 
+    current_week = 0
+    next_week_after_break = None
+
     for idx, day in enumerate(weekdays):
-        week_num = (idx // lessons_per_week) + 1
+        base_week = (idx // lessons_per_week) + 1
         lesson_num = (idx % lessons_per_week) + 1
 
+        if next_week_after_break is not None:
+            current_week = max(base_week, next_week_after_break)
+            next_week_after_break = None
+        else:
+            current_week = max(base_week, current_week) if current_week else base_week
+
         # First lesson of the opening is strictly for revision
-        if week_num == 1 and lesson_num == 1:
+        if current_week == 1 and lesson_num == 1:
             entries_to_create.append(
-                _build_revision_entry(scheme, day, week_num, lesson_num, first_sub)
+                _build_revision_entry(scheme, day, current_week, lesson_num, first_sub)
             )
             continue
 
-        blocking_ev = _find_blocking_event(day, events)
+        blocking_ev = _find_blocking_event(day, events, term_code=scheme.term)
         if blocking_ev:
             ev_title = (blocking_ev.title or "").strip()
             break_title = (
                 "HALF TERM"
-                if getattr(blocking_ev, "event_type", "") == "HALF_TERM"
-                or "half" in ev_title.lower()
-                else (ev_title or "HALF TERM").upper()
+                if _is_half_term_item(blocking_ev)
+                else (ev_title or "BREAK").upper()
             )
             entries_to_create.append(
                 SchemeWeekEntry(
                     scheme=scheme,
-                    week_number=week_num,
+                    week_number=current_week,
                     lesson_number=lesson_num,
                     planned_date=day,
                     is_holiday_or_break=True,
@@ -832,11 +861,13 @@ def _build_scheme_entries(scheme, events):
                     assessment_method="",
                 )
             )
+            next_week_after_break = current_week + 1
             continue
 
         if (
-            fallback_half_term_week is not None
-            and week_num == fallback_half_term_week
+            not is_term_three
+            and fallback_half_term_week is not None
+            and current_week == fallback_half_term_week
             and lesson_num == 1
             and not fallback_half_term_inserted
         ):
@@ -844,7 +875,7 @@ def _build_scheme_entries(scheme, events):
             entries_to_create.append(
                 SchemeWeekEntry(
                     scheme=scheme,
-                    week_number=week_num,
+                    week_number=current_week,
                     lesson_number=lesson_num,
                     planned_date=day,
                     is_holiday_or_break=True,
@@ -855,6 +886,7 @@ def _build_scheme_entries(scheme, events):
                     assessment_method="",
                 )
             )
+            next_week_after_break = current_week + 1
             continue
 
         sub = expanded_units[unit_idx % total_units] if total_units > 0 else None
@@ -888,7 +920,7 @@ def _build_scheme_entries(scheme, events):
         entries_to_create.append(
             SchemeWeekEntry(
                 scheme=scheme,
-                week_number=week_num,
+                week_number=current_week,
                 lesson_number=lesson_num,
                 planned_date=day,
                 is_holiday_or_break=False,
@@ -906,6 +938,44 @@ def _build_scheme_entries(scheme, events):
             if not entry.is_holiday_or_break and entry.sub_strand_id:
                 entry.reference_resources.set(default_resources)
     return created
+
+
+def _normalize_entries_for_export(raw_entries, term_code=""):
+    is_term_three = _is_term_three(term_code)
+    current_week = 0
+    next_week_after_break = None
+    normalized = []
+
+    for entry in raw_entries or []:
+        is_break = bool(getattr(entry, "is_holiday_or_break", False))
+        if is_break and is_term_three and _is_half_term_item(entry):
+            continue
+
+        raw_week = getattr(entry, "week_number", None)
+        has_explicit_week = isinstance(raw_week, int) and raw_week > 0
+
+        if is_break:
+            break_week = raw_week if has_explicit_week else max(1, current_week + 1)
+            current_week = break_week
+            next_week_after_break = break_week + 1
+            normalized.append((entry, break_week))
+            continue
+
+        if next_week_after_break is not None:
+            current_week = (
+                max(raw_week, next_week_after_break)
+                if has_explicit_week
+                else next_week_after_break
+            )
+            next_week_after_break = None
+        elif has_explicit_week:
+            current_week = max(raw_week, current_week)
+        elif current_week == 0:
+            current_week = 1
+
+        normalized.append((entry, current_week))
+
+    return normalized
 
 
 def _set_cell_bg(cell, hex_color):
@@ -1064,13 +1134,16 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
         "Reflection",
     ]
 
-    entries = list(
+    raw_entries = list(
         scheme.entries.select_related("sub_strand__strand")
         .prefetch_related("reference_resources")
         .order_by("week_number", "lesson_number", "id")
     )
+    normalized_entries = _normalize_entries_for_export(
+        raw_entries, term_code=scheme.term
+    )
 
-    tbl = document.add_table(rows=1 + len(entries), cols=10)
+    tbl = document.add_table(rows=1 + len(normalized_entries), cols=10)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     _set_table_borders(tbl)
 
@@ -1093,7 +1166,7 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
         run.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
 
     last_strand_title = ""
-    for row_idx, entry in enumerate(entries, start=1):
+    for row_idx, (entry, week_num) in enumerate(normalized_entries, start=1):
         row = tbl.rows[row_idx]
         _prevent_row_split(row)
 
@@ -1104,7 +1177,7 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
             _set_cell_margins(first_cell, top=80, bottom=80, left=50, right=50)
             p0 = first_cell.paragraphs[0]
             p0.alignment = WD_ALIGN_PARAGRAPH.LEFT
-            r0 = p0.add_run(str(entry.week_number))
+            r0 = p0.add_run(str(week_num))
             r0.bold = True
             r0.font.size = Pt(8)
             r0.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
@@ -1120,7 +1193,7 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
             rm.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
             continue
 
-        is_opening_revision = entry.week_number == 1 and entry.lesson_number == 1
+        is_opening_revision = week_num == 1 and entry.lesson_number == 1
         sub = entry.sub_strand
         raw_strand = (
             "REVISION"
@@ -1175,7 +1248,7 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
         refl_text = getattr(entry, "reflection", "") or ""
 
         values = [
-            str(entry.week_number),
+            str(week_num),
             str(entry.lesson_number),
             strand_display,
             sub_title,
