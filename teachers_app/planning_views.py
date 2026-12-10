@@ -565,6 +565,24 @@ def _format_varied_resources(
 
 
 def _seed_default_strands_for_area(area: CurriculumArea):
+    if (
+        (area.name or "").strip().lower() == "english"
+        and (area.grade_label or "").strip().lower() == "grade 7"
+    ):
+        if not CurriculumStrand.objects.filter(area=area).exists():
+            from .data.grade_7_english_kicd_seed_full import seed_grade_7_english
+
+            seed_grade_7_english(
+                subject_model=CurriculumArea,
+                grade_model=None,
+                strand_model=CurriculumStrand,
+                sub_strand_model=CurriculumSubStrand,
+                subject_name=area.name,
+                grade_name=area.grade_label,
+                clear_existing=False,
+            )
+        return
+
     if CurriculumStrand.objects.filter(area=area).exists():
         return
 
