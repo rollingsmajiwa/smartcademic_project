@@ -34,6 +34,7 @@ from .planning_views import (
     RecordOfWorkDetailView,
     RecordOfWorkDocxExportView,
     LearnerProgressBulkView,
+    LearnerProgressDocxExportView,
 )
 
 urlpatterns = [
@@ -87,4 +88,5 @@ urlpatterns = [
     path("tools/records-of-work/<int:pk>/", RecordOfWorkDetailView.as_view(), name="record-of-work-detail"),
     path("tools/records-of-work/export-docx/", RecordOfWorkDocxExportView.as_view(), name="record-of-work-export-docx"),
     path("tools/learner-progress/", LearnerProgressBulkView.as_view(), name="learner-progress-bulk"),
+    path("tools/learner-progress/export-docx/", LearnerProgressDocxExportView.as_view(), name="learner-progress-export-docx"),
 ]

@@ -53,6 +53,13 @@ from .serializers import (
 
 HALF_TERM_RE = re.compile(r"\b(?:half[\s-]*term|mid[\s-]*term)\b", re.IGNORECASE)
 
+CBC_LEVEL_LABELS = {
+    "EE": "Exceeding Expectations",
+    "ME": "Meeting Expectations",
+    "AE": "Approaching Expectations",
+    "BE": "Below Expectations",
+}
+
 # Standardized KICD Rationalized CBC learning areas and weekly lesson counts
 RATIONALIZED_CBC_CURRICULUM = {
     "Pre-Primary": {
@@ -550,6 +557,70 @@ def _clean_topic_label(sub_title: str, fallback: str = "") -> str:
         r"\s*\((?:PP[12]|Grade\s*[1-9])\)\s*$", "", cleaned, flags=re.I
     ).strip()
     return cleaned or _strip_curriculum_numbering(fallback) or "the topic"
+
+
+def _resolve_record_sub_strand_label(entry) -> str:
+    entry_sub = getattr(entry, "sub_strand", None)
+    if entry_sub and getattr(entry_sub, "title", ""):
+        return _strip_curriculum_numbering(entry_sub.title)
+
+    topic_raw = str(getattr(entry, "topic_or_work_done", "") or "").strip()
+    if not topic_raw:
+        return "-"
+
+    entry_area = getattr(entry, "area", None)
+    candidates = [topic_raw]
+    if ":" in topic_raw:
+        before_colon, after_colon = [p.strip() for p in topic_raw.split(":", 1)]
+        if after_colon:
+            candidates.insert(0, after_colon)
+        if before_colon:
+            candidates.append(before_colon)
+
+    if entry_area:
+        for cand in candidates:
+            clean_cand = _strip_curriculum_numbering(cand)
+            if not clean_cand:
+                continue
+            matched = (
+                CurriculumSubStrand.objects.filter(
+                    strand__area=entry_area, title__iexact=clean_cand
+                ).first()
+                or CurriculumSubStrand.objects.filter(
+                    strand__area=entry_area, title__icontains=clean_cand
+                ).first()
+            )
+            if matched and matched.title:
+                return _strip_curriculum_numbering(matched.title)
+
+    cleaned_topic = _strip_curriculum_numbering(topic_raw)
+    return cleaned_topic or "-"
+
+
+def _format_rating_label(rating_code: str) -> str:
+    clean = str(rating_code or "").strip().upper()
+    if not clean:
+        return "-"
+    full = CBC_LEVEL_LABELS.get(clean)
+    return f"{clean} ({full})" if full else clean
+
+
+def _format_learner_full_name(student) -> str:
+    if not student:
+        return "Unknown Learner"
+    u = getattr(student, "user", None)
+    parts = [
+        getattr(u, "first_name", ""),
+        getattr(student, "surname", ""),
+        getattr(u, "last_name", ""),
+    ]
+    full = " ".join(p.strip() for p in parts if p and str(p).strip()).strip()
+    return (
+        full
+        or (getattr(u, "get_full_name", lambda: "")() if u else "")
+        or getattr(u, "username", "")
+        or f"Learner #{getattr(student, 'id', '')}"
+    )
 
 
 def _format_sample_outcomes(
@@ -1177,6 +1248,230 @@ def _repeat_header(row):
     row._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
 
 
+def _build_learner_progress_docx_bytes(
+    records,
+    classroom=None,
+    area=None,
+    sub_strand=None,
+    school_name="",
+    custom_title="",
+    teacher_name="",
+    tsc_number="",
+    academic_year="",
+    term_code="",
+    area_name="",
+    grade_label="",
+):
+    document = docx.Document()
+    section = document.sections[0]
+    section.orientation = WD_ORIENT.LANDSCAPE
+    section.page_width = Inches(11.69)
+    section.page_height = Inches(8.27)
+    section.top_margin = Inches(0.45)
+    section.bottom_margin = Inches(0.45)
+    section.left_margin = Inches(0.45)
+    section.right_margin = Inches(0.45)
+
+    first_rec = records[0] if records else None
+    resolved_classroom = classroom or getattr(first_rec, "classroom", None)
+    resolved_area = area or getattr(first_rec, "area", None)
+    resolved_sub = sub_strand or getattr(first_rec, "sub_strand", None)
+
+    resolved_area_name = (
+        (area_name or "").strip()
+        or (getattr(resolved_area, "name", "") or "").strip()
+        or "All Learning Areas"
+    )
+    resolved_grade = (
+        (grade_label or "").strip()
+        or (getattr(resolved_area, "grade_label", "") or "").strip()
+        or (getattr(resolved_classroom, "name", "") or "").strip()
+        or "................................."
+    )
+    resolved_sub_label = (
+        _strip_curriculum_numbering(getattr(resolved_sub, "title", "") or "")
+        if resolved_sub
+        else "All Sub-Strands / Overall"
+    )
+    resolved_year = (
+        str(academic_year or "").strip()
+        or str(getattr(first_rec, "academic_year", "") or "")
+        or str(timezone.localdate().year)
+    )
+    resolved_term = (
+        (term_code or "").strip()
+        or (getattr(first_rec, "term", "") or "").strip()
+        or "T1"
+    )
+    term_roman = _format_roman_term(resolved_term)
+    school_val = (school_name or "").strip() or "................................."
+    teacher_val = (teacher_name or "").strip() or "................................."
+    tsc_val = (tsc_number or "").strip() or "......................"
+    heading_text = (custom_title or "").strip() or "LEARNER PROGRESS RECORD"
+
+    tp = document.add_paragraph()
+    tp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    tp.paragraph_format.space_before = Pt(0)
+    tp.paragraph_format.space_after = Pt(4)
+    tr = tp.add_run(heading_text)
+    tr.bold = True
+    tr.font.size = Pt(12)
+    tr.font.color.rgb = RGBColor(0x1E, 0x3A, 0x8A)
+
+    meta_rows = [
+        ("Administrative Details", ""),
+        ("School", school_val),
+        ("Year", resolved_year),
+        ("Term", f"Term {term_roman}"),
+        ("Subject/Learning Area", resolved_area_name),
+        ("Grade / Class", resolved_grade),
+        ("Sub-Strand / Scope", resolved_sub_label),
+        (
+            "Teacher's Details",
+            f"Name: {teacher_val}          TSC: {tsc_val}          Signature: ......................",
+        ),
+    ]
+    meta_tbl = document.add_table(rows=len(meta_rows), cols=2)
+    meta_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _set_table_borders(meta_tbl)
+    meta_widths = [Inches(2.10), Inches(8.69)]
+    for m_idx, (label_txt, val_txt) in enumerate(meta_rows):
+        mrow = meta_tbl.rows[m_idx]
+        _prevent_row_split(mrow)
+        is_section_hdr = m_idx in (0, len(meta_rows) - 1)
+        c0 = mrow.cells[0]
+        c1 = mrow.cells[1]
+        c0.width = meta_widths[0]
+        c1.width = meta_widths[1]
+        _set_cell_bg(c0, "F1F5F9" if is_section_hdr else "FFFFFF")
+        _set_cell_bg(c1, "F1F5F9" if is_section_hdr else "FFFFFF")
+        _set_cell_margins(c0, top=45, bottom=45, left=60, right=60)
+        _set_cell_margins(c1, top=45, bottom=45, left=60, right=60)
+
+        p0 = c0.paragraphs[0]
+        p0.paragraph_format.space_before = Pt(0)
+        p0.paragraph_format.space_after = Pt(0)
+        r0 = p0.add_run(label_txt)
+        r0.bold = True
+        r0.font.size = Pt(7.8)
+        r0.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+        p1 = c1.paragraphs[0]
+        p1.paragraph_format.space_before = Pt(0)
+        p1.paragraph_format.space_after = Pt(0)
+        r1 = p1.add_run(val_txt)
+        r1.bold = is_section_hdr
+        r1.font.size = Pt(7.8)
+        r1.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+    sp = document.add_paragraph()
+    sp.paragraph_format.space_before = Pt(0)
+    sp.paragraph_format.space_after = Pt(4)
+
+    col_widths = [
+        Inches(0.50),
+        Inches(1.15),
+        Inches(2.35),
+        Inches(1.75),
+        Inches(0.95),
+        Inches(1.05),
+        Inches(3.34),
+    ]
+    headers = [
+        "No.",
+        "Adm. No.",
+        "Learner Name",
+        "Performance Level",
+        "Score (%)",
+        "Assessed On",
+        "Teacher's Comment",
+    ]
+
+    tbl = document.add_table(rows=1 + max(len(records), 1), cols=7)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _set_table_borders(tbl)
+
+    hdr_row = tbl.rows[0]
+    _repeat_header(hdr_row)
+    _prevent_row_split(hdr_row)
+    for idx, text in enumerate(headers):
+        cell = hdr_row.cells[idx]
+        cell.width = col_widths[idx]
+        cell.vertical_alignment = WD_ALIGN_VERTICAL.TOP
+        _set_cell_bg(cell, "FFFFFF")
+        _set_cell_margins(cell, top=65, bottom=65, left=50, right=50)
+        p = cell.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p.paragraph_format.space_before = Pt(0)
+        p.paragraph_format.space_after = Pt(0)
+        run = p.add_run(text)
+        run.bold = True
+        run.font.size = Pt(7.8)
+        run.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+    if not records:
+        empty_row = tbl.rows[1]
+        _prevent_row_split(empty_row)
+        merged = empty_row.cells[0].merge(empty_row.cells[6])
+        _set_cell_bg(merged, "FFFFFF")
+        _set_cell_margins(merged, top=80, bottom=80, left=70, right=70)
+        pm = merged.paragraphs[0]
+        pm.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        rm = pm.add_run("No Learner Progress records found for the selected filters.")
+        rm.font.size = Pt(8)
+        rm.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+    else:
+        for row_idx, rec in enumerate(records, start=1):
+            row = tbl.rows[row_idx]
+            _prevent_row_split(row)
+
+            student = getattr(rec, "student", None)
+            adm_no = str(getattr(student, "admission_number", "") or "-")
+            learner_name = _format_learner_full_name(student)
+            rating_disp = _format_rating_label(getattr(rec, "rating_or_level", ""))
+            score_raw = getattr(rec, "score_percent", None)
+            score_disp = (
+                f"{score_raw:g}"
+                if isinstance(score_raw, (int, float))
+                else (str(score_raw).strip() if score_raw not in (None, "") else "-")
+            )
+            assessed_disp = _format_date_dmy(getattr(rec, "assessed_on", "")) or "-"
+            comment_disp = str(getattr(rec, "teacher_comment", "") or "").strip() or "-"
+
+            values = [
+                str(row_idx),
+                adm_no,
+                learner_name,
+                rating_disp,
+                score_disp,
+                assessed_disp,
+                comment_disp,
+            ]
+
+            for c_i, val in enumerate(values):
+                cell = row.cells[c_i]
+                cell.width = col_widths[c_i]
+                cell.vertical_alignment = WD_ALIGN_VERTICAL.TOP
+                _set_cell_bg(cell, "FFFFFF")
+                _set_cell_margins(cell, top=60, bottom=60, left=50, right=50)
+
+                p = cell.paragraphs[0]
+                p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+                p.paragraph_format.space_before = Pt(0)
+                p.paragraph_format.space_after = Pt(0)
+                p.paragraph_format.line_spacing = 1.08
+
+                r = p.add_run(val)
+                r.bold = c_i == 0
+                r.font.size = Pt(7.6)
+                r.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+    buf = BytesIO()
+    document.save(buf)
+    buf.seek(0)
+    return buf.getvalue()
+
+
 def _build_records_of_work_docx_bytes(
     entries,
     school_name="",
@@ -1361,11 +1656,7 @@ def _build_records_of_work_docx_bytes(
             _prevent_row_split(row)
 
             entry_area = getattr(entry, "area", None)
-            entry_sub = getattr(entry, "sub_strand", None)
-            sub_title = (
-                _strip_curriculum_numbering(getattr(entry_sub, "title", "") or "")
-                or "-"
-            )
+            sub_title = _resolve_record_sub_strand_label(entry)
             status_label = (
                 entry.get_status_display()
                 if hasattr(entry, "get_status_display")
@@ -2569,18 +2860,28 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
         if area:
             _seed_default_strands_for_area(area)
 
+        topic_val = (
+            serializer.validated_data.get("topic_or_work_done")
+            or req_data.get("topic")
+            or req_data.get("sub_strand_title")
+            or ""
+        ).strip()
+
         sub_strand = _resolve_sub_strand_with_fallback(
             req_data,
             area,
             serializer_sub=serializer.validated_data.get("sub_strand"),
         )
+        if not sub_strand and area and topic_val:
+            sub_strand = _resolve_sub_strand_with_fallback(
+                {"sub_strand_title": topic_val},
+                area,
+            )
         if not area and sub_strand and getattr(sub_strand, "strand", None):
             area = getattr(sub_strand.strand, "area", None)
 
-        topic_val = (
-            serializer.validated_data.get("topic_or_work_done")
-            or req_data.get("topic")
-            or req_data.get("sub_strand_title")
+        resolved_topic = (
+            topic_val
             or (sub_strand.title if sub_strand else "")
             or "Lesson Covered"
         ).strip()
@@ -2606,7 +2907,7 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
             sub_strand=sub_strand,
             academic_year=year_val,
             term=term_val,
-            topic_or_work_done=topic_val,
+            topic_or_work_done=resolved_topic,
         )
         serializer.instance = instance
 
@@ -2654,24 +2955,10 @@ class LearnerProgressBulkView(APIView):
         roster = []
         for st in students:
             rec = existing_map.get(st.id)
-            u = getattr(st, "user", None)
-            full_name = (
-                " ".join(
-                    p
-                    for p in [
-                        getattr(u, "first_name", ""),
-                        getattr(st, "surname", ""),
-                        getattr(u, "last_name", ""),
-                    ]
-                    if p
-                ).strip()
-                or getattr(u, "username", "")
-                or f"Learner #{st.id}"
-            )
             roster.append(
                 {
                     "student_id": st.id,
-                    "student_name": full_name,
+                    "student_name": _format_learner_full_name(st),
                     "admission_number": st.admission_number,
                     "gender": getattr(st, "gender", "") or "",
                     "rating_or_level": rec.rating_or_level if rec else "ME",
@@ -2762,3 +3049,109 @@ class LearnerProgressBulkView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+
+class LearnerProgressDocxExportView(APIView):
+    """Exports filtered Learner Progress records as a Word (.docx) document."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if not HAS_DOCX:
+            return Response(
+                {
+                    "detail": "python-docx is not installed on the server. Install python-docx to export .docx files."
+                },
+                status=status.HTTP_501_NOT_IMPLEMENTED,
+            )
+
+        qp = request.query_params
+        classroom_id = qp.get("classroom")
+        area_id = qp.get("area")
+        sub_strand_id = qp.get("sub_strand")
+        term = (qp.get("term") or "T1").strip()
+        year_raw = (qp.get("academic_year") or qp.get("year") or "").strip()
+
+        classroom = (
+            Classroom.objects.filter(pk=int(classroom_id)).first()
+            if classroom_id not in (None, "", "null", "undefined")
+            else None
+        )
+        area = (
+            CurriculumArea.objects.filter(pk=int(area_id)).first()
+            if area_id not in (None, "", "null", "undefined")
+            else None
+        )
+        sub_strand = (
+            CurriculumSubStrand.objects.select_related("strand__area")
+            .filter(pk=int(sub_strand_id))
+            .first()
+            if sub_strand_id not in (None, "", "null", "undefined")
+            else None
+        )
+
+        qs = LearnerProgressRecord.objects.select_related(
+            "student__user", "classroom", "area", "sub_strand__strand"
+        )
+        if classroom_id not in (None, "", "null", "undefined"):
+            try:
+                qs = qs.filter(classroom_id=int(classroom_id))
+            except (TypeError, ValueError):
+                pass
+        if area_id not in (None, "", "null", "undefined"):
+            try:
+                qs = qs.filter(area_id=int(area_id))
+            except (TypeError, ValueError):
+                pass
+        if sub_strand_id not in (None, "", "null", "undefined"):
+            try:
+                qs = qs.filter(sub_strand_id=int(sub_strand_id))
+            except (TypeError, ValueError):
+                pass
+        elif sub_strand_id == "":
+            qs = qs.filter(sub_strand__isnull=True)
+
+        if term:
+            qs = qs.filter(term__iexact=term)
+        if year_raw:
+            try:
+                qs = qs.filter(academic_year=int(year_raw))
+            except (TypeError, ValueError):
+                pass
+
+        records = list(
+            qs.order_by("student__admission_number", "student_id", "id")
+        )
+
+        docx_bytes = _build_learner_progress_docx_bytes(
+            records,
+            classroom=classroom,
+            area=area,
+            sub_strand=sub_strand,
+            school_name=qp.get("school_name", ""),
+            custom_title=qp.get("title", "") or "LEARNER PROGRESS RECORD",
+            teacher_name=qp.get("teacher_name", ""),
+            tsc_number=qp.get("tsc_number", ""),
+            academic_year=year_raw or str(timezone.localdate().year),
+            term_code=term,
+            area_name=qp.get("area_name", ""),
+            grade_label=qp.get("grade_label", ""),
+        )
+
+        slug_parts = ["learner-progress"]
+        if area_id:
+            slug_parts.append(f"area-{area_id}")
+        if classroom_id:
+            slug_parts.append(f"class-{classroom_id}")
+        if year_raw:
+            slug_parts.append(year_raw)
+        if term:
+            slug_parts.append(term.lower())
+        filename = f"{'-'.join(slug_parts)}.docx"
+
+        response = HttpResponse(
+            docx_bytes,
+            content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
