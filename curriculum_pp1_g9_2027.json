@@ -1459,30 +1459,6 @@
     {
       "level_label": "Junior School",
       "grade_label": "Grade 7",
-      "name": "Mathematics",
-      "is_rationalized": true,
-      "curriculum_version": "KICD Rationalized",
-      "strands": [
-        {
-          "order": 1,
-          "title": "Numbers, Algebra, Measurement, Geometry, and Data",
-          "sub_strands": [
-            {
-              "order": 1,
-              "title": "Whole Numbers, Fractions/Decimals, Algebraic Expressions, and Measurements",
-              "learning_outcomes": "Solve problems involving numbers, basic algebraic expressions, measurements, and geometric figures.",
-              "key_inquiry_questions": "How do mathematical models help solve real-life problems?",
-              "suggested_activities": "Problem-solving tasks, algebraic expression practice, and measurement activities.",
-              "suggested_lessons": 5
-            }
-          ]
-        }
-      ],
-      "resources": []
-    },
-    {
-      "level_label": "Junior School",
-      "grade_label": "Grade 7",
       "name": "Integrated Science",
       "is_rationalized": true,
       "curriculum_version": "KICD Rationalized",

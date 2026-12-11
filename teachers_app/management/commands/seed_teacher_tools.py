@@ -97,8 +97,13 @@ class Command(BaseCommand):
             if not grade_label or not area_name:
                 continue
 
-            # Grade 7 English is managed by seed_grade_7_english; skip if present in JSON
-            if grade_label.lower() == "grade 7" and area_name.lower() == "english":
+            # Grade 7 English and Grade 7 Mathematics use dedicated KICD seeders
+            if grade_label.lower() == "grade 7" and area_name.lower() in {
+                "english",
+                "mathematics",
+                "math",
+                "maths",
+            }:
                 stats["areas_skipped"] += 1
                 continue
 
@@ -136,22 +141,31 @@ class Command(BaseCommand):
                     if not sub_title:
                         continue
 
+                    sub_defaults = {
+                        "order": _clean_int(sub_data.get("order"), sub_idx),
+                        "learning_outcomes": _clean_str(sub_data.get("learning_outcomes")),
+                        "key_inquiry_questions": _clean_str(
+                            sub_data.get("key_inquiry_questions")
+                        ),
+                        "suggested_activities": _clean_str(
+                            sub_data.get("suggested_activities")
+                        ),
+                        "suggested_lessons": max(
+                            1, _clean_int(sub_data.get("suggested_lessons"), 4)
+                        ),
+                    }
+                    for attr in (
+                        "assessment_methods",
+                        "suggested_resources",
+                        "non_formal_activities",
+                    ):
+                        if hasattr(CurriculumSubStrand, attr) and attr in sub_data:
+                            sub_defaults[attr] = _clean_str(sub_data.get(attr))
+
                     sub_strand, sub_created = CurriculumSubStrand.objects.update_or_create(
                         strand=strand,
                         title=sub_title,
-                        defaults={
-                            "order": _clean_int(sub_data.get("order"), sub_idx),
-                            "learning_outcomes": _clean_str(sub_data.get("learning_outcomes")),
-                            "key_inquiry_questions": _clean_str(
-                                sub_data.get("key_inquiry_questions")
-                            ),
-                            "suggested_activities": _clean_str(
-                                sub_data.get("suggested_activities")
-                            ),
-                            "suggested_lessons": max(
-                                1, _clean_int(sub_data.get("suggested_lessons"), 4)
-                            ),
-                        },
+                        defaults=sub_defaults,
                     )
                     sub_strand_map[sub_title.lower()] = sub_strand
                     stats[

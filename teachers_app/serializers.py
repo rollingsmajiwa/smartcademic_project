@@ -200,6 +200,9 @@ class CurriculumSubStrandSerializer(serializers.ModelSerializer):
             'learning_outcomes',
             'key_inquiry_questions',
             'suggested_activities',
+            'assessment_methods',
+            'suggested_resources',
+            'non_formal_activities',
             'suggested_lessons',
             'resources',
         ]
@@ -235,6 +238,8 @@ class SchemeWeekEntrySerializer(serializers.ModelSerializer):
     sub_strand_title = serializers.SerializerMethodField()
     strand_title = serializers.SerializerMethodField()
     key_inquiry_questions = serializers.SerializerMethodField()
+    suggested_resources = serializers.SerializerMethodField()
+    non_formal_activities = serializers.SerializerMethodField()
     reference_resource_ids = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=ReferenceResource.objects.all(),
@@ -259,6 +264,8 @@ class SchemeWeekEntrySerializer(serializers.ModelSerializer):
             'specific_learning_outcomes',
             'key_inquiry_questions',
             'learning_experiences',
+            'suggested_resources',
+            'non_formal_activities',
             'reference_resource_ids',
             'reference_resource_titles',
             'assessment_method',
@@ -300,6 +307,18 @@ class SchemeWeekEntrySerializer(serializers.ModelSerializer):
             return q
         topic = self.get_sub_strand_title(obj) or self.get_strand_title(obj) or "this topic"
         return f"How is {topic} applied in day-to-day life?"
+
+    def get_suggested_resources(self, obj):
+        if obj.is_holiday_or_break:
+            return ""
+        sub = getattr(obj, 'sub_strand', None)
+        return (getattr(sub, 'suggested_resources', '') or '').strip()
+
+    def get_non_formal_activities(self, obj):
+        if obj.is_holiday_or_break:
+            return ""
+        sub = getattr(obj, 'sub_strand', None)
+        return (getattr(sub, 'non_formal_activities', '') or '').strip()
 
     def get_reference_resource_titles(self, obj):
         return [r.title for r in obj.reference_resources.all()]

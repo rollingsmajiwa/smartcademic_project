@@ -704,6 +704,79 @@ def _format_inquiry_question(
     return f"How is {topic} applied in day-to-day life?"
 
 
+def _extract_sub_strand_resource_titles(sub_strand) -> list[str]:
+    if not sub_strand:
+        return []
+    titles = []
+    seen = set()
+    candidates = []
+
+    raw_suggested = getattr(sub_strand, "suggested_resources", None)
+    if isinstance(raw_suggested, (list, tuple)):
+        candidates.extend(raw_suggested)
+    elif isinstance(raw_suggested, str) and raw_suggested.strip():
+        candidates.extend(
+            part.strip(" •\t-–")
+            for part in re.split(r"[\n;]+", raw_suggested)
+            if part.strip(" •\t-–")
+        )
+
+    if hasattr(sub_strand, "resources"):
+        for res in sub_strand.resources.all():
+            title = str(getattr(res, "title", "") or "").strip()
+            if title:
+                candidates.append(title)
+
+    for item in candidates:
+        title = (
+            item.get("title")
+            if isinstance(item, dict)
+            else getattr(item, "title", item)
+        )
+        clean = str(title or "").strip(" •\t-–").strip()
+        if clean and clean.lower() not in seen:
+            seen.add(clean.lower())
+            titles.append(clean)
+
+    return titles
+
+
+def _format_sub_strand_assessments(sub_strand) -> str:
+    if not sub_strand:
+        return ""
+    raw = getattr(sub_strand, "assessment_methods", None)
+    items = []
+    if isinstance(raw, (list, tuple)):
+        items = [
+            str(x).strip(" •\t-–").strip()
+            for x in raw
+            if str(x).strip(" •\t-–").strip()
+        ]
+    elif isinstance(raw, str) and raw.strip():
+        items = [
+            line.strip(" •\t-–").strip()
+            for line in re.split(r"[\n;]+", raw)
+            if line.strip(" •\t-–").strip()
+        ]
+    return "\n".join(f"• {x}" for x in items)
+
+
+def _format_sub_strand_non_formal(sub_strand) -> str:
+    if not sub_strand:
+        return ""
+    raw = getattr(sub_strand, "non_formal_activities", None)
+    if isinstance(raw, (list, tuple)):
+        parts = [
+            str(x).strip(" •\t-–").strip()
+            for x in raw
+            if str(x).strip(" •\t-–").strip()
+        ]
+        return "\n".join(f"• {p}" for p in parts)
+    if isinstance(raw, str):
+        return raw.strip()
+    return ""
+
+
 def _format_varied_resources(
     raw_resources: list, area_name: str, grade_label: str
 ) -> str:
@@ -725,7 +798,9 @@ def _format_varied_resources(
 
     merged = [f"• {x}" if not x.strip().startswith("•") else x.strip() for x in items]
     for sp in standard_pack:
-        if not any(sp.lower().split("•")[-1].strip()[:18] in m.lower() for m in merged):
+        if not any(
+            sp.lower().split("•")[-1].strip()[:18] in m.lower() for m in merged
+        ):
             merged.append(sp)
     return "\n".join(merged[:4])
 
@@ -793,7 +868,9 @@ def _seed_default_strands_for_area(area: CurriculumArea):
             CurriculumSubStrand.objects.create(**sub_kwargs)
 
 
-def _resolve_or_create_area(area_id=None, area_name="", grade_label="", classroom=None):
+def _resolve_or_create_area(
+    area_id=None, area_name="", grade_label="", classroom=None
+):
     if area_id not in (None, "", "null", "undefined"):
         try:
             pk = int(area_id)
@@ -852,7 +929,9 @@ def _resolve_or_create_area(area_id=None, area_name="", grade_label="", classroo
     return created
 
 
-def _resolve_sub_strand_with_fallback(req_data, area, entry=None, serializer_sub=None):
+def _resolve_sub_strand_with_fallback(
+    req_data, area, entry=None, serializer_sub=None
+):
     if serializer_sub is not None:
         return serializer_sub
 
@@ -862,6 +941,7 @@ def _resolve_sub_strand_with_fallback(req_data, area, entry=None, serializer_sub
             sub_pk = int(raw_sub_id)
             found = (
                 CurriculumSubStrand.objects.select_related("strand__area")
+                .prefetch_related("resources")
                 .filter(pk=sub_pk)
                 .first()
             )
@@ -903,6 +983,7 @@ def _resolve_sub_strand_with_fallback(req_data, area, entry=None, serializer_sub
         _seed_default_strands_for_area(area)
         matched = (
             CurriculumSubStrand.objects.select_related("strand__area")
+            .prefetch_related("resources")
             .filter(strand__area=area, title__iexact=sub_title)
             .first()
         )
@@ -910,7 +991,9 @@ def _resolve_sub_strand_with_fallback(req_data, area, entry=None, serializer_sub
             return matched
 
         strand = (
-            CurriculumStrand.objects.filter(area=area, title__iexact=strand_title).first()
+            CurriculumStrand.objects.filter(
+                area=area, title__iexact=strand_title
+            ).first()
             if strand_title
             else CurriculumStrand.objects.filter(area=area).order_by("id").first()
         )
@@ -1014,6 +1097,7 @@ def _build_scheme_entries(scheme, events):
     sub_strands = list(
         CurriculumSubStrand.objects.filter(strand__area=scheme.area)
         .select_related("strand")
+        .prefetch_related("resources")
         .order_by("strand__order", "strand__id", "order", "id")
     )
     default_resources = list(
@@ -1147,6 +1231,10 @@ def _build_scheme_entries(scheme, events):
                 f"• practise key activities in groups and individually."
             )
         )
+        assessment_val = (
+            _format_sub_strand_assessments(sub)
+            or "• Rubrics\n• Observation Schedules\n• Checklists\n• Written Tests"
+        )
 
         entries_to_create.append(
             SchemeWeekEntry(
@@ -1159,15 +1247,37 @@ def _build_scheme_entries(scheme, events):
                 sub_strand=sub,
                 specific_learning_outcomes=outcomes,
                 learning_experiences=experiences,
-                assessment_method="• Rubrics\n• Observation Schedules\n• Checklists\n• Written Tests",
+                assessment_method=assessment_val,
             )
         )
 
     created = SchemeWeekEntry.objects.bulk_create(entries_to_create)
-    if default_resources:
-        for entry in created:
-            if not entry.is_holiday_or_break and entry.sub_strand_id:
-                entry.reference_resources.set(default_resources)
+    resource_cache = {}
+    for entry in created:
+        if entry.is_holiday_or_break or not entry.sub_strand_id:
+            continue
+        sub = entry.sub_strand
+        sub_titles = _extract_sub_strand_resource_titles(sub)
+        if sub_titles:
+            entry_res_objs = []
+            for r_title in sub_titles[:4]:
+                cache_key = (scheme.area_id, r_title.lower())
+                if cache_key not in resource_cache:
+                    res_obj = (
+                        ReferenceResource.objects.filter(
+                            area=scheme.area, title__iexact=r_title
+                        ).first()
+                        or ReferenceResource.objects.create(
+                            area=scheme.area,
+                            sub_strand=sub,
+                            title=r_title,
+                        )
+                    )
+                    resource_cache[cache_key] = res_obj
+                entry_res_objs.append(resource_cache[cache_key])
+            entry.reference_resources.set(entry_res_objs)
+        elif default_resources:
+            entry.reference_resources.set(default_resources)
     return created
 
 
@@ -1217,7 +1327,12 @@ def _set_cell_bg(cell, hex_color):
 def _set_cell_margins(cell, top=70, bottom=70, left=60, right=60):
     tcPr = cell._tc.get_or_add_tcPr()
     tcMar = OxmlElement("w:tcMar")
-    for side, val in [("top", top), ("bottom", bottom), ("left", left), ("right", right)]:
+    for side, val in [
+        ("top", top),
+        ("bottom", bottom),
+        ("left", left),
+        ("right", right),
+    ]:
         el = OxmlElement(f"w:{side}")
         el.set(qn("w:w"), str(val))
         el.set(qn("w:type"), "dxa")
@@ -1822,7 +1937,7 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
 
     raw_entries = list(
         scheme.entries.select_related("sub_strand__strand")
-        .prefetch_related("reference_resources")
+        .prefetch_related("reference_resources", "sub_strand__resources")
         .order_by("week_number", "lesson_number", "id")
     )
     normalized_entries = _normalize_entries_for_export(
@@ -1926,9 +2041,13 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
             if hasattr(entry, "reference_resources")
             else []
         )
-        res_text = _format_varied_resources(res_list, area_name, grade_label)
+        effective_resources = res_list or _extract_sub_strand_resource_titles(sub)
+        res_text = _format_varied_resources(
+            effective_resources, area_name, grade_label
+        )
         assess_text = (
             entry.assessment_method
+            or _format_sub_strand_assessments(sub)
             or "• Rubrics\n• Observation Schedules\n• Checklists\n• Written Tests"
         )
         refl_text = getattr(entry, "reflection", "") or ""
@@ -1976,8 +2095,12 @@ def _parse_lesson_steps(lesson_plan):
     s3 = (getattr(lesson_plan, "step_3", "") or "").strip()
     dev = (getattr(lesson_plan, "lesson_development", "") or "").strip()
     if not (s1 or s2 or s3) and dev:
-        m1 = re.search(r"step\s*1\s*:\s*([\s\S]*?)(?=\n\s*step\s*2\s*:|$)", dev, re.I)
-        m2 = re.search(r"step\s*2\s*:\s*([\s\S]*?)(?=\n\s*step\s*3\s*:|$)", dev, re.I)
+        m1 = re.search(
+            r"step\s*1\s*:\s*([\s\S]*?)(?=\n\s*step\s*2\s*:|$)", dev, re.I
+        )
+        m2 = re.search(
+            r"step\s*2\s*:\s*([\s\S]*?)(?=\n\s*step\s*3\s*:|$)", dev, re.I
+        )
         m3 = re.search(r"step\s*3\s*:\s*([\s\S]*?)$", dev, re.I)
         if m1 or m2 or m3:
             s1 = (m1.group(1) if m1 else "").strip()
@@ -2083,9 +2206,11 @@ def _build_lesson_plan_docx_bytes(
         or (getattr(sub_strand, "key_inquiry_questions", "") or "").strip()
         or f"How do the properties and applications of {sub_strand_val} relate to everyday life?"
     )
+    sub_res_titles = _extract_sub_strand_resource_titles(sub_strand)
     resources_val = (
         (getattr(lesson_plan, "learning_resources", "") or "").strip()
         or (getattr(lesson_plan, "resources_and_notes", "") or "").strip()
+        or ("\n".join(f"• {t}" for t in sub_res_titles) if sub_res_titles else "")
         or f"Charts, realia/models, approved {grade_raw} {learning_area_val} Learner's Book, laptop/projector displaying visuals on {sub_strand_val}.".strip()
     )
     intro_val = (getattr(lesson_plan, "introduction", "") or "").strip()
@@ -2093,12 +2218,17 @@ def _build_lesson_plan_docx_bytes(
     step1_val, step2_val, step3_val = _parse_lesson_steps(lesson_plan)
 
     conclusion_val = (getattr(lesson_plan, "conclusion", "") or "").strip()
-    extended_val = (getattr(lesson_plan, "extended_activity", "") or "").strip()
+    extended_val = (
+        (getattr(lesson_plan, "extended_activity", "") or "").strip()
+        or _format_sub_strand_non_formal(sub_strand)
+    )
     reflection_val = (getattr(lesson_plan, "reflection", "") or "").strip()
 
     legacy_cr = (getattr(lesson_plan, "conclusion_and_reflection", "") or "").strip()
     if not conclusion_val and not extended_val and legacy_cr:
-        ext_m = re.search(r"extended\s*activity\s*:\s*([\s\S]*?)$", legacy_cr, re.I)
+        ext_m = re.search(
+            r"extended\s*activity\s*:\s*([\s\S]*?)$", legacy_cr, re.I
+        )
         conc_m = re.search(
             r"conclusion\s*:\s*([\s\S]*?)(?=\n\s*extended\s*activity\s*:|$)",
             legacy_cr,
@@ -2261,7 +2391,7 @@ class LessonPlanDocxExportView(APIView):
         lesson_plan = get_object_or_404(
             LessonPlan.objects.select_related(
                 "teacher__user", "classroom", "area", "sub_strand__strand"
-            ),
+            ).prefetch_related("sub_strand__resources"),
             pk=pk,
         )
 
@@ -2310,7 +2440,9 @@ class SchemeOfWorkDocxExportView(APIView):
             SchemeOfWork.objects.select_related(
                 "area", "classroom", "teacher__user"
             ).prefetch_related(
-                "entries__sub_strand__strand", "entries__reference_resources"
+                "entries__sub_strand__strand",
+                "entries__sub_strand__resources",
+                "entries__reference_resources",
             ),
             pk=pk,
         )
@@ -2466,7 +2598,9 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
         qs = SchemeOfWork.objects.select_related(
             "teacher__user", "classroom", "area"
         ).prefetch_related(
-            "entries__sub_strand__strand", "entries__reference_resources"
+            "entries__sub_strand__strand",
+            "entries__sub_strand__resources",
+            "entries__reference_resources",
         )
         teacher = _get_teacher(self.request.user)
         if teacher and not self.request.user.is_staff:
@@ -2545,7 +2679,9 @@ class SchemeOfWorkDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = SchemeOfWorkSerializer
     queryset = SchemeOfWork.objects.prefetch_related(
-        "entries__sub_strand__strand", "entries__reference_resources"
+        "entries__sub_strand__strand",
+        "entries__sub_strand__resources",
+        "entries__reference_resources",
     )
 
 
@@ -2562,7 +2698,7 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
     def get_queryset(self):
         qs = LessonPlan.objects.select_related(
             "teacher__user", "classroom", "area", "sub_strand__strand"
-        )
+        ).prefetch_related("sub_strand__resources")
         teacher = _get_teacher(self.request.user)
         if teacher and not self.request.user.is_staff:
             qs = qs.filter(teacher=teacher)
@@ -2680,6 +2816,9 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
         extended_activity = (
             serializer.validated_data.get("extended_activity") or ""
         ).strip()
+        if not extended_activity and sub_strand:
+            extended_activity = _format_sub_strand_non_formal(sub_strand)
+
         combined_cr = (
             serializer.validated_data.get("conclusion_and_reflection") or ""
         ).strip()
@@ -2689,9 +2828,11 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
                 f"Extended Activity:\n{extended_activity}"
             )
 
+        sub_res_titles = _extract_sub_strand_resource_titles(sub_strand)
         resources_val = (
             serializer.validated_data.get("learning_resources")
             or serializer.validated_data.get("resources_and_notes")
+            or ("\n".join(f"• {t}" for t in sub_res_titles) if sub_res_titles else "")
             or ""
         ).strip()
 
@@ -2706,6 +2847,7 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
             learning_resources=resources_val,
             resources_and_notes=resources_val,
             lesson_development=dev_raw,
+            extended_activity=extended_activity,
             conclusion_and_reflection=combined_cr,
         )
         serializer.instance = instance
@@ -2716,7 +2858,7 @@ class LessonPlanDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = LessonPlanSerializer
     queryset = LessonPlan.objects.select_related(
         "teacher__user", "classroom", "area", "sub_strand__strand"
-    )
+    ).prefetch_related("sub_strand__resources")
 
 
 class LessonPlanAIDraftView(APIView):
@@ -2753,6 +2895,7 @@ class LessonPlanAIDraftView(APIView):
         if not sub_strand and area:
             sub_strand = (
                 CurriculumSubStrand.objects.select_related("strand", "strand__area")
+                .prefetch_related("resources")
                 .filter(strand__area=area)
                 .order_by("strand__order", "order", "id")
                 .first()
@@ -2791,6 +2934,24 @@ class LessonPlanAIDraftView(APIView):
             roll_boys=roll_boys,
             roll_girls=roll_girls,
         )
+
+        if isinstance(result, dict) and sub_strand:
+            draft = result.get("draft")
+            if isinstance(draft, dict):
+                sub_res_titles = _extract_sub_strand_resource_titles(sub_strand)
+                if not draft.get("learning_resources") and sub_res_titles:
+                    draft["learning_resources"] = "\n".join(
+                        f"• {t}" for t in sub_res_titles
+                    )
+                non_formal = _format_sub_strand_non_formal(sub_strand)
+                if non_formal:
+                    existing_ext = str(draft.get("extended_activity") or "").strip()
+                    draft["extended_activity"] = (
+                        f"{existing_ext}\nNon-formal activity:\n{non_formal}".strip()
+                        if existing_ext
+                        else f"Non-formal activity:\n{non_formal}"
+                    )
+
         return Response(result, status=status.HTTP_200_OK)
 
 

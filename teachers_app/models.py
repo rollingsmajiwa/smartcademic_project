@@ -256,6 +256,9 @@ class CurriculumSubStrand(models.Model):
     learning_outcomes = models.TextField(blank=True, default="")
     key_inquiry_questions = models.TextField(blank=True, default="")
     suggested_activities = models.TextField(blank=True, default="")
+    assessment_methods = models.TextField(blank=True, default="")
+    suggested_resources = models.TextField(blank=True, default="")
+    non_formal_activities = models.TextField(blank=True, default="")
     suggested_lessons = models.PositiveSmallIntegerField(default=4)
 
     class Meta:
