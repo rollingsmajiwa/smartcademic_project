@@ -3,6 +3,7 @@ from io import BytesIO
 import re
 
 from django.db import transaction
+from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -704,7 +705,6 @@ def _seed_default_strands_for_area(area: CurriculumArea):
         ):
             outcomes = _format_sample_outcomes("", sub_title, strand_title)
             clean_q = _format_inquiry_question(inquiry_q, sub_title, strand_title)
-
             sub_kwargs = {
                 "strand": strand,
                 "title": sub_title,
@@ -863,6 +863,42 @@ def _get_teacher(user):
     if isinstance(teacher, Teacher):
         return teacher
     return Teacher.objects.filter(user=user).first()
+
+
+def _apply_record_of_work_filters(qs, query_params):
+    """Applies classroom, area, academic_year, and term filters to RecordOfWorkEntry."""
+    classroom_id = query_params.get("classroom")
+    if classroom_id not in (None, "", "null", "undefined"):
+        try:
+            qs = qs.filter(classroom_id=int(classroom_id))
+        except (TypeError, ValueError):
+            pass
+
+    area_id = query_params.get("area")
+    if area_id not in (None, "", "null", "undefined"):
+        try:
+            qs = qs.filter(area_id=int(area_id))
+        except (TypeError, ValueError):
+            pass
+
+    academic_year = (
+        query_params.get("academic_year") or query_params.get("year") or ""
+    ).strip()
+    if academic_year:
+        try:
+            year_int = int(academic_year)
+            qs = qs.filter(
+                Q(academic_year=year_int)
+                | (Q(academic_year__isnull=True) & Q(date_taught__year=year_int))
+            )
+        except (TypeError, ValueError):
+            pass
+
+    term = (query_params.get("term") or "").strip()
+    if term:
+        qs = qs.filter(term__iexact=term)
+
+    return qs
 
 
 def _find_blocking_event(target_date, events, term_code=""):
@@ -1181,12 +1217,18 @@ def _build_records_of_work_docx_bytes(
     )
     resolved_year = (
         str(academic_year or "").strip()
+        or str(getattr(first_entry, "academic_year", "") or "")
         or str(
             getattr(getattr(first_entry, "date_taught", None), "year", "")
             or timezone.localdate().year
         )
     )
-    term_roman = _format_roman_term(term_code or "T1")
+    resolved_term = (
+        (term_code or "").strip()
+        or (getattr(first_entry, "term", "") or "").strip()
+        or "T1"
+    )
+    term_roman = _format_roman_term(resolved_term)
     school_val = (school_name or "").strip() or "................................."
     teacher_val = (
         (teacher_name or "").strip()
@@ -2020,50 +2062,62 @@ class RecordOfWorkDocxExportView(APIView):
                 status=status.HTTP_501_NOT_IMPLEMENTED,
             )
 
-        qs = RecordOfWorkEntry.objects.select_related(
+        base_qs = RecordOfWorkEntry.objects.select_related(
             "teacher__user", "classroom", "area", "sub_strand"
         )
         teacher = _get_teacher(request.user)
         if teacher and not request.user.is_staff:
-            qs = qs.filter(teacher=teacher)
+            base_qs = base_qs.filter(teacher=teacher)
 
-        classroom_id = request.query_params.get("classroom")
-        if classroom_id:
-            qs = qs.filter(classroom_id=classroom_id)
-
-        area_id = request.query_params.get("area")
-        if area_id:
-            qs = qs.filter(area_id=area_id)
-
-        academic_year = request.query_params.get("academic_year") or request.query_params.get("year")
-        if academic_year:
-            try:
-                qs = qs.filter(date_taught__year=int(academic_year))
-            except (TypeError, ValueError):
-                pass
-
+        qs = _apply_record_of_work_filters(base_qs, request.query_params)
         entries = list(qs.order_by("date_taught", "id"))
 
+        # Fallback if strict term/year filter yields no rows but classroom/area entries exist
+        if not entries and (
+            request.query_params.get("classroom") or request.query_params.get("area")
+        ):
+            fallback_qs = base_qs
+            classroom_id = request.query_params.get("classroom")
+            if classroom_id not in (None, "", "null", "undefined"):
+                try:
+                    fallback_qs = fallback_qs.filter(classroom_id=int(classroom_id))
+                except (TypeError, ValueError):
+                    pass
+            area_id = request.query_params.get("area")
+            if area_id not in (None, "", "null", "undefined"):
+                try:
+                    fallback_qs = fallback_qs.filter(area_id=int(area_id))
+                except (TypeError, ValueError):
+                    pass
+            entries = list(fallback_qs.order_by("date_taught", "id"))
+
         qp = request.query_params
+        academic_year = (qp.get("academic_year") or qp.get("year") or "").strip()
+        term_code = (qp.get("term") or "").strip()
+
         docx_bytes = _build_records_of_work_docx_bytes(
             entries,
             school_name=qp.get("school_name", ""),
-            custom_title=qp.get("title", ""),
+            custom_title=qp.get("title", "") or "RECORD OF WORK COVERED",
             teacher_name=qp.get("teacher_name", ""),
             tsc_number=qp.get("tsc_number", ""),
-            academic_year=academic_year or "",
-            term_code=qp.get("term", "T1"),
+            academic_year=academic_year,
+            term_code=term_code or "T1",
             area_name=qp.get("area_name", ""),
             grade_label=qp.get("grade_label", ""),
         )
 
         slug_parts = ["records-of-work"]
+        area_id = qp.get("area")
+        classroom_id = qp.get("classroom")
         if area_id:
             slug_parts.append(f"area-{area_id}")
         if classroom_id:
             slug_parts.append(f"class-{classroom_id}")
         if academic_year:
             slug_parts.append(str(academic_year))
+        if term_code:
+            slug_parts.append(term_code.lower())
         filename = f"{'-'.join(slug_parts)}.docx"
 
         response = HttpResponse(
@@ -2460,12 +2514,7 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
         teacher = _get_teacher(self.request.user)
         if teacher and not self.request.user.is_staff:
             qs = qs.filter(teacher=teacher)
-        classroom_id = self.request.query_params.get("classroom")
-        if classroom_id:
-            qs = qs.filter(classroom_id=classroom_id)
-        area_id = self.request.query_params.get("area")
-        if area_id:
-            qs = qs.filter(area_id=area_id)
+        qs = _apply_record_of_work_filters(qs, self.request.query_params)
         return qs.order_by("-id")
 
     def create(self, request, *args, **kwargs):
@@ -2536,10 +2585,27 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
             or "Lesson Covered"
         ).strip()
 
+        date_taught = serializer.validated_data.get("date_taught") or timezone.localdate()
+        year_val = int(
+            req_data.get("academic_year")
+            or serializer.validated_data.get("academic_year")
+            or date_taught.year
+        )
+        term_val = (
+            str(
+                req_data.get("term")
+                or serializer.validated_data.get("term")
+                or "T1"
+            ).strip()
+            or "T1"
+        )
+
         instance = serializer.save(
             teacher=teacher,
             area=area,
             sub_strand=sub_strand,
+            academic_year=year_val,
+            term=term_val,
             topic_or_work_done=topic_val,
         )
         serializer.instance = instance
