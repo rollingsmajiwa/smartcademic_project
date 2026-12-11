@@ -781,6 +781,81 @@ def _resolve_or_create_area(area_id=None, area_name="", grade_label="", classroo
     return created
 
 
+def _resolve_sub_strand_with_fallback(req_data, area, entry=None, serializer_sub=None):
+    if serializer_sub is not None:
+        return serializer_sub
+
+    raw_sub_id = req_data.get("sub_strand")
+    if raw_sub_id not in (None, "", "null", "undefined"):
+        try:
+            sub_pk = int(raw_sub_id)
+            found = (
+                CurriculumSubStrand.objects.select_related("strand__area")
+                .filter(pk=sub_pk)
+                .first()
+            )
+            if found:
+                return found
+            matched_entry = (
+                SchemeWeekEntry.objects.select_related("sub_strand__strand__area")
+                .filter(pk=sub_pk)
+                .first()
+            )
+            if matched_entry and matched_entry.sub_strand:
+                return matched_entry.sub_strand
+        except (TypeError, ValueError):
+            pass
+
+    if entry and getattr(entry, "sub_strand_id", None):
+        return entry.sub_strand
+
+    raw_entry_id = req_data.get("scheme_entry")
+    if raw_entry_id not in (None, "", "null", "undefined"):
+        try:
+            found_entry = (
+                SchemeWeekEntry.objects.select_related("sub_strand__strand__area")
+                .filter(pk=int(raw_entry_id))
+                .first()
+            )
+            if found_entry and found_entry.sub_strand:
+                return found_entry.sub_strand
+        except (TypeError, ValueError):
+            pass
+
+    sub_title = _strip_curriculum_numbering(
+        str(req_data.get("sub_strand_title") or req_data.get("topic") or "").strip()
+    )
+    strand_title = _strip_curriculum_numbering(
+        str(req_data.get("strand_title") or req_data.get("strand") or "").strip()
+    )
+    if sub_title and area:
+        _seed_default_strands_for_area(area)
+        matched = (
+            CurriculumSubStrand.objects.select_related("strand__area")
+            .filter(strand__area=area, title__iexact=sub_title)
+            .first()
+        )
+        if matched:
+            return matched
+
+        strand = (
+            CurriculumStrand.objects.filter(area=area, title__iexact=strand_title).first()
+            if strand_title
+            else CurriculumStrand.objects.filter(area=area).order_by("id").first()
+        )
+        if not strand:
+            strand = CurriculumStrand.objects.create(
+                area=area,
+                title=strand_title or area.name,
+            )
+        return CurriculumSubStrand.objects.create(
+            strand=strand,
+            title=sub_title,
+        )
+
+    return None
+
+
 def _get_teacher(user):
     if not user or not user.is_authenticated:
         return None
@@ -1854,81 +1929,6 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
             qs = qs.filter(area_id=area_id)
         return qs.order_by("-id")
 
-    def _resolve_scheme_entry_and_sub_strand(self, req_data, area, serializer):
-        entry = serializer.validated_data.get("scheme_entry")
-        raw_entry_id = req_data.get("scheme_entry")
-        if not entry and raw_entry_id not in (None, "", "null", "undefined"):
-            try:
-                entry = (
-                    SchemeWeekEntry.objects.select_related("sub_strand__strand__area")
-                    .filter(pk=int(raw_entry_id))
-                    .first()
-                )
-            except (TypeError, ValueError):
-                entry = None
-
-        sub_strand = serializer.validated_data.get("sub_strand")
-        raw_sub_id = req_data.get("sub_strand")
-
-        if not sub_strand and raw_sub_id not in (None, "", "null", "undefined"):
-            try:
-                sub_pk = int(raw_sub_id)
-                sub_strand = (
-                    CurriculumSubStrand.objects.select_related("strand__area")
-                    .filter(pk=sub_pk)
-                    .first()
-                )
-                if not sub_strand:
-                    matched_entry = (
-                        SchemeWeekEntry.objects.select_related("sub_strand__strand__area")
-                        .filter(pk=sub_pk)
-                        .first()
-                    )
-                    if matched_entry:
-                        entry = entry or matched_entry
-                        sub_strand = matched_entry.sub_strand
-            except (TypeError, ValueError):
-                sub_strand = None
-
-        if not sub_strand and entry and getattr(entry, "sub_strand_id", None):
-            sub_strand = entry.sub_strand
-
-        if not sub_strand and area:
-            sub_title = _strip_curriculum_numbering(
-                str(req_data.get("sub_strand_title") or "").strip()
-            )
-            strand_title = _strip_curriculum_numbering(
-                str(req_data.get("strand_title") or "").strip()
-            )
-            if sub_title:
-                _seed_default_strands_for_area(area)
-                sub_strand = (
-                    CurriculumSubStrand.objects.select_related("strand__area")
-                    .filter(strand__area=area, title__iexact=sub_title)
-                    .first()
-                )
-                if not sub_strand:
-                    strand = (
-                        CurriculumStrand.objects.filter(
-                            area=area, title__iexact=strand_title
-                        ).first()
-                        if strand_title
-                        else CurriculumStrand.objects.filter(area=area)
-                        .order_by("id")
-                        .first()
-                    )
-                    if not strand:
-                        strand = CurriculumStrand.objects.create(
-                            area=area,
-                            title=strand_title or area.name,
-                        )
-                    sub_strand = CurriculumSubStrand.objects.create(
-                        strand=strand,
-                        title=sub_title,
-                    )
-
-        return entry, sub_strand
-
     def create(self, request, *args, **kwargs):
         data = (
             request.data.copy()
@@ -1972,14 +1972,29 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
             )
 
         classroom = serializer.validated_data.get("classroom")
+        entry = serializer.validated_data.get("scheme_entry")
+        if (
+            not entry
+            and req_data.get("scheme_entry") not in (None, "", "null", "undefined")
+        ):
+            try:
+                entry = SchemeWeekEntry.objects.filter(
+                    pk=int(req_data.get("scheme_entry"))
+                ).first()
+            except (TypeError, ValueError):
+                entry = None
+
         area = serializer.validated_data.get("area") or _resolve_or_create_area(
             area_id=req_data.get("area"),
             area_name=req_data.get("area_name", ""),
             grade_label=req_data.get("grade_label", ""),
             classroom=classroom,
         )
-        entry, sub_strand = self._resolve_scheme_entry_and_sub_strand(
-            req_data, area, serializer
+        sub_strand = _resolve_sub_strand_with_fallback(
+            req_data,
+            area,
+            entry=entry,
+            serializer_sub=serializer.validated_data.get("sub_strand"),
         )
         if not area and sub_strand and getattr(sub_strand, "strand", None):
             area = getattr(sub_strand.strand, "area", None)
@@ -2067,7 +2082,6 @@ class LessonPlanAIDraftView(APIView):
         area_id = request.data.get("area")
         area_name_input = str(request.data.get("area_name") or "").strip()
         grade_label_input = str(request.data.get("grade_label") or "").strip()
-        sub_strand_id = request.data.get("sub_strand")
         duration = int(request.data.get("duration_minutes") or 40)
         school_name = str(request.data.get("school_name") or "").strip()
         lesson_date = str(request.data.get("lesson_date") or "").strip()
@@ -2090,25 +2104,7 @@ class LessonPlanAIDraftView(APIView):
             grade_label=grade_label_input,
             classroom=classroom,
         )
-        sub_strand = (
-            CurriculumSubStrand.objects.select_related("strand", "strand__area")
-            .filter(pk=sub_strand_id)
-            .first()
-            if sub_strand_id
-            else None
-        )
-        if not sub_strand and sub_strand_id not in (None, "", "null", "undefined"):
-            try:
-                matched_entry = (
-                    SchemeWeekEntry.objects.select_related("sub_strand__strand__area")
-                    .filter(pk=int(sub_strand_id))
-                    .first()
-                )
-                if matched_entry and matched_entry.sub_strand:
-                    sub_strand = matched_entry.sub_strand
-            except (TypeError, ValueError):
-                pass
-
+        sub_strand = _resolve_sub_strand_with_fallback(request.data, area)
         if not sub_strand and area:
             sub_strand = (
                 CurriculumSubStrand.objects.select_related("strand", "strand__area")
@@ -2172,7 +2168,42 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
             qs = qs.filter(area_id=area_id)
         return qs.order_by("-id")
 
-    def perform_create(self, serializer):
+    def create(self, request, *args, **kwargs):
+        data = (
+            request.data.copy()
+            if hasattr(request.data, "copy")
+            else dict(request.data)
+        )
+        raw_sub_id = data.get("sub_strand")
+        if raw_sub_id not in (None, "", "null", "undefined"):
+            try:
+                if not CurriculumSubStrand.objects.filter(pk=int(raw_sub_id)).exists():
+                    data.pop("sub_strand", None)
+            except (TypeError, ValueError):
+                data.pop("sub_strand", None)
+
+        raw_entry_id = data.get("scheme_entry")
+        if raw_entry_id not in (None, "", "null", "undefined"):
+            try:
+                if not SchemeWeekEntry.objects.filter(pk=int(raw_entry_id)).exists():
+                    data.pop("scheme_entry", None)
+            except (TypeError, ValueError):
+                data.pop("scheme_entry", None)
+
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer, raw_request_data=data)
+
+        output_serializer = self.get_serializer(serializer.instance)
+        headers = self.get_success_headers(output_serializer.data)
+        return Response(
+            output_serializer.data,
+            status=status.HTTP_201_CREATED,
+            headers=headers,
+        )
+
+    def perform_create(self, serializer, raw_request_data=None):
+        req_data = raw_request_data if raw_request_data is not None else self.request.data
         teacher = _get_teacher(self.request.user)
         if not teacher and not self.request.user.is_staff:
             raise PermissionDenied(
@@ -2180,17 +2211,38 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
             )
 
         classroom = serializer.validated_data.get("classroom")
-        area = serializer.validated_data.get("area")
-        if not area:
-            area = _resolve_or_create_area(
-                area_id=self.request.data.get("area"),
-                area_name=self.request.data.get("area_name", ""),
-                grade_label=self.request.data.get("grade_label", ""),
-                classroom=classroom,
-            )
-        else:
+        area = serializer.validated_data.get("area") or _resolve_or_create_area(
+            area_id=req_data.get("area"),
+            area_name=req_data.get("area_name", ""),
+            grade_label=req_data.get("grade_label", ""),
+            classroom=classroom,
+        )
+        if area:
             _seed_default_strands_for_area(area)
-        serializer.save(teacher=teacher, area=area)
+
+        sub_strand = _resolve_sub_strand_with_fallback(
+            req_data,
+            area,
+            serializer_sub=serializer.validated_data.get("sub_strand"),
+        )
+        if not area and sub_strand and getattr(sub_strand, "strand", None):
+            area = getattr(sub_strand.strand, "area", None)
+
+        topic_val = (
+            serializer.validated_data.get("topic_or_work_done")
+            or req_data.get("topic")
+            or req_data.get("sub_strand_title")
+            or (sub_strand.title if sub_strand else "")
+            or "Lesson Covered"
+        ).strip()
+
+        instance = serializer.save(
+            teacher=teacher,
+            area=area,
+            sub_strand=sub_strand,
+            topic_or_work_done=topic_val,
+        )
+        serializer.instance = instance
 
 
 class RecordOfWorkDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -2236,12 +2288,19 @@ class LearnerProgressBulkView(APIView):
         roster = []
         for st in students:
             rec = existing_map.get(st.id)
-            u = st.user
+            u = getattr(st, "user", None)
             full_name = (
                 " ".join(
-                    p for p in [u.first_name, st.surname, u.last_name] if p
+                    p
+                    for p in [
+                        getattr(u, "first_name", ""),
+                        getattr(st, "surname", ""),
+                        getattr(u, "last_name", ""),
+                    ]
+                    if p
                 ).strip()
-                or u.username
+                or getattr(u, "username", "")
+                or f"Learner #{st.id}"
             )
             roster.append(
                 {

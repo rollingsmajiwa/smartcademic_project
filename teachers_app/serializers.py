@@ -126,11 +126,11 @@ class TeacherAttendanceSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def get_teacher_name(self, obj):
-        if not obj.teacher:
+        if not obj.teacher or not getattr(obj.teacher, 'user', None):
             return "Unknown Teacher"
         parts = [
             obj.teacher.user.first_name,
-            obj.teacher.surname,
+            getattr(obj.teacher, 'surname', ''),
             obj.teacher.user.last_name,
         ]
         return " ".join(p for p in parts if p)
@@ -385,6 +385,10 @@ class LessonPlanSerializer(serializers.ModelSerializer):
             'created_at',
         ]
         read_only_fields = ['teacher', 'roll_total', 'created_at']
+        extra_kwargs = {
+            'learning_objectives': {'required': False, 'allow_blank': True},
+            'area': {'required': False, 'allow_null': True},
+        }
 
     def get_area_name(self, obj):
         if obj.area_id and getattr(obj.area, 'name', ''):
@@ -435,6 +439,10 @@ class RecordOfWorkEntrySerializer(serializers.ModelSerializer):
             'created_at',
         ]
         read_only_fields = ['teacher', 'approved_by', 'approved_at', 'created_at']
+        extra_kwargs = {
+            'area': {'required': False},
+            'topic_or_work_done': {'required': False, 'allow_blank': True},
+        }
 
     def get_is_verified(self, obj):
         return bool(obj.approved_at or obj.approved_by_id)
@@ -467,6 +475,10 @@ class LearnerProgressRecordSerializer(serializers.ModelSerializer):
         ]
 
     def get_student_name(self, obj):
-        u = obj.student.user
-        parts = [u.first_name, obj.student.surname, u.last_name]
-        return " ".join(p for p in parts if p).strip() or u.username
+        u = getattr(obj.student, 'user', None)
+        parts = [
+            getattr(u, 'first_name', ''),
+            getattr(obj.student, 'surname', ''),
+            getattr(u, 'last_name', ''),
+        ]
+        return " ".join(p for p in parts if p).strip() or getattr(u, 'username', '') or f"Learner #{obj.student.id}"
