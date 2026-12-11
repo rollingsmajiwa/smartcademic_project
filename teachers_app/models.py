@@ -288,17 +288,45 @@ class SchemeWeekEntry(models.Model):
 class LessonPlan(models.Model):
     teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE, related_name="lesson_plans")
     classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE, related_name="lesson_plans")
+    area = models.ForeignKey(
+        CurriculumArea, on_delete=models.SET_NULL, null=True, blank=True, related_name="lesson_plans"
+    )
     scheme_entry = models.ForeignKey(
         SchemeWeekEntry, on_delete=models.SET_NULL, null=True, blank=True, related_name="lesson_plans"
     )
     sub_strand = models.ForeignKey(
         CurriculumSubStrand, on_delete=models.SET_NULL, null=True, blank=True
     )
+
+    # Administrative & Teacher Details
+    school_name = models.CharField(max_length=180, blank=True, default="")
     lesson_date = models.DateField(default=timezone.localdate)
-    duration_minutes = models.PositiveSmallIntegerField(default=35)
+    time_slot = models.CharField(max_length=60, blank=True, default="")
+    duration_minutes = models.PositiveSmallIntegerField(default=40)
+    academic_year = models.PositiveIntegerField(default=2026)
+    grade_label = models.CharField(max_length=40, blank=True, default="")
+    term = models.CharField(max_length=16, blank=True, default="T1")
+    teacher_name = models.CharField(max_length=140, blank=True, default="")
+    tsc_number = models.CharField(max_length=50, blank=True, default="")
+    roll_boys = models.PositiveSmallIntegerField(default=0)
+    roll_girls = models.PositiveSmallIntegerField(default=0)
+
+    # Curriculum & Lesson Flow Sections
+    strand_title = models.CharField(max_length=180, blank=True, default="")
+    sub_strand_title = models.CharField(max_length=200, blank=True, default="")
     learning_objectives = models.TextField()
+    key_inquiry_question = models.TextField(blank=True, default="")
+    learning_resources = models.TextField(blank=True, default="")
     introduction = models.TextField(blank=True, default="")
+    step_1 = models.TextField(blank=True, default="")
+    step_2 = models.TextField(blank=True, default="")
+    step_3 = models.TextField(blank=True, default="")
     lesson_development = models.TextField(blank=True, default="")
+    conclusion = models.TextField(blank=True, default="")
+    extended_activity = models.TextField(blank=True, default="")
+    reflection = models.TextField(blank=True, default="")
+
+    # Legacy combined fields retained for backward compatibility
     conclusion_and_reflection = models.TextField(blank=True, default="")
     resources_and_notes = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -306,8 +334,13 @@ class LessonPlan(models.Model):
     class Meta:
         ordering = ["-lesson_date", "-id"]
 
+    @property
+    def roll_total(self) -> int:
+        return int(self.roll_boys or 0) + int(self.roll_girls or 0)
+
     def __str__(self):
-        return f"Lesson Plan: {self.sub_strand or self.classroom.name} ({self.lesson_date})"
+        label = self.sub_strand_title or (self.sub_strand.title if self.sub_strand else self.classroom.name)
+        return f"Lesson Plan: {label} ({self.lesson_date})"
 
 
 class RecordOfWorkEntry(models.Model):

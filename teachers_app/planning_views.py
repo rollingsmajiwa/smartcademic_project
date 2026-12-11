@@ -512,6 +512,28 @@ def _format_roman_term(term_code: str) -> str:
     return mapping.get(str(term_code or "").strip().upper(), str(term_code or ""))
 
 
+def _format_term_word(term_code: str) -> str:
+    mapping = {"T1": "One", "T2": "Two", "T3": "Three"}
+    clean = str(term_code or "").strip()
+    return mapping.get(clean.upper(), clean or "One")
+
+
+def _extract_grade_number(grade_label: str) -> str:
+    raw = str(grade_label or "").strip()
+    m = re.match(r"^(?:Grade|Grd|G)\s*([1-9])$", raw, flags=re.I)
+    return m.group(1) if m else raw
+
+
+def _format_date_dmy(date_val) -> str:
+    if not date_val:
+        return ""
+    if hasattr(date_val, "strftime"):
+        return date_val.strftime("%d/%m/%Y")
+    s = str(date_val).strip()
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})$", s)
+    return f"{m.group(3)}/{m.group(2)}/{m.group(1)}" if m else s
+
+
 def _strip_curriculum_numbering(label: str) -> str:
     cleaned = re.sub(
         r"^(?:\d+(?:\.\d+)*\s+|\([A-Za-z0-9\s]+\)\s*)+",
@@ -532,7 +554,7 @@ def _clean_topic_label(sub_title: str, fallback: str = "") -> str:
 def _format_sample_outcomes(
     raw_outcomes: str, sub_title: str, fallback_topic: str = ""
 ) -> str:
-    header = "By the end of the lesson, the learner should be able to:"
+    header = "By the end of the sub strand, the learner should be able to:"
     topic = _clean_topic_label(sub_title, fallback_topic)
     text = (raw_outcomes or "").strip()
 
@@ -547,7 +569,7 @@ def _format_sample_outcomes(
             flags=re.I,
         ):
             continue
-        m = re.match(r"^(?:[a-z]|[1-9])\)\s*(.+)$", s, flags=re.I)
+        m = re.match(r"^(?:[a-z]|[1-9])[.)]\s*(.+)$", s, flags=re.I)
         if m:
             item_lines.append(m.group(1).strip().rstrip(",;.") + ",")
         else:
@@ -570,6 +592,35 @@ def _format_sample_outcomes(
         formatted_items.append(f"{letters[idx]}) {item_txt.rstrip(',;.')}{punct}")
 
     return f"{header}\n" + "\n".join(formatted_items)
+
+
+def _format_numbered_lesson_outcomes(raw_outcomes: str, topic: str) -> str:
+    clean_topic = _clean_topic_label(topic, "the sub strand")
+    parsed = []
+    for line in (raw_outcomes or "").splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if re.match(
+            r"^by the end of (?:the\s+)?(?:lesson|sub[\s-]*strand)\b.*$",
+            s,
+            flags=re.I,
+        ):
+            continue
+        m = re.match(r"^(?:[a-z]|[1-9])[.)]\s*(.+)$", s, flags=re.I)
+        item = (m.group(1) if m else s).strip().rstrip(",;.")
+        if item:
+            parsed.append(item[0].upper() + item[1:] + ".")
+
+    defaults = [
+        f"Identify and explain key concepts of {clean_topic}.",
+        f"Demonstrate and classify skills related to {clean_topic}.",
+        f"Appreciate the application of {clean_topic} in daily life.",
+    ]
+    items = parsed[:3]
+    while len(items) < 3:
+        items.append(defaults[len(items)])
+    return "\n".join(f"{i + 1}. {txt}" for i, txt in enumerate(items[:3]))
 
 
 def _format_inquiry_question(
@@ -763,7 +814,7 @@ def _build_revision_entry(scheme, day, week_num, lesson_num, first_sub):
         break_label="",
         sub_strand=first_sub,
         specific_learning_outcomes=(
-            "By the end of the lesson, the learner should be able to:\n"
+            "By the end of the sub strand, the learner should be able to:\n"
             f"a) recall key concepts and skills covered in previous {area_name} work,\n"
             f"b) complete guided revision tasks accurately to build readiness for the term,\n"
             "c) show confidence, focus, and willingness to participate in class revision."
@@ -1284,6 +1335,332 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
     return buf.getvalue()
 
 
+def _parse_lesson_steps(lesson_plan):
+    s1 = (getattr(lesson_plan, "step_1", "") or "").strip()
+    s2 = (getattr(lesson_plan, "step_2", "") or "").strip()
+    s3 = (getattr(lesson_plan, "step_3", "") or "").strip()
+    dev = (getattr(lesson_plan, "lesson_development", "") or "").strip()
+    if not (s1 or s2 or s3) and dev:
+        m1 = re.search(r"step\s*1\s*:\s*([\s\S]*?)(?=\n\s*step\s*2\s*:|$)", dev, re.I)
+        m2 = re.search(r"step\s*2\s*:\s*([\s\S]*?)(?=\n\s*step\s*3\s*:|$)", dev, re.I)
+        m3 = re.search(r"step\s*3\s*:\s*([\s\S]*?)$", dev, re.I)
+        if m1 or m2 or m3:
+            s1 = (m1.group(1) if m1 else "").strip()
+            s2 = (m2.group(1) if m2 else "").strip()
+            s3 = (m3.group(1) if m3 else "").strip()
+        else:
+            s1 = dev
+    return s1, s2, s3
+
+
+def _build_lesson_plan_docx_bytes(
+    lesson_plan,
+    school_name="",
+    teacher_name="",
+    tsc_number="",
+    time_slot="",
+):
+    document = docx.Document()
+    section = document.sections[0]
+    section.top_margin = Inches(0.55)
+    section.bottom_margin = Inches(0.55)
+    section.left_margin = Inches(0.65)
+    section.right_margin = Inches(0.65)
+
+    classroom = getattr(lesson_plan, "classroom", None)
+    sub_strand = getattr(lesson_plan, "sub_strand", None)
+    strand = getattr(sub_strand, "strand", None) if sub_strand else None
+    area = getattr(lesson_plan, "area", None) or getattr(strand, "area", None)
+
+    teacher_obj = getattr(lesson_plan, "teacher", None)
+    teacher_user = getattr(teacher_obj, "user", None) if teacher_obj else None
+
+    school_val = (
+        (school_name or "").strip()
+        or (getattr(lesson_plan, "school_name", "") or "").strip()
+        or "........................................"
+    )
+    date_val = _format_date_dmy(getattr(lesson_plan, "lesson_date", ""))
+    learning_area_val = (
+        (getattr(area, "name", "") or "").strip()
+        or "Learning Area"
+    )
+    time_val = (
+        (time_slot or "").strip()
+        or (getattr(lesson_plan, "time_slot", "") or "").strip()
+        or f"{getattr(lesson_plan, 'duration_minutes', 40)} mins"
+    )
+    year_val = str(
+        getattr(lesson_plan, "academic_year", "")
+        or getattr(getattr(lesson_plan, "lesson_date", None), "year", "")
+        or timezone.localdate().year
+    )
+    grade_raw = (
+        (getattr(lesson_plan, "grade_label", "") or "").strip()
+        or (getattr(area, "grade_label", "") or "").strip()
+        or (getattr(classroom, "name", "") or "").strip()
+    )
+    grade_val = _extract_grade_number(grade_raw)
+    term_val = _format_term_word(getattr(lesson_plan, "term", "T1"))
+
+    teacher_val = (
+        (teacher_name or "").strip()
+        or (getattr(lesson_plan, "teacher_name", "") or "").strip()
+        or (getattr(teacher_obj, "name", "") or "").strip()
+        or (
+            getattr(teacher_user, "get_full_name", lambda: "")()
+            if teacher_user
+            else ""
+        )
+        or "........................................"
+    )
+    tsc_val = (
+        (tsc_number or "").strip()
+        or (getattr(lesson_plan, "tsc_number", "") or "").strip()
+        or (getattr(teacher_obj, "tsc_number", "") or "").strip()
+        or "...................."
+    )
+
+    boys = int(getattr(lesson_plan, "roll_boys", 0) or 0)
+    girls = int(getattr(lesson_plan, "roll_girls", 0) or 0)
+    if boys == 0 and girls == 0 and classroom:
+        roster_qs = StudentProfile.objects.filter(classroom=classroom)
+        if roster_qs.exists():
+            boys = roster_qs.filter(gender__iexact="Male").count()
+            girls = roster_qs.filter(gender__iexact="Female").count()
+            if boys == 0 and girls == 0:
+                boys = roster_qs.count()
+    total_roll = boys + girls
+
+    strand_val = (
+        (getattr(lesson_plan, "strand_title", "") or "").strip()
+        or _strip_curriculum_numbering(getattr(strand, "title", "") or "")
+        or learning_area_val
+    )
+    sub_strand_val = (
+        (getattr(lesson_plan, "sub_strand_title", "") or "").strip()
+        or _strip_curriculum_numbering(getattr(sub_strand, "title", "") or "")
+        or learning_area_val
+    )
+    outcomes_val = _format_numbered_lesson_outcomes(
+        getattr(lesson_plan, "learning_objectives", "") or "",
+        sub_strand_val,
+    )
+    kiq_val = (
+        (getattr(lesson_plan, "key_inquiry_question", "") or "").strip()
+        or (getattr(sub_strand, "key_inquiry_questions", "") or "").strip()
+        or f"How do the properties and applications of {sub_strand_val} relate to everyday life?"
+    )
+    resources_val = (
+        (getattr(lesson_plan, "learning_resources", "") or "").strip()
+        or (getattr(lesson_plan, "resources_and_notes", "") or "").strip()
+        or f"Charts, realia/models, approved {grade_raw} {learning_area_val} Learner's Book, laptop/projector displaying visuals on {sub_strand_val}.".strip()
+    )
+    intro_val = (getattr(lesson_plan, "introduction", "") or "").strip()
+
+    step1_val, step2_val, step3_val = _parse_lesson_steps(lesson_plan)
+
+    conclusion_val = (getattr(lesson_plan, "conclusion", "") or "").strip()
+    extended_val = (getattr(lesson_plan, "extended_activity", "") or "").strip()
+    reflection_val = (getattr(lesson_plan, "reflection", "") or "").strip()
+
+    legacy_cr = (getattr(lesson_plan, "conclusion_and_reflection", "") or "").strip()
+    if not conclusion_val and not extended_val and legacy_cr:
+        ext_m = re.search(r"extended\s*activity\s*:\s*([\s\S]*?)$", legacy_cr, re.I)
+        conc_m = re.search(
+            r"conclusion\s*:\s*([\s\S]*?)(?=\n\s*extended\s*activity\s*:|$)",
+            legacy_cr,
+            re.I,
+        )
+        if conc_m or ext_m:
+            conclusion_val = (conc_m.group(1) if conc_m else "").strip()
+            extended_val = (ext_m.group(1) if ext_m else "").strip()
+        else:
+            conclusion_val = legacy_cr
+
+    title_p = document.add_paragraph()
+    title_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    title_p.paragraph_format.space_before = Pt(0)
+    title_p.paragraph_format.space_after = Pt(6)
+    r_title = title_p.add_run("LESSON PLAN")
+    r_title.bold = True
+    r_title.font.size = Pt(13)
+    r_title.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+    tbl = document.add_table(rows=6, cols=4)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _set_table_borders(tbl)
+    col_widths = [Inches(1.80), Inches(1.80), Inches(1.80), Inches(1.80)]
+    for row in tbl.rows:
+        _prevent_row_split(row)
+        for idx, w in enumerate(col_widths):
+            row.cells[idx].width = w
+            row.cells[idx].vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+            _set_cell_margins(row.cells[idx], top=55, bottom=55, left=90, right=90)
+
+    def write_pair(p, lbl, val, bold_val=False, size=9.5):
+        p.paragraph_format.space_before = Pt(0)
+        p.paragraph_format.space_after = Pt(0)
+        rl = p.add_run(lbl)
+        rl.bold = True
+        rl.font.size = Pt(size)
+        rl.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+        rv = p.add_run(val or "")
+        rv.bold = bold_val
+        rv.font.size = Pt(size)
+        rv.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+    r0 = tbl.cell(0, 0).merge(tbl.cell(0, 3))
+    _set_cell_bg(r0, "E8EEF5")
+    write_pair(r0.paragraphs[0], "Administrative Details", "")
+
+    c1l = tbl.cell(1, 0).merge(tbl.cell(1, 1))
+    c1r = tbl.cell(1, 2).merge(tbl.cell(1, 3))
+    write_pair(c1l.paragraphs[0], "School: ", school_val)
+    write_pair(c1r.paragraphs[0], "Date: ", date_val)
+
+    c2l = tbl.cell(2, 0).merge(tbl.cell(2, 1))
+    c2r = tbl.cell(2, 2).merge(tbl.cell(2, 3))
+    write_pair(c2l.paragraphs[0], "Learning Area: ", learning_area_val)
+    write_pair(c2r.paragraphs[0], "Time: ", time_val)
+
+    c3l = tbl.cell(3, 0).merge(tbl.cell(3, 1))
+    c3r = tbl.cell(3, 2).merge(tbl.cell(3, 3))
+    write_pair(c3l.paragraphs[0], "Year: ", year_val)
+    write_pair(c3r.paragraphs[0], "Grade: ", grade_val)
+
+    c4 = tbl.cell(4, 0).merge(tbl.cell(4, 3))
+    write_pair(c4.paragraphs[0], "Term: ", term_val)
+
+    c5l = tbl.cell(5, 0).merge(tbl.cell(5, 1))
+    c5r = tbl.cell(5, 2).merge(tbl.cell(5, 3))
+
+    p_tl = c5l.paragraphs[0]
+    write_pair(p_tl, "Teacher's Details", "")
+    p_tn = c5l.add_paragraph()
+    write_pair(p_tn, "Name: ", teacher_val)
+    p_tt = c5l.add_paragraph()
+    write_pair(p_tt, "TSC No: ", tsc_val)
+
+    p_rl = c5r.paragraphs[0]
+    write_pair(p_rl, "Roll", "")
+    p_rb = c5r.add_paragraph()
+    write_pair(p_rb, "Boys: ", str(boys))
+    p_rg = c5r.add_paragraph()
+    write_pair(p_rg, "Girls: ", str(girls))
+    p_rt = c5r.add_paragraph()
+    write_pair(p_rt, "Total: ", str(total_roll))
+
+    def add_lp_section(heading, body, space_before=6):
+        ph = document.add_paragraph()
+        ph.paragraph_format.space_before = Pt(space_before)
+        ph.paragraph_format.space_after = Pt(1)
+        rh = ph.add_run(heading)
+        rh.bold = True
+        rh.font.size = Pt(10)
+        rh.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+        pb = document.add_paragraph()
+        pb.paragraph_format.space_before = Pt(0)
+        pb.paragraph_format.space_after = Pt(2)
+        rb = pb.add_run(body or "")
+        rb.font.size = Pt(9.5)
+        rb.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+    add_lp_section("Strand:", strand_val, space_before=8)
+    add_lp_section("Sub- strand:", sub_strand_val, space_before=4)
+    add_lp_section("Lesson learning outcomes:", outcomes_val, space_before=4)
+    add_lp_section("Key Inquiry Question:", kiq_val, space_before=4)
+    add_lp_section("Learning Resources:", resources_val, space_before=4)
+    add_lp_section("Introduction", intro_val, space_before=6)
+
+    pdev = document.add_paragraph()
+    pdev.paragraph_format.space_before = Pt(6)
+    pdev.paragraph_format.space_after = Pt(2)
+    rdev = pdev.add_run("Lesson Development:")
+    rdev.bold = True
+    rdev.font.size = Pt(10)
+    rdev.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+    for step_lbl, step_txt in [
+        ("Step1:", step1_val),
+        ("Step 2:", step2_val),
+        ("Step 3:", step3_val),
+    ]:
+        psh = document.add_paragraph()
+        psh.paragraph_format.space_before = Pt(2)
+        psh.paragraph_format.space_after = Pt(1)
+        rsh = psh.add_run(step_lbl)
+        rsh.bold = True
+        rsh.font.size = Pt(9.5)
+        rsh.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+        psb = document.add_paragraph()
+        psb.paragraph_format.space_before = Pt(0)
+        psb.paragraph_format.space_after = Pt(2)
+        rsb = psb.add_run(step_txt or "")
+        rsb.font.size = Pt(9.5)
+        rsb.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+    add_lp_section("Conclusion", conclusion_val, space_before=6)
+    add_lp_section("Extended Activity", extended_val, space_before=4)
+    add_lp_section("Reflection", reflection_val, space_before=4)
+
+    buf = BytesIO()
+    document.save(buf)
+    buf.seek(0)
+    return buf.getvalue()
+
+
+class LessonPlanDocxExportView(APIView):
+    """Exports a saved Lesson Plan as a Word (.docx) document matching CBC layout."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        if not HAS_DOCX:
+            return Response(
+                {
+                    "detail": "python-docx is not installed on the server. Install python-docx to export .docx files."
+                },
+                status=status.HTTP_501_NOT_IMPLEMENTED,
+            )
+
+        lesson_plan = get_object_or_404(
+            LessonPlan.objects.select_related(
+                "teacher__user", "classroom", "area", "sub_strand__strand"
+            ),
+            pk=pk,
+        )
+
+        qp = request.query_params
+        docx_bytes = _build_lesson_plan_docx_bytes(
+            lesson_plan,
+            school_name=qp.get("school_name", ""),
+            teacher_name=qp.get("teacher_name", ""),
+            tsc_number=qp.get("tsc_number", ""),
+            time_slot=qp.get("time_slot", ""),
+        )
+
+        topic_slug = re.sub(
+            r"[^a-z0-9]+",
+            "-",
+            (
+                lesson_plan.sub_strand_title
+                or (lesson_plan.sub_strand.title if lesson_plan.sub_strand else "")
+                or "lesson-plan"
+            ).lower(),
+        ).strip("-")
+        filename = f"{topic_slug or 'lesson-plan'}.docx"
+
+        response = HttpResponse(
+            docx_bytes,
+            content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
+
+
 class SchemeOfWorkDocxExportView(APIView):
     """Exports a generated Scheme of Work as a Word (.docx) document matching template layout."""
 
@@ -1472,7 +1849,7 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         qs = LessonPlan.objects.select_related(
-            "teacher__user", "classroom", "sub_strand"
+            "teacher__user", "classroom", "area", "sub_strand__strand"
         )
         teacher = _get_teacher(self.request.user)
         if teacher and not self.request.user.is_staff:
@@ -1480,6 +1857,9 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
         classroom_id = self.request.query_params.get("classroom")
         if classroom_id:
             qs = qs.filter(classroom_id=classroom_id)
+        area_id = self.request.query_params.get("area")
+        if area_id:
+            qs = qs.filter(area_id=area_id)
         return qs.order_by("-id")
 
     def perform_create(self, serializer):
@@ -1488,18 +1868,83 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
             raise PermissionDenied(
                 "Authenticated user does not have a Teacher profile."
             )
+        classroom = serializer.validated_data.get("classroom")
         entry = serializer.validated_data.get("scheme_entry")
         sub_strand = serializer.validated_data.get("sub_strand") or (
             entry.sub_strand if entry else None
         )
-        objectives = serializer.validated_data.get("learning_objectives") or (
+        area = serializer.validated_data.get("area") or _resolve_or_create_area(
+            area_id=self.request.data.get("area"),
+            area_name=self.request.data.get("area_name", ""),
+            grade_label=self.request.data.get("grade_label", ""),
+            classroom=classroom,
+        )
+        if not area and sub_strand and getattr(sub_strand, "strand", None):
+            area = getattr(sub_strand.strand, "area", None)
+
+        topic_title = (
+            serializer.validated_data.get("sub_strand_title")
+            or _strip_curriculum_numbering(getattr(sub_strand, "title", "") or "")
+            or (getattr(area, "name", "") if area else "")
+            or "the sub strand"
+        )
+        strand_title = (
+            serializer.validated_data.get("strand_title")
+            or _strip_curriculum_numbering(
+                getattr(getattr(sub_strand, "strand", None), "title", "") or ""
+            )
+            or (getattr(area, "name", "") if area else "")
+        )
+
+        raw_objectives = serializer.validated_data.get("learning_objectives") or (
             entry.specific_learning_outcomes if entry else ""
         )
+        formatted_objectives = _format_numbered_lesson_outcomes(
+            raw_objectives, topic_title
+        )
+
+        step_1 = (serializer.validated_data.get("step_1") or "").strip()
+        step_2 = (serializer.validated_data.get("step_2") or "").strip()
+        step_3 = (serializer.validated_data.get("step_3") or "").strip()
+        dev_raw = (serializer.validated_data.get("lesson_development") or "").strip()
+        if not dev_raw and (step_1 or step_2 or step_3):
+            dev_raw = (
+                f"Step 1:\n{step_1}\n\n"
+                f"Step 2:\n{step_2}\n\n"
+                f"Step 3:\n{step_3}"
+            )
+
+        conclusion = (serializer.validated_data.get("conclusion") or "").strip()
+        extended_activity = (
+            serializer.validated_data.get("extended_activity") or ""
+        ).strip()
+        combined_cr = (
+            serializer.validated_data.get("conclusion_and_reflection") or ""
+        ).strip()
+        if not combined_cr and (conclusion or extended_activity):
+            combined_cr = (
+                f"Conclusion:\n{conclusion}\n\n"
+                f"Extended Activity:\n{extended_activity}"
+            )
+
+        resources_val = (
+            serializer.validated_data.get("learning_resources")
+            or serializer.validated_data.get("resources_and_notes")
+            or ""
+        ).strip()
+
         serializer.save(
             teacher=teacher,
+            classroom=classroom,
+            area=area,
             sub_strand=sub_strand,
-            learning_objectives=objectives
-            or "By the end of the lesson, the learner should be able to:\na) identify key concepts,\nb) demonstrate skills,\nc) appreciate relevance in daily life.",
+            strand_title=strand_title,
+            sub_strand_title=topic_title,
+            learning_objectives=formatted_objectives,
+            learning_resources=resources_val,
+            resources_and_notes=resources_val,
+            lesson_development=dev_raw,
+            conclusion_and_reflection=combined_cr,
         )
 
 
@@ -1507,7 +1952,7 @@ class LessonPlanDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = LessonPlanSerializer
     queryset = LessonPlan.objects.select_related(
-        "teacher__user", "classroom", "sub_strand"
+        "teacher__user", "classroom", "area", "sub_strand__strand"
     )
 
 
@@ -1520,8 +1965,16 @@ class LessonPlanAIDraftView(APIView):
         area_name_input = str(request.data.get("area_name") or "").strip()
         grade_label_input = str(request.data.get("grade_label") or "").strip()
         sub_strand_id = request.data.get("sub_strand")
-        duration = int(request.data.get("duration_minutes") or 35)
+        duration = int(request.data.get("duration_minutes") or 40)
         school_name = str(request.data.get("school_name") or "").strip()
+        lesson_date = str(request.data.get("lesson_date") or "").strip()
+        time_slot = str(request.data.get("time_slot") or "").strip()
+        academic_year = request.data.get("academic_year") or timezone.localdate().year
+        term = str(request.data.get("term") or "T1").strip()
+        teacher_name = str(request.data.get("teacher_name") or "").strip()
+        tsc_number = str(request.data.get("tsc_number") or "").strip()
+        roll_boys = int(request.data.get("roll_boys") or 0)
+        roll_girls = int(request.data.get("roll_girls") or 0)
 
         classroom = (
             Classroom.objects.filter(pk=classroom_id).first()
@@ -1573,6 +2026,14 @@ class LessonPlanAIDraftView(APIView):
             ),
             duration_minutes=duration,
             school_name=school_name,
+            lesson_date=lesson_date,
+            time_slot=time_slot,
+            academic_year=academic_year,
+            term=term,
+            teacher_name=teacher_name,
+            tsc_number=tsc_number,
+            roll_boys=roll_boys,
+            roll_girls=roll_girls,
         )
         return Response(result, status=status.HTTP_200_OK)
 
@@ -1672,6 +2133,7 @@ class LearnerProgressBulkView(APIView):
                     "student_id": st.id,
                     "student_name": full_name,
                     "admission_number": st.admission_number,
+                    "gender": getattr(st, "gender", "") or "",
                     "rating_or_level": rec.rating_or_level if rec else "ME",
                     "score_percent": (
                         str(rec.score_percent)

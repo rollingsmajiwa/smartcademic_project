@@ -58,16 +58,36 @@ MIME_BY_EXT = {
 LESSON_DRAFT_SCHEMA = {
     "type": "object",
     "properties": {
+        "strand": {"type": "string"},
+        "sub_strand": {"type": "string"},
         "learning_objectives": {"type": "string"},
+        "key_inquiry_question": {"type": "string"},
+        "learning_resources": {"type": "string"},
         "introduction": {"type": "string"},
+        "step_1": {"type": "string"},
+        "step_2": {"type": "string"},
+        "step_3": {"type": "string"},
         "lesson_development": {"type": "string"},
+        "conclusion": {"type": "string"},
+        "extended_activity": {"type": "string"},
+        "reflection": {"type": "string"},
         "conclusion_and_reflection": {"type": "string"},
         "resources_and_notes": {"type": "string"},
     },
     "required": [
+        "strand",
+        "sub_strand",
         "learning_objectives",
+        "key_inquiry_question",
+        "learning_resources",
         "introduction",
+        "step_1",
+        "step_2",
+        "step_3",
         "lesson_development",
+        "conclusion",
+        "extended_activity",
+        "reflection",
         "conclusion_and_reflection",
         "resources_and_notes",
     ],
@@ -248,6 +268,56 @@ def generate_json_response(
     raise AIServiceError("The AI service is unavailable.", 502)
 
 
+def _format_numbered_lesson_outcomes(raw_outcomes: str, topic: str) -> str:
+    """Format lesson learning outcomes as 1., 2., 3. matching the standard CBC lesson plan table."""
+    lines = []
+    for line in (raw_outcomes or "").splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if re.match(
+            r"^by the end of (?:the\s+)?(?:lesson|sub[\s-]*strand)\b.*$",
+            s,
+            flags=re.I,
+        ):
+            continue
+        m = re.match(r"^(?:[a-z]|[1-9])[.)]\s*(.+)$", s, flags=re.I)
+        item = (m.group(1) if m else s).strip().rstrip(",;.")
+        if item:
+            lines.append(item[0].upper() + item[1:] + ".")
+
+    items = lines[:3]
+    while len(items) < 3:
+        if len(items) == 0:
+            items.append(f"Identify and explain key concepts of {topic}.")
+        elif len(items) == 1:
+            items.append(f"Demonstrate and classify skills related to {topic}.")
+        else:
+            items.append(f"Appreciate the application of {topic} in daily life.")
+
+    return "\n".join(f"{idx}. {txt}" for idx, txt in enumerate(items[:3], start=1))
+
+
+def _format_stepped_development(step_1: str, step_2: str, step_3: str) -> str:
+    return (
+        f"Step 1:\n{step_1.strip()}\n\n"
+        f"Step 2:\n{step_2.strip()}\n\n"
+        f"Step 3:\n{step_3.strip()}"
+    )
+
+
+def _format_term_word(term_code: str) -> str:
+    mapping = {"T1": "One", "T2": "Two", "T3": "Three"}
+    clean = str(term_code or "").strip()
+    return mapping.get(clean.upper(), clean or "One")
+
+
+def _extract_grade_number(grade_label: str) -> str:
+    clean = str(grade_label or "").strip()
+    m = re.match(r"^Grade\s*([1-9])$", clean, flags=re.I)
+    return m.group(1) if m else clean
+
+
 def build_fallback_lesson_draft(
     sub_strand_title: str = "",
     strand_title: str = "",
@@ -257,78 +327,129 @@ def build_fallback_lesson_draft(
     learning_outcomes: str = "",
     key_inquiry_questions: str = "",
     suggested_activities: str = "",
-    duration_minutes: int = 35,
+    duration_minutes: int = 40,
     school_name: str = "",
-) -> Dict[str, str]:
-    """Deterministic CBC lesson plan draft grounded in KICD curriculum metadata."""
-    area_title = area_name or "Learning Area"
-    class_title = class_name or "Class"
-    is_revision = "revision" in (sub_strand_title or "").lower() or "revision" in (
-        strand_title or ""
-    ).lower()
+    lesson_date: str = "",
+    time_slot: str = "",
+    academic_year: Any = "",
+    term: str = "T1",
+    teacher_name: str = "",
+    tsc_number: str = "",
+    roll_boys: int = 0,
+    roll_girls: int = 0,
+) -> Dict[str, Any]:
+    """Deterministic CBC lesson plan draft matching the standard Kenyan CBC Lesson Plan template."""
+    area_title = (area_name or "Learning Area").strip()
+    strand_label = (strand_title or area_title).strip()
+    topic = (sub_strand_title or area_title).strip()
+    is_revision = "revision" in topic.lower() or "revision" in strand_label.lower()
 
-    header_bits = [
-        item
-        for item in [
-            school_name.strip(),
-            f"{grade_label} {area_title}".strip(),
-            strand_title.strip(),
-            f"{duration_minutes} mins" if duration_minutes else "",
-        ]
-        if item
-    ]
-    resources = " • ".join(header_bits) or area_title
+    kiq = (key_inquiry_questions or "").strip() or (
+        f"What key concepts from previous {area_title} lessons apply to this term?"
+        if is_revision
+        else f"How do the properties and applications of {topic} relate to everyday life?"
+    )
 
     if is_revision:
-        objectives = (
+        objectives = _format_numbered_lesson_outcomes(
             learning_outcomes
-            or f"By the end of the {duration_minutes}-minute lesson, learners should:\n"
-            f"a) recall key concepts and skills from previous {area_title} work,\n"
-            f"b) complete revision tasks accurately,\n"
-            "c) show confidence and readiness for the term."
+            or (
+                f"Recall key concepts and skills from previous {area_title} work.\n"
+                "Complete guided revision tasks accurately.\n"
+                "Show confidence and readiness for the term."
+            ),
+            topic,
         )
+        learning_resources = (
+            f"Revision worksheets, charts, approved {grade_label or ''} {area_title} Learner's Book, whiteboard."
+        ).strip()
         introduction = (
-            f"Key Inquiry Question: {key_inquiry_questions}"
-            if key_inquiry_questions
-            else f"Welcome learners and recap key prior knowledge in {area_title}."
+            "The learner responds to the following question;\n"
+            f"Which key concepts from our previous {area_title} lessons do you remember?"
         )
-        development = (
-            suggested_activities
-            or "Guide learners through oral recap, structured revision exercises in pairs/groups, and targeted support for learners needing extra review."
+        step_1 = (
+            f"Learners observe summary charts or digital slides reviewing core {area_title} concepts. "
+            "This infuses digital literacy."
+        )
+        step_2 = (
+            "In pairs, learners work through structured revision tasks and classify key examples. "
+            "Learners are able to communicate and collaborate."
+        )
+        step_3 = (
+            "In pairs, learners present their revision conclusions and verify answers with teacher guidance."
         )
         conclusion = (
-            "Review revision responses together, highlight common errors to watch out for, and introduce upcoming term work."
+            f"Learners are guided in summarizing key takeaways and giving additional examples in {area_title}."
         )
-    elif sub_strand_title:
-        strand_label = strand_title or area_title
-        objectives = (
-            learning_outcomes
-            or f"By the end of the lesson, learners should demonstrate competence in {sub_strand_title}."
-        )
-        introduction = (
-            f"Key Inquiry Question: {key_inquiry_questions}"
-            if key_inquiry_questions
-            else f"Connect prior knowledge from {strand_label} to {sub_strand_title}."
-        )
-        development = (
-            suggested_activities
-            or f"Guide learners through structured group and individual tasks on {sub_strand_title}, offering targeted support to learners needing extra help and extension tasks for fast finishers."
-        )
-        conclusion = (
-            f"Summarize key points on {sub_strand_title}, check learner understanding through oral/observation prompts, and note next steps."
+        extended_activity = (
+            f"Learners to complete a short home review exercise on {area_title} with the help of a parent or guardian."
         )
     else:
-        objectives = f"Learners achieve key competencies for {area_title} ({class_title})."
-        introduction = f"Warm-up discussion and key inquiry question for {area_title}."
-        development = f"Structured CBC learning activities, pair/group work, and formative observation in {class_title}."
-        conclusion = "Summarize lesson outcomes and record learner progress."
+        objectives = _format_numbered_lesson_outcomes(learning_outcomes, topic)
+        learning_resources = (
+            f"Charts, realia/models, approved {grade_label or ''} {area_title} Learner's Book, "
+            f"laptop/projector displaying visuals on {topic}."
+        ).strip()
+        introduction = (
+            "The learner responds to the following question;\n"
+            f"What is the meaning of the term {topic.lower()}?"
+        )
+        activity_hint = (suggested_activities or "").strip()
+        step_1 = (
+            f"Learners observe a simulation, chart, or visual presentation displayed by the teacher on {topic}. "
+            "This infuses digital literacy."
+        )
+        step_2 = (
+            f"In pairs, learners carry out guided practical or classification activities on {topic}"
+            + (f" ({activity_hint[:140]})" if activity_hint else "")
+            + ". Learners are able to communicate and collaborate."
+        )
+        step_3 = (
+            f"In pairs, learners make conclusions from the observations made in the activity on {topic} "
+            "and share their findings with the class."
+        )
+        conclusion = (
+            f"Learners are guided in giving more real-life examples related to {topic}."
+        )
+        extended_activity = (
+            f"Learners to observe and classify examples of {topic} at home with the help of the guardian."
+        )
+
+    lesson_development = _format_stepped_development(step_1, step_2, step_3)
+    total_roll = int(roll_boys or 0) + int(roll_girls or 0)
 
     return {
+        "administrative_details": {
+            "school": school_name.strip(),
+            "date": lesson_date,
+            "learning_area": area_title,
+            "time": time_slot.strip(),
+            "year": str(academic_year or ""),
+            "grade": _extract_grade_number(grade_label),
+            "term": _format_term_word(term),
+            "teacher_name": teacher_name.strip(),
+            "tsc_no": tsc_number.strip(),
+            "roll": {
+                "boys": int(roll_boys or 0),
+                "girls": int(roll_girls or 0),
+                "total": total_roll,
+            },
+        },
+        "strand": strand_label,
+        "sub_strand": topic,
         "learning_objectives": objectives,
+        "key_inquiry_question": kiq,
+        "learning_resources": learning_resources,
         "introduction": introduction,
-        "lesson_development": development,
-        "conclusion_and_reflection": conclusion,
-        "resources_and_notes": resources,
+        "step_1": step_1,
+        "step_2": step_2,
+        "step_3": step_3,
+        "lesson_development": lesson_development,
+        "conclusion": conclusion,
+        "extended_activity": extended_activity,
+        "reflection": "",
+        "conclusion_and_reflection": f"Conclusion:\n{conclusion}\n\nExtended Activity:\n{extended_activity}",
+        "resources_and_notes": learning_resources,
     }
 
 
@@ -342,11 +463,19 @@ def generate_lesson_plan_draft(
     learning_outcomes: str = "",
     key_inquiry_questions: str = "",
     suggested_activities: str = "",
-    duration_minutes: int = 35,
+    duration_minutes: int = 40,
     school_name: str = "",
+    lesson_date: str = "",
+    time_slot: str = "",
+    academic_year: Any = "",
+    term: str = "T1",
+    teacher_name: str = "",
+    tsc_number: str = "",
+    roll_boys: int = 0,
+    roll_girls: int = 0,
 ) -> Dict[str, Any]:
     """
-    Generate a CBC lesson plan draft from KICD sub-strand details.
+    Generate a CBC lesson plan draft following the standard Kenyan CBC Lesson Plan format.
     Returns {"draft": {...}, "ai_assisted": bool, "note": optional str}.
     """
     fallback = build_fallback_lesson_draft(
@@ -360,14 +489,32 @@ def generate_lesson_plan_draft(
         suggested_activities=suggested_activities,
         duration_minutes=duration_minutes,
         school_name=school_name,
+        lesson_date=lesson_date,
+        time_slot=time_slot,
+        academic_year=academic_year,
+        term=term,
+        teacher_name=teacher_name,
+        tsc_number=tsc_number,
+        roll_boys=roll_boys,
+        roll_girls=roll_girls,
     )
 
     system_instruction = (
         "You are a Kenyan CBC lesson plan drafting assistant aligned with KICD curriculum designs. "
-        "Draft a practical, concise classroom lesson plan based strictly on the provided strand, "
-        "sub-strand, learning outcomes, key inquiry question, and suggested activities. If the lesson "
-        "is a revision lesson, keep the focus strictly on reviewing prior concepts and building readiness. "
-        "Include brief differentiated support for learners needing extra help and learners ready for extension."
+        "Format the lesson plan strictly following the official Kenyan CBC Lesson Plan structure:\n"
+        "- strand: exact Strand name\n"
+        "- sub_strand: exact Sub-strand name\n"
+        "- learning_objectives: exactly 3 numbered outcomes (1., 2., 3.) covering knowledge, skill, and attitude\n"
+        "- key_inquiry_question: a single clear inquiry question\n"
+        "- learning_resources: concrete classroom materials, realia, approved books, and digital media\n"
+        "- introduction: starts with 'The learner responds to the following question;' followed by an introductory question\n"
+        "- step_1: observation/digital media or demonstration activity noting the infused core competency (e.g., digital literacy)\n"
+        "- step_2: pair or group practical/classification activity noting communication and collaboration\n"
+        "- step_3: pair or group conclusion/presentation from observations made in Step 2\n"
+        "- lesson_development: combined 'Step 1:\\n...\\n\\nStep 2:\\n...\\n\\nStep 3:\\n...'\n"
+        "- conclusion: learners guided in giving more examples or summarizing key concepts\n"
+        "- extended_activity: home/community follow-up activity with the help of a parent or guardian\n"
+        "- reflection: leave empty string '' for post-lesson teacher entry."
     )
     prompt = (
         f"School: {school_name or 'Not specified'}\n"
@@ -388,10 +535,36 @@ def generate_lesson_plan_draft(
             LESSON_DRAFT_SCHEMA,
             temperature=0.3,
         )
-        merged = {
-            key: str(raw_draft.get(key) or fallback[key]).strip()
-            for key in fallback
-        }
+        merged = dict(fallback)
+        for key in (
+            "strand",
+            "sub_strand",
+            "learning_objectives",
+            "key_inquiry_question",
+            "learning_resources",
+            "introduction",
+            "step_1",
+            "step_2",
+            "step_3",
+            "conclusion",
+            "extended_activity",
+        ):
+            val = str(raw_draft.get(key) or "").strip()
+            if val:
+                merged[key] = val
+
+        merged["learning_objectives"] = _format_numbered_lesson_outcomes(
+            merged["learning_objectives"], merged["sub_strand"]
+        )
+        merged["lesson_development"] = _format_stepped_development(
+            merged["step_1"], merged["step_2"], merged["step_3"]
+        )
+        merged["reflection"] = ""
+        merged["conclusion_and_reflection"] = (
+            f"Conclusion:\n{merged['conclusion']}\n\nExtended Activity:\n{merged['extended_activity']}"
+        )
+        merged["resources_and_notes"] = merged["learning_resources"]
+
         return {"draft": merged, "ai_assisted": True}
     except AIServiceError as exc:
         logger.warning("AI lesson draft fallback used: %s", exc)

@@ -337,7 +337,10 @@ class SchemeOfWorkSerializer(serializers.ModelSerializer):
 
 class LessonPlanSerializer(serializers.ModelSerializer):
     classroom_name = serializers.CharField(source='classroom.name', read_only=True)
-    sub_strand_title = serializers.CharField(source='sub_strand.title', read_only=True)
+    area_name = serializers.SerializerMethodField()
+    strand_display = serializers.SerializerMethodField()
+    sub_strand_display = serializers.SerializerMethodField()
+    roll_total = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = LessonPlan
@@ -346,19 +349,60 @@ class LessonPlanSerializer(serializers.ModelSerializer):
             'teacher',
             'classroom',
             'classroom_name',
+            'area',
+            'area_name',
             'scheme_entry',
             'sub_strand',
-            'sub_strand_title',
+            'strand_display',
+            'sub_strand_display',
+            'school_name',
             'lesson_date',
+            'time_slot',
             'duration_minutes',
+            'academic_year',
+            'grade_label',
+            'term',
+            'teacher_name',
+            'tsc_number',
+            'roll_boys',
+            'roll_girls',
+            'roll_total',
+            'strand_title',
+            'sub_strand_title',
             'learning_objectives',
+            'key_inquiry_question',
+            'learning_resources',
             'introduction',
+            'step_1',
+            'step_2',
+            'step_3',
             'lesson_development',
+            'conclusion',
+            'extended_activity',
+            'reflection',
             'conclusion_and_reflection',
             'resources_and_notes',
             'created_at',
         ]
-        read_only_fields = ['teacher', 'created_at']
+        read_only_fields = ['teacher', 'roll_total', 'created_at']
+
+    def get_area_name(self, obj):
+        if obj.area_id and getattr(obj.area, 'name', ''):
+            return obj.area.name
+        strand = getattr(getattr(obj, 'sub_strand', None), 'strand', None)
+        area = getattr(strand, 'area', None)
+        return getattr(area, 'name', '') or ''
+
+    def get_strand_display(self, obj):
+        if (obj.strand_title or '').strip():
+            return obj.strand_title.strip()
+        strand = getattr(getattr(obj, 'sub_strand', None), 'strand', None)
+        return getattr(strand, 'title', '') or ''
+
+    def get_sub_strand_display(self, obj):
+        if (obj.sub_strand_title or '').strip():
+            return obj.sub_strand_title.strip()
+        return getattr(getattr(obj, 'sub_strand', None), 'title', '') or ''
 
 
 class RecordOfWorkEntrySerializer(serializers.ModelSerializer):
