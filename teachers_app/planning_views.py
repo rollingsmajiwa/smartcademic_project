@@ -1141,6 +1141,238 @@ def _repeat_header(row):
     row._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
 
 
+def _build_records_of_work_docx_bytes(
+    entries,
+    school_name="",
+    custom_title="",
+    teacher_name="",
+    tsc_number="",
+    academic_year="",
+    term_code="",
+    area_name="",
+    grade_label="",
+):
+    document = docx.Document()
+    section = document.sections[0]
+    section.orientation = WD_ORIENT.LANDSCAPE
+    section.page_width = Inches(11.69)
+    section.page_height = Inches(8.27)
+    section.top_margin = Inches(0.45)
+    section.bottom_margin = Inches(0.45)
+    section.left_margin = Inches(0.45)
+    section.right_margin = Inches(0.45)
+
+    first_entry = entries[0] if entries else None
+    first_area = getattr(first_entry, "area", None) if first_entry else None
+    first_classroom = getattr(first_entry, "classroom", None) if first_entry else None
+    first_teacher = getattr(first_entry, "teacher", None) if first_entry else None
+    first_user = getattr(first_teacher, "user", None) if first_teacher else None
+
+    resolved_area_name = (
+        (area_name or "").strip()
+        or (getattr(first_area, "name", "") or "").strip()
+        or "All Learning Areas"
+    )
+    resolved_grade = (
+        (grade_label or "").strip()
+        or (getattr(first_area, "grade_label", "") or "").strip()
+        or (getattr(first_classroom, "name", "") or "").strip()
+        or "................................."
+    )
+    resolved_year = (
+        str(academic_year or "").strip()
+        or str(
+            getattr(getattr(first_entry, "date_taught", None), "year", "")
+            or timezone.localdate().year
+        )
+    )
+    term_roman = _format_roman_term(term_code or "T1")
+    school_val = (school_name or "").strip() or "................................."
+    teacher_val = (
+        (teacher_name or "").strip()
+        or (getattr(first_teacher, "name", "") or "").strip()
+        or (getattr(first_user, "get_full_name", lambda: "")() if first_user else "")
+        or "................................."
+    )
+    tsc_val = (
+        (tsc_number or "").strip()
+        or (getattr(first_teacher, "tsc_number", "") or "").strip()
+        or "......................"
+    )
+    heading_text = (custom_title or "").strip() or "RECORD OF WORK COVERED"
+
+    tp = document.add_paragraph()
+    tp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    tp.paragraph_format.space_before = Pt(0)
+    tp.paragraph_format.space_after = Pt(4)
+    tr = tp.add_run(heading_text)
+    tr.bold = True
+    tr.font.size = Pt(12)
+    tr.font.color.rgb = RGBColor(0x1E, 0x3A, 0x8A)
+
+    meta_rows = [
+        ("Administrative Details", ""),
+        ("School", school_val),
+        ("Year", resolved_year),
+        ("Term", f"Term {term_roman}"),
+        ("Subject/Learning Area", resolved_area_name),
+        ("Grade / Class", resolved_grade),
+        (
+            "Teacher's Details",
+            f"Name: {teacher_val}          TSC: {tsc_val}          Signature: ......................",
+        ),
+    ]
+    meta_tbl = document.add_table(rows=len(meta_rows), cols=2)
+    meta_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _set_table_borders(meta_tbl)
+    meta_widths = [Inches(2.10), Inches(8.69)]
+    for m_idx, (label_txt, val_txt) in enumerate(meta_rows):
+        mrow = meta_tbl.rows[m_idx]
+        _prevent_row_split(mrow)
+        is_section_hdr = m_idx in (0, 6)
+        c0 = mrow.cells[0]
+        c1 = mrow.cells[1]
+        c0.width = meta_widths[0]
+        c1.width = meta_widths[1]
+        _set_cell_bg(c0, "F1F5F9" if is_section_hdr else "FFFFFF")
+        _set_cell_bg(c1, "F1F5F9" if is_section_hdr else "FFFFFF")
+        _set_cell_margins(c0, top=45, bottom=45, left=60, right=60)
+        _set_cell_margins(c1, top=45, bottom=45, left=60, right=60)
+
+        p0 = c0.paragraphs[0]
+        p0.paragraph_format.space_before = Pt(0)
+        p0.paragraph_format.space_after = Pt(0)
+        r0 = p0.add_run(label_txt)
+        r0.bold = True
+        r0.font.size = Pt(7.8)
+        r0.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+        p1 = c1.paragraphs[0]
+        p1.paragraph_format.space_before = Pt(0)
+        p1.paragraph_format.space_after = Pt(0)
+        r1 = p1.add_run(val_txt)
+        r1.bold = is_section_hdr
+        r1.font.size = Pt(7.8)
+        r1.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+    sp = document.add_paragraph()
+    sp.paragraph_format.space_before = Pt(0)
+    sp.paragraph_format.space_after = Pt(4)
+
+    col_widths = [
+        Inches(0.55),
+        Inches(0.95),
+        Inches(1.30),
+        Inches(1.50),
+        Inches(2.45),
+        Inches(1.25),
+        Inches(1.79),
+        Inches(1.00),
+    ]
+    headers = [
+        "No.",
+        "Date Taught",
+        "Learning Area",
+        "Sub-Strand",
+        "Work Covered / Topic",
+        "Status",
+        "Remarks / Reflection",
+        "Verification",
+    ]
+
+    tbl = document.add_table(rows=1 + max(len(entries), 1), cols=8)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _set_table_borders(tbl)
+
+    hdr_row = tbl.rows[0]
+    _repeat_header(hdr_row)
+    _prevent_row_split(hdr_row)
+    for idx, text in enumerate(headers):
+        cell = hdr_row.cells[idx]
+        cell.width = col_widths[idx]
+        cell.vertical_alignment = WD_ALIGN_VERTICAL.TOP
+        _set_cell_bg(cell, "FFFFFF")
+        _set_cell_margins(cell, top=65, bottom=65, left=50, right=50)
+        p = cell.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p.paragraph_format.space_before = Pt(0)
+        p.paragraph_format.space_after = Pt(0)
+        run = p.add_run(text)
+        run.bold = True
+        run.font.size = Pt(7.8)
+        run.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+    if not entries:
+        empty_row = tbl.rows[1]
+        _prevent_row_split(empty_row)
+        merged = empty_row.cells[0].merge(empty_row.cells[7])
+        _set_cell_bg(merged, "FFFFFF")
+        _set_cell_margins(merged, top=80, bottom=80, left=70, right=70)
+        pm = merged.paragraphs[0]
+        pm.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        rm = pm.add_run("No Record of Work entries found for the selected filters.")
+        rm.font.size = Pt(8)
+        rm.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+    else:
+        for row_idx, entry in enumerate(entries, start=1):
+            row = tbl.rows[row_idx]
+            _prevent_row_split(row)
+
+            entry_area = getattr(entry, "area", None)
+            entry_sub = getattr(entry, "sub_strand", None)
+            sub_title = (
+                _strip_curriculum_numbering(getattr(entry_sub, "title", "") or "")
+                or "-"
+            )
+            status_label = (
+                entry.get_status_display()
+                if hasattr(entry, "get_status_display")
+                else (getattr(entry, "status", "") or "")
+            )
+            verified_label = (
+                "Verified"
+                if (
+                    getattr(entry, "approved_at", None)
+                    or getattr(entry, "approved_by_id", None)
+                )
+                else "Pending"
+            )
+
+            values = [
+                str(row_idx),
+                _format_date_dmy(getattr(entry, "date_taught", "")),
+                getattr(entry_area, "name", "") or resolved_area_name,
+                sub_title,
+                getattr(entry, "topic_or_work_done", "") or "",
+                status_label,
+                getattr(entry, "remarks", "") or "",
+                verified_label,
+            ]
+
+            for c_i, val in enumerate(values):
+                cell = row.cells[c_i]
+                cell.width = col_widths[c_i]
+                cell.vertical_alignment = WD_ALIGN_VERTICAL.TOP
+                _set_cell_bg(cell, "FFFFFF")
+                _set_cell_margins(cell, top=60, bottom=60, left=50, right=50)
+
+                p = cell.paragraphs[0]
+                p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+                p.paragraph_format.space_before = Pt(0)
+                p.paragraph_format.space_after = Pt(0)
+                p.paragraph_format.line_spacing = 1.08
+
+                r = p.add_run(val)
+                r.bold = c_i == 0
+                r.font.size = Pt(7.6)
+                r.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
+
+    buf = BytesIO()
+    document.save(buf)
+    buf.seek(0)
+    return buf.getvalue()
+
+
 def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_name=""):
     document = docx.Document()
     section = document.sections[0]
@@ -1765,6 +1997,74 @@ class SchemeOfWorkDocxExportView(APIView):
             f"{scheme.area.grade_label}-{scheme.area.name}-{scheme.term}-{scheme.academic_year}".lower(),
         ).strip("-")
         filename = f"{safe_slug or 'scheme-of-work'}.docx"
+
+        response = HttpResponse(
+            docx_bytes,
+            content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
+
+
+class RecordOfWorkDocxExportView(APIView):
+    """Exports filtered Record of Work entries as a Word (.docx) document."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if not HAS_DOCX:
+            return Response(
+                {
+                    "detail": "python-docx is not installed on the server. Install python-docx to export .docx files."
+                },
+                status=status.HTTP_501_NOT_IMPLEMENTED,
+            )
+
+        qs = RecordOfWorkEntry.objects.select_related(
+            "teacher__user", "classroom", "area", "sub_strand"
+        )
+        teacher = _get_teacher(request.user)
+        if teacher and not request.user.is_staff:
+            qs = qs.filter(teacher=teacher)
+
+        classroom_id = request.query_params.get("classroom")
+        if classroom_id:
+            qs = qs.filter(classroom_id=classroom_id)
+
+        area_id = request.query_params.get("area")
+        if area_id:
+            qs = qs.filter(area_id=area_id)
+
+        academic_year = request.query_params.get("academic_year") or request.query_params.get("year")
+        if academic_year:
+            try:
+                qs = qs.filter(date_taught__year=int(academic_year))
+            except (TypeError, ValueError):
+                pass
+
+        entries = list(qs.order_by("date_taught", "id"))
+
+        qp = request.query_params
+        docx_bytes = _build_records_of_work_docx_bytes(
+            entries,
+            school_name=qp.get("school_name", ""),
+            custom_title=qp.get("title", ""),
+            teacher_name=qp.get("teacher_name", ""),
+            tsc_number=qp.get("tsc_number", ""),
+            academic_year=academic_year or "",
+            term_code=qp.get("term", "T1"),
+            area_name=qp.get("area_name", ""),
+            grade_label=qp.get("grade_label", ""),
+        )
+
+        slug_parts = ["records-of-work"]
+        if area_id:
+            slug_parts.append(f"area-{area_id}")
+        if classroom_id:
+            slug_parts.append(f"class-{classroom_id}")
+        if academic_year:
+            slug_parts.append(str(academic_year))
+        filename = f"{'-'.join(slug_parts)}.docx"
 
         response = HttpResponse(
             docx_bytes,

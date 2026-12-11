@@ -32,6 +32,7 @@ from .planning_views import (
     LessonPlanAIDraftView,
     RecordOfWorkListCreateView,
     RecordOfWorkDetailView,
+    RecordOfWorkDocxExportView,
     LearnerProgressBulkView,
 )
 
@@ -84,5 +85,6 @@ urlpatterns = [
     path("tools/lesson-plans/ai-draft/", LessonPlanAIDraftView.as_view(), name="lesson-plan-ai-draft"),
     path("tools/records-of-work/", RecordOfWorkListCreateView.as_view(), name="record-of-work-list-create"),
     path("tools/records-of-work/<int:pk>/", RecordOfWorkDetailView.as_view(), name="record-of-work-detail"),
+    path("tools/records-of-work/export-docx/", RecordOfWorkDocxExportView.as_view(), name="record-of-work-export-docx"),
     path("tools/learner-progress/", LearnerProgressBulkView.as_view(), name="learner-progress-bulk"),
 ]
