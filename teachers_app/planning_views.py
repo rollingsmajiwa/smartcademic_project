@@ -60,6 +60,20 @@ CBC_LEVEL_LABELS = {
     "BE": "Below Expectations",
 }
 
+GRADE_PATTERNS = [
+    "PP1",
+    "PP2",
+    "Grade 1",
+    "Grade 2",
+    "Grade 3",
+    "Grade 4",
+    "Grade 5",
+    "Grade 6",
+    "Grade 7",
+    "Grade 8",
+    "Grade 9",
+]
+
 # Standardized KICD Rationalized CBC learning areas and weekly lesson counts
 RATIONALIZED_CBC_CURRICULUM = {
     "Pre-Primary": {
@@ -271,7 +285,7 @@ RATIONALIZED_CBC_CURRICULUM = {
     },
 }
 
-# Strand -> list of (sub_strand_title, key_inquiry_question, learning_experiences, suggested_lessons)
+# Fallback strand templates used only when a newly created area has zero strands in DB
 AREA_SPECIFIC_STRANDS = {
     "mathematics": [
         (
@@ -513,6 +527,19 @@ def _infer_level_label(grade_label: str) -> str:
     if g in ("Grade 7", "Grade 8", "Grade 9"):
         return "Junior School"
     return "Junior School"
+
+
+def _infer_grade_label(grade_label="", classroom=None) -> str:
+    explicit = (grade_label or "").strip()
+    if explicit:
+        return explicit
+
+    class_name = (getattr(classroom, "name", "") or "").strip()
+    if class_name:
+        for candidate in GRADE_PATTERNS:
+            if re.search(rf"\b{re.escape(candidate)}\b", class_name, flags=re.I):
+                return candidate
+    return ""
 
 
 def _format_roman_term(term_code: str) -> str:
@@ -806,8 +833,15 @@ def _format_varied_resources(
 
 
 def _seed_default_strands_for_area(area: CurriculumArea):
+    if not area:
+        return
+    # Never overwrite or re-seed an area that already has strands in the database
+    if CurriculumStrand.objects.filter(area=area).exists():
+        return
+
+    area_key = (area.name or "").strip().lower()
     if (
-        (area.name or "").strip().lower() == "english"
+        area_key == "english"
         and (area.grade_label or "").strip().lower() == "grade 7"
     ):
         from .data.grade_7_english_kicd_seed_full import seed_grade_7_english
@@ -819,18 +853,15 @@ def _seed_default_strands_for_area(area: CurriculumArea):
             sub_strand_model=CurriculumSubStrand,
             subject_name="English",
             grade_name="Grade 7",
-            clear_existing=True,
+            clear_existing=False,
         )
-        return
-
-    if CurriculumStrand.objects.filter(area=area).exists():
         return
 
     level_cfg = RATIONALIZED_CBC_CURRICULUM.get(
         area.level_label, RATIONALIZED_CBC_CURRICULUM["Junior School"]
     )
     strand_templates = AREA_SPECIFIC_STRANDS.get(
-        (area.name or "").strip().lower(),
+        area_key,
         level_cfg.get("default_strands", []),
     )
 
@@ -879,42 +910,23 @@ def _resolve_or_create_area(
         if pk is not None:
             existing = CurriculumArea.objects.filter(pk=pk).first()
             if existing:
-                _seed_default_strands_for_area(existing)
                 return existing
 
     clean_name = (area_name or "").strip()
     if not clean_name:
         return None
 
-    clean_grade = (grade_label or "").strip()
-    if not clean_grade and classroom and getattr(classroom, "name", ""):
-        for candidate in [
-            "PP1",
-            "PP2",
-            "Grade 1",
-            "Grade 2",
-            "Grade 3",
-            "Grade 4",
-            "Grade 5",
-            "Grade 6",
-            "Grade 7",
-            "Grade 8",
-            "Grade 9",
-        ]:
-            if re.search(rf"\b{re.escape(candidate)}\b", classroom.name, flags=re.I):
-                clean_grade = candidate
-                break
-    clean_grade = clean_grade or "Grade 9"
-    level_label = _infer_level_label(clean_grade)
+    clean_grade = _infer_grade_label(grade_label=grade_label, classroom=classroom)
 
-    matched = CurriculumArea.objects.filter(
-        name__iexact=clean_name,
-        grade_label__iexact=clean_grade,
-    ).first()
+    area_qs = CurriculumArea.objects.filter(name__iexact=clean_name)
+    if clean_grade:
+        area_qs = area_qs.filter(grade_label__iexact=clean_grade)
+    matched = area_qs.order_by("id").first()
     if matched:
-        _seed_default_strands_for_area(matched)
         return matched
 
+    effective_grade = clean_grade or "Grade 7"
+    level_label = _infer_level_label(effective_grade)
     defaults = {"level_label": level_label}
     field_names = {f.name for f in CurriculumArea._meta.get_fields()}
     if "order" in field_names:
@@ -922,7 +934,7 @@ def _resolve_or_create_area(
 
     created, _ = CurriculumArea.objects.get_or_create(
         name=clean_name,
-        grade_label=clean_grade,
+        grade_label=effective_grade,
         defaults=defaults,
     )
     _seed_default_strands_for_area(created)
@@ -980,7 +992,6 @@ def _resolve_sub_strand_with_fallback(
         str(req_data.get("strand_title") or req_data.get("strand") or "").strip()
     )
     if sub_title and area:
-        _seed_default_strands_for_area(area)
         matched = (
             CurriculumSubStrand.objects.select_related("strand__area")
             .prefetch_related("resources")
@@ -2654,10 +2665,9 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
         serializer.is_valid(raise_exception=True)
 
         area = serializer.validated_data.get("area") or resolved_area
-        if area:
-            _seed_default_strands_for_area(area)
-
         scheme = serializer.save(teacher=teacher, area=area)
+        scheme.entries.all().delete()
+
         events = list(
             SchoolCalendarEvent.objects.filter(
                 academic_year=scheme.academic_year,
