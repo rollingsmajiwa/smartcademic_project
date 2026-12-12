@@ -101,6 +101,16 @@ def _term_rank(term_code: str) -> int:
     return TERM_ORDER.get(key, 99)
 
 
+def _canonical_term_code(term_value: str, default: str = "T1") -> str:
+    clean = str(term_value or "").strip()
+    if not clean:
+        return default
+    rank = _term_rank(clean)
+    if rank in (1, 2, 3):
+        return f"T{rank}"
+    return clean
+
+
 def _filter_term_queryset(qs, term_value: str, field_name: str = "term"):
     clean = str(term_value or "").strip()
     if not clean or clean.upper() == "ALL":
@@ -192,6 +202,47 @@ def _strip_curriculum_numbering(label: str) -> str:
         str(label or "").strip(),
     ).strip()
     return cleaned or str(label or "").strip()
+
+
+def _split_learning_outcomes(raw_outcomes: str) -> list[str]:
+    text = (raw_outcomes or "").strip()
+    if not text:
+        return []
+    lines = []
+    for raw_line in re.split(r"[\r\n]+", text):
+        s = raw_line.strip()
+        if not s:
+            continue
+        if re.match(
+            r"^by the end of (?:the\s+)?(?:lesson|sub[\s-]*strand)s?\b.*$",
+            s,
+            flags=re.I,
+        ):
+            continue
+        cleaned = re.sub(
+            r"^(?:[•\-\*]|\(?\d+\)?[.)]|\(?[a-zA-Z]\)?[.)])\s*",
+            "",
+            s,
+        ).strip()
+        if cleaned:
+            lines.append(cleaned)
+    return lines
+
+
+def _outcome_for_lesson(
+    sub_strand, lesson_in_sub_strand: int, total_in_sub_strand: int
+) -> str:
+    raw = (getattr(sub_strand, "learning_outcomes", "") or "").strip()
+    items = _split_learning_outcomes(raw)
+    if not items:
+        return raw
+    if total_in_sub_strand <= 1:
+        return "\n".join(f"• {x}" for x in items)
+    idx = min(
+        len(items) - 1,
+        max(0, ((lesson_in_sub_strand - 1) * len(items)) // total_in_sub_strand),
+    )
+    return items[idx]
 
 
 def _resolve_record_sub_strand_label(entry) -> str:
@@ -748,7 +799,11 @@ def _build_scheme_entries(scheme, events):
         unit_idx += 1
         sub = unit["sub_strand"]
 
-        outcomes = (getattr(sub, "learning_outcomes", "") or "").strip()
+        outcomes = _outcome_for_lesson(
+            sub,
+            unit["lesson_in_sub_strand"],
+            unit["total_in_sub_strand"],
+        )
         experiences = (getattr(sub, "suggested_activities", "") or "").strip()
         assessment_val = _format_sub_strand_assessments(sub)
 
@@ -1980,7 +2035,7 @@ class RecordOfWorkDocxExportView(APIView):
         )
         teacher = _get_teacher(request.user)
         if teacher and not request.user.is_staff:
-            base_qs = base_qs.filter(teacher=teacher)
+            base_qs = base_qs.filter(Q(teacher=teacher) | Q(teacher__isnull=True))
 
         qs = _apply_record_of_work_filters(base_qs, request.query_params)
         entries = list(qs.order_by("date_taught", "id"))
@@ -2119,6 +2174,8 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
         )
         if resolved_area:
             data["area"] = resolved_area.id
+        if "term" in data and data.get("term"):
+            data["term"] = _canonical_term_code(data.get("term"))
         return data, resolved_area
 
     @transaction.atomic
@@ -2134,7 +2191,14 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
         serializer.is_valid(raise_exception=True)
 
         area = serializer.validated_data.get("area") or resolved_area
-        scheme = serializer.save(teacher=teacher, area=area)
+        canonical_term = _canonical_term_code(
+            serializer.validated_data.get("term") or prepared_data.get("term")
+        )
+        scheme = serializer.save(
+            teacher=teacher,
+            area=area,
+            term=canonical_term,
+        )
         scheme.entries.all().delete()
 
         events_qs = SchoolCalendarEvent.objects.filter(
@@ -2366,7 +2430,7 @@ class LessonPlanAIDraftView(APIView):
         lesson_date = str(request.data.get("lesson_date") or "").strip()
         time_slot = str(request.data.get("time_slot") or "").strip()
         academic_year = request.data.get("academic_year") or timezone.localdate().year
-        term = str(request.data.get("term") or "T1").strip()
+        term = _canonical_term_code(str(request.data.get("term") or "T1").strip())
         teacher_name = str(request.data.get("teacher_name") or "").strip()
         tsc_number = str(request.data.get("tsc_number") or "").strip()
         roll_boys = int(request.data.get("roll_boys") or 0)
@@ -2547,13 +2611,12 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
             or serializer.validated_data.get("academic_year")
             or date_taught.year
         )
-        term_val = (
+        term_val = _canonical_term_code(
             str(
                 req_data.get("term")
                 or serializer.validated_data.get("term")
                 or "T1"
             ).strip()
-            or "T1"
         )
 
         instance = serializer.save(
@@ -2641,7 +2704,7 @@ class LearnerProgressBulkView(APIView):
         area_name = request.data.get("area_name", "")
         grade_label = request.data.get("grade_label", "")
         sub_strand_id = request.data.get("sub_strand") or None
-        term = request.data.get("term", "T1")
+        term = _canonical_term_code(request.data.get("term", "T1"))
         academic_year = int(
             request.data.get("academic_year") or timezone.localdate().year
         )
@@ -2725,7 +2788,7 @@ class LearnerProgressDocxExportView(APIView):
         classroom_id = qp.get("classroom")
         area_id = qp.get("area")
         sub_strand_id = qp.get("sub_strand")
-        term = (qp.get("term") or "T1").strip()
+        term = _canonical_term_code((qp.get("term") or "T1").strip())
         year_raw = (qp.get("academic_year") or qp.get("year") or "").strip()
 
         classroom = (
