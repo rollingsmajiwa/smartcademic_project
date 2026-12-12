@@ -89,10 +89,29 @@ TERM_ORDER = {
     "3": 3,
 }
 
+TERM_VARIANTS = {
+    1: ["T1", "Term 1", "TERM 1", "Term One", "1"],
+    2: ["T2", "Term 2", "TERM 2", "Term Two", "2"],
+    3: ["T3", "Term 3", "TERM 3", "Term Three", "3"],
+}
+
 
 def _term_rank(term_code: str) -> int:
     key = str(term_code or "").strip().upper()
     return TERM_ORDER.get(key, 99)
+
+
+def _filter_term_queryset(qs, term_value: str, field_name: str = "term"):
+    clean = str(term_value or "").strip()
+    if not clean or clean.upper() == "ALL":
+        return qs
+    rank = _term_rank(clean)
+    if rank in TERM_VARIANTS:
+        q_obj = Q()
+        for variant in TERM_VARIANTS[rank]:
+            q_obj |= Q(**{f"{field_name}__iexact": variant})
+        return qs.filter(q_obj)
+    return qs.filter(**{f"{field_name}__iexact": clean})
 
 
 def _is_half_term_item(item) -> bool:
@@ -109,8 +128,7 @@ def _is_half_term_item(item) -> bool:
 
 
 def _is_term_three(term_code: str) -> bool:
-    clean = str(term_code or "").strip().upper()
-    return clean in {"T3", "TERM 3", "TERM THREE", "3"}
+    return _term_rank(term_code) == 3
 
 
 def _infer_level_label(grade_label: str) -> str:
@@ -146,7 +164,9 @@ def _format_roman_term(term_code: str) -> str:
 
 def _format_term_word(term_code: str) -> str:
     rank = _term_rank(term_code)
-    return {1: "One", 2: "Two", 3: "Three"}.get(rank, str(term_code or "One").strip() or "One")
+    return {1: "One", 2: "Two", 3: "Three"}.get(
+        rank, str(term_code or "One").strip() or "One"
+    )
 
 
 def _extract_grade_number(grade_label: str) -> str:
@@ -326,7 +346,7 @@ def _format_curriculum_resources(raw_resources: list) -> str:
 
 
 def _seed_kicd_area_if_empty(area: CurriculumArea):
-    """Seeds only known KICD Grade 7 seed data when an area has zero strands."""
+    """Seeds only Grade 7 English or Grade 7 Mathematics when an area has zero strands."""
     if not area or CurriculumStrand.objects.filter(area=area).exists():
         return
 
@@ -375,6 +395,8 @@ def _seed_kicd_area_if_empty(area: CurriculumArea):
 def _resolve_area(
     area_id=None, area_name="", grade_label="", classroom=None, allow_create=False
 ):
+    clean_grade = _infer_grade_label(grade_label=grade_label, classroom=classroom)
+
     if area_id not in (None, "", "null", "undefined"):
         try:
             pk = int(area_id)
@@ -383,6 +405,12 @@ def _resolve_area(
         if pk is not None:
             existing = CurriculumArea.objects.filter(pk=pk).first()
             if existing:
+                if (
+                    clean_grade
+                    and (existing.grade_label or "").strip().lower()
+                    != clean_grade.lower()
+                ):
+                    return None
                 _seed_kicd_area_if_empty(existing)
                 return existing
 
@@ -390,7 +418,6 @@ def _resolve_area(
     if not clean_name:
         return None
 
-    clean_grade = _infer_grade_label(grade_label=grade_label, classroom=classroom)
     area_qs = CurriculumArea.objects.filter(name__iexact=clean_name)
     if clean_grade:
         area_qs = area_qs.filter(grade_label__iexact=clean_grade)
@@ -523,7 +550,7 @@ def _apply_record_of_work_filters(qs, query_params):
 
     term = (query_params.get("term") or "").strip()
     if term:
-        qs = qs.filter(term__iexact=term)
+        qs = _filter_term_queryset(qs, term, field_name="term")
 
     return qs
 
@@ -568,7 +595,7 @@ def _expand_curriculum_units(sub_strands):
 
 
 def _prior_teaching_lesson_count(scheme, total_units: int) -> int:
-    """Counts teaching lessons covered in earlier terms/schemes for the same area."""
+    """Counts teaching lessons already covered in earlier terms/schemes for the same area."""
     if total_units <= 0 or not scheme or not getattr(scheme, "area_id", None):
         return 0
 
@@ -627,6 +654,8 @@ def _build_scheme_entries(scheme, events):
         return []
 
     unit_idx = _prior_teaching_lesson_count(scheme, total_units)
+    if unit_idx >= total_units:
+        return []
 
     weekdays = []
     cur = scheme.start_date
@@ -2014,7 +2043,7 @@ class TeacherCurriculumCatalogView(APIView):
         if year:
             cal_qs = cal_qs.filter(academic_year=year)
         if term and term != "ALL":
-            cal_qs = cal_qs.filter(term=term)
+            cal_qs = _filter_term_queryset(cal_qs, term, field_name="term")
 
         classrooms_qs = Classroom.objects.order_by("id")
 
@@ -2041,19 +2070,32 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
         )
         teacher = _get_teacher(self.request.user)
         if teacher and not self.request.user.is_staff:
-            qs = qs.filter(teacher=teacher)
+            qs = qs.filter(Q(teacher=teacher) | Q(teacher__isnull=True))
         classroom_id = self.request.query_params.get("classroom")
-        if classroom_id:
-            qs = qs.filter(classroom_id=classroom_id)
+        if classroom_id not in (None, "", "null", "undefined"):
+            try:
+                qs = qs.filter(classroom_id=int(classroom_id))
+            except (TypeError, ValueError):
+                pass
         area_id = self.request.query_params.get("area")
-        if area_id:
-            qs = qs.filter(area_id=area_id)
-        academic_year = self.request.query_params.get("academic_year")
+        if area_id not in (None, "", "null", "undefined"):
+            try:
+                qs = qs.filter(area_id=int(area_id))
+            except (TypeError, ValueError):
+                pass
+        academic_year = (
+            self.request.query_params.get("academic_year")
+            or self.request.query_params.get("year")
+            or ""
+        ).strip()
         if academic_year:
-            qs = qs.filter(academic_year=academic_year)
-        term = self.request.query_params.get("term")
+            try:
+                qs = qs.filter(academic_year=int(academic_year))
+            except (TypeError, ValueError):
+                pass
+        term = (self.request.query_params.get("term") or "").strip()
         if term:
-            qs = qs.filter(term=term)
+            qs = _filter_term_queryset(qs, term, field_name="term")
         return qs.order_by("-id")
 
     def _prepare_payload_with_area(self, request):
@@ -2095,15 +2137,22 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
         scheme = serializer.save(teacher=teacher, area=area)
         scheme.entries.all().delete()
 
-        events = list(
-            SchoolCalendarEvent.objects.filter(
-                academic_year=scheme.academic_year,
-                term=scheme.term,
-            )
+        events_qs = SchoolCalendarEvent.objects.filter(
+            academic_year=scheme.academic_year
         )
-        _build_scheme_entries(scheme, events)
+        events_qs = _filter_term_queryset(events_qs, scheme.term, field_name="term")
+        _build_scheme_entries(scheme, list(events_qs))
 
-        output_serializer = self.get_serializer(scheme)
+        scheme_refreshed = (
+            SchemeOfWork.objects.select_related("teacher__user", "classroom", "area")
+            .prefetch_related(
+                "entries__sub_strand__strand",
+                "entries__sub_strand__resources",
+                "entries__reference_resources",
+            )
+            .get(pk=scheme.pk)
+        )
+        output_serializer = self.get_serializer(scheme_refreshed)
         headers = self.get_success_headers(output_serializer.data)
         return Response(
             output_serializer.data,
@@ -2138,13 +2187,19 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
         ).prefetch_related("sub_strand__resources")
         teacher = _get_teacher(self.request.user)
         if teacher and not self.request.user.is_staff:
-            qs = qs.filter(teacher=teacher)
+            qs = qs.filter(Q(teacher=teacher) | Q(teacher__isnull=True))
         classroom_id = self.request.query_params.get("classroom")
-        if classroom_id:
-            qs = qs.filter(classroom_id=classroom_id)
+        if classroom_id not in (None, "", "null", "undefined"):
+            try:
+                qs = qs.filter(classroom_id=int(classroom_id))
+            except (TypeError, ValueError):
+                pass
         area_id = self.request.query_params.get("area")
-        if area_id:
-            qs = qs.filter(area_id=area_id)
+        if area_id not in (None, "", "null", "undefined"):
+            try:
+                qs = qs.filter(area_id=int(area_id))
+            except (TypeError, ValueError):
+                pass
         return qs.order_by("-id")
 
     def create(self, request, *args, **kwargs):
@@ -2403,7 +2458,7 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
         )
         teacher = _get_teacher(self.request.user)
         if teacher and not self.request.user.is_staff:
-            qs = qs.filter(teacher=teacher)
+            qs = qs.filter(Q(teacher=teacher) | Q(teacher__isnull=True))
         qs = _apply_record_of_work_filters(qs, self.request.query_params)
         return qs.order_by("-id")
 
@@ -2540,9 +2595,9 @@ class LearnerProgressBulkView(APIView):
 
         existing_qs = LearnerProgressRecord.objects.filter(
             classroom_id=classroom_id,
-            term=term,
             academic_year=year,
         )
+        existing_qs = _filter_term_queryset(existing_qs, term, field_name="term")
         if area_id:
             existing_qs = existing_qs.filter(area_id=area_id)
         if sub_strand_id:
@@ -2713,7 +2768,7 @@ class LearnerProgressDocxExportView(APIView):
             qs = qs.filter(sub_strand__isnull=True)
 
         if term:
-            qs = qs.filter(term__iexact=term)
+            qs = _filter_term_queryset(qs, term, field_name="term")
         if year_raw:
             try:
                 qs = qs.filter(academic_year=int(year_raw))
