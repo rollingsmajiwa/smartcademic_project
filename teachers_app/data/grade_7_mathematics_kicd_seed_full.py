@@ -1,8 +1,13 @@
 """
 Complete KICD Rationalized Curriculum Seed Data & Seeder Helper
 Subject: Mathematics
-Level: Junior School — Grade 7
-Coverage: Strands 1.0 – 5.0 (19 Sub-Strands, 150 Lessons)
+Level: Junior School - Grade 7
+Source: KICD Junior School Curriculum Design, Mathematics Grade 7 (revised 2024)
+Coverage: Strands 1.0 - 5.0 (18 Sub-Strands, 148 Lessons)
+
+Note on lesson counts: the KICD design lists Money as 14 lessons in its summary
+table but 12 lessons in the detailed section. 12 is used here (total 148).
+Change "suggested_lessons" under 3.7 Money to 14 if you want the stated 150.
 """
 
 from django.db import transaction
@@ -77,7 +82,8 @@ MATHEMATICS_GRADE_7_CURRICULUM = [
             "a) test divisibility of numbers by 2, 3, 4, 5, 6, 8, 9, 10 and 11 in different situations\n"
             "b) express composite numbers as a product of prime factors in different situations\n"
             "c) work out the Greatest Common Divisor (GCD) and the Least Common Multiples (LCM) of numbers by factor method in different situations\n"
-            "d) apply the Greatest Common Divisor (GCD) and the Least Common Multiples (LCM) in real-life situations."
+            "d) apply the Greatest Common Divisor (GCD) and the Least Common Multiples (LCM) in real-life situations\n"
+            "e) reflect on the use of factors in real-life situations."
         ),
         "suggested_activities": (
             "The learner is guided to:\n"
@@ -85,7 +91,8 @@ MATHEMATICS_GRADE_7_CURRICULUM = [
             "- write factors of composite numbers by factorisation, factor tree, factor rainbow in charts, colour charts or cards using locally available materials\n"
             "- use factors to determine the LCM and the GCD using number cards or charts\n"
             "- use IT to access factors of numbers including songs/poems or games on divisibility tests\n"
-            "- work out application questions and solve problems relating to the GCD and the LCM in real-life situations."
+            "- work out application questions and solve problems relating to the GCD and the LCM in real-life situations\n"
+            "- use IT to practise working out the GCD and the LCM, for example through matching activities or games."
         ),
         "assessment_methods": (
             "Class activities\n"
@@ -113,10 +120,11 @@ MATHEMATICS_GRADE_7_CURRICULUM = [
             "c) subtract fractions in different situations\n"
             "d) multiply fractions by a whole number, fraction, and a mixed number in real-life situations\n"
             "e) identify the reciprocals of fractions in different situations\n"
-            "f) divide fractions by a whole number, fraction, and a mixed number in real-life situations\n"
+            "f) divide fractions by a whole number, fraction, and a mixed fraction in real-life situations\n"
             "g) divide a whole number by fractions in different situations\n"
             "h) identify number sequences involving fractions in different situations\n"
-            "i) create number sequences."
+            "i) create number sequences involving fractions for playing number games\n"
+            "j) recognise the use of fractions in real-life situations."
         ),
         "suggested_activities": (
             "The learner is guided to:\n"
@@ -126,7 +134,8 @@ MATHEMATICS_GRADE_7_CURRICULUM = [
             "- multiply and divide fractions in cut-outs, cards, charts, and models\n"
             "- use flip cards to discuss reciprocals\n"
             "- play games of creating number puzzles that involve fractions number sequences using IT devices or other materials\n"
-            "- create a fraction sequence game that can be used for play and learning."
+            "- create a fraction sequence game that can be used for play and learning\n"
+            "- use IT devices to work out operations of fractions."
         ),
         "assessment_methods": (
             "Class activities\n"
@@ -381,7 +390,8 @@ MATHEMATICS_GRADE_7_CURRICULUM = [
             "- watch videos on correct procedures for measuring length and working out perimeter\n"
             "- use appropriate measuring tools to measure the length of various objects\n"
             "- measure and work out perimeter of different plane figures including combined shapes\n"
-            "- measure the circumference and diameter of different circular objects and establish the relationship between circumference and diameter."
+            "- measure the circumference and diameter of different circular objects and establish that the relationship between circumference and diameter is Pi\n"
+            "- use Pi to practise working out the circumference of circles, using IT devices for calculations where available."
         ),
         "assessment_methods": (
             "Class written tests\n"
@@ -499,7 +509,8 @@ MATHEMATICS_GRADE_7_CURRICULUM = [
             "c) convert units of measuring distance in learning situations\n"
             "d) identify speed as distance covered per unit time in different situations\n"
             "e) work out speed in km/h and m/s in real-life situations\n"
-            "f) convert units of speed from kilometers per hour (Km/h) to meters per second (m/s) and vice versa in real-life"
+            "f) convert units of speed from kilometers per hour (Km/h) to meters per second (m/s) and vice versa in real-life situations\n"
+            "g) reflect on the use of time, distance, and speed in real-life situations."
         ),
         "suggested_activities": (
             "The learner is guided to:\n"
@@ -508,7 +519,10 @@ MATHEMATICS_GRADE_7_CURRICULUM = [
             "- discuss and estimate distances between two or more points and convert distances in Km to meters and vice versa\n"
             "- engage in activities that involve distance and time such as track events to relate time, distance, and speed\n"
             "- discuss how long they take to travel from home to school, discuss the aspects of distance, and time taken to get to school\n"
-            "- practise calculating speed in real-life contexts."
+            "- practise calculating speed in km/h or m/s\n"
+            "- read and interpret a road sign on speed\n"
+            "- identify and discuss the importance of speed limiters to ensure road safety\n"
+            "- play digital games involving racing or watch marathons."
         ),
         "assessment_methods": (
             "Class written tests\n"
@@ -539,14 +553,16 @@ MATHEMATICS_GRADE_7_CURRICULUM = [
             "c) identify units of measuring temperature as degrees Celsius and Kelvin in different situations\n"
             "d) convert units of measuring temperature from degree Celsius to Kelvin and vice-versa\n"
             "e) work out temperature in degrees Celsius and Kelvin in real-life situations\n"
-            "f) use IT devices or other resources to explore temperature conversions and applications."
+            "f) use IT devices or other resources to read temperature conditions of different places\n"
+            "g) recognise temperature changes in the environment."
         ),
         "suggested_activities": (
             "The learner is guided to:\n"
             "- move to the field, observe the temperature in the environment, and discuss the temperature conditions as either warm, hot or cold\n"
             "- discuss and test the temperature of different substances using arbitrary methods like touching, cold, warm, or hot water (exercise caution when dealing with hot substances)\n"
             "- identify and use tools for measuring temperature, for example, thermometers that are in degrees Celsius\n"
-            "- work out conversions of temperature from degrees Celsius to Kelvin and vice versa."
+            "- work out conversions of temperature from degrees Celsius to Kelvin and vice versa\n"
+            "- practise using IT devices or other resources to determine the temperature of different places in degrees Celsius and Kelvin."
         ),
         "assessment_methods": (
             "Class activities\n"
@@ -637,7 +653,7 @@ MATHEMATICS_GRADE_7_CURRICULUM = [
             "d) solve angles in a parallelogram in different situations\n"
             "e) identify angle properties of polygons up to hexagons in different situations\n"
             "f) relate interior angles, exterior angles, and the number of sides of a polygon up to hexagons in different situations\n"
-            "g) solve angles and sides of polygons up to hexagons in learning situations,\n"
+            "g) solve angles and sides of polygons up to hexagons in learning situations\n"
             "h) reflect on the use of angles in objects within the environment."
         ),
         "suggested_activities": (
@@ -680,7 +696,7 @@ MATHEMATICS_GRADE_7_CURRICULUM = [
             "By the end of the sub-strand, the learner should be able to:\n"
             "a) measure different angles in learning situations\n"
             "b) bisect angles using a ruler and a pair of compasses only in learning situations\n"
-            "c) construct 90°, 45° 60°, 30° and other angles that are multiples of 7.5° using a ruler and a pair of compasses only in learning situations\n"
+            "c) construct 90°, 45°, 60°, 30° and other angles that are multiples of 7.5° using a ruler and a pair of compasses only in learning situations\n"
             "d) construct different triangles using a ruler and a pair of compasses only in different situations\n"
             "e) construct circles using a ruler and a pair of compasses only in different situations\n"
             "f) recognise use of geometric constructions of different shapes in objects."
@@ -689,7 +705,7 @@ MATHEMATICS_GRADE_7_CURRICULUM = [
             "The learner is guided to:\n"
             "- draw and measure different angles\n"
             "- draw and bisect different angles\n"
-            "- construct 90°, 45° 60°, 30° including 120°, 105° and practise drawing angles that are multiples of 7.5° using a pair of compasses and rulers\n"
+            "- construct 90°, 45°, 60°, 30° including 120°, 105° and practise drawing angles that are multiples of 7.5° using a pair of compasses and rulers\n"
             "- construct triangles using a pair of compasses and rulers\n"
             "- construct circles using a pair of compasses and rulers\n"
             "- use IT devices on graphics to draw angles and circles, watch videos of bisecting angles and constructing angles and circles."
@@ -731,7 +747,7 @@ MATHEMATICS_GRADE_7_CURRICULUM = [
             "g) interpret bar graphs of data from real-life situations\n"
             "h) draw pie charts of data from real-life situations\n"
             "i) interpret pie charts of data from real-life situations\n"
-            "j) draw a line graph of data from different situations.\n"
+            "j) draw a line graph of data from different situations\n"
             "k) interpret travel graphs from real-life situations\n"
             "l) promote the use of data in real-life situations."
         ),
@@ -838,6 +854,15 @@ def seed_grade_7_mathematics(
             }
             strand_model.objects.filter(area=area).exclude(
                 title__in=valid_strand_titles
+            ).delete()
+
+            # Remove stale sub-strands left over from older data under the same
+            # strand titles, so old and new content never mix.
+            valid_sub_titles = {
+                item["title"] for item in MATHEMATICS_GRADE_7_CURRICULUM
+            }
+            sub_strand_model.objects.filter(strand__area=area).exclude(
+                title__in=valid_sub_titles
             ).delete()
 
         created_strands = 0

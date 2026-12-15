@@ -74,54 +74,429 @@ GRADE_PATTERNS = [
     "Grade 9",
 ]
 
-TERM_ORDER = {
-    "T1": 1,
-    "TERM 1": 1,
-    "TERM ONE": 1,
-    "1": 1,
-    "T2": 2,
-    "TERM 2": 2,
-    "TERM TWO": 2,
-    "2": 2,
-    "T3": 3,
-    "TERM 3": 3,
-    "TERM THREE": 3,
-    "3": 3,
+# Standardized KICD Rationalized CBC learning areas and weekly lesson counts
+RATIONALIZED_CBC_CURRICULUM = {
+    "Pre-Primary": {
+        "areas": [
+            {"name": "Language Activities", "lessons_per_week": 5},
+            {"name": "Mathematical Activities", "lessons_per_week": 5},
+            {"name": "Environmental Activities", "lessons_per_week": 5},
+            {"name": "Creative Activities", "lessons_per_week": 6},
+            {"name": "Religious Education Activities", "lessons_per_week": 3},
+        ],
+        "default_strands": [
+            (
+                "Listening and Speaking",
+                [
+                    (
+                        "Attentive Listening and Oral Expression",
+                        "How do we listen carefully and speak clearly in everyday situations?",
+                        "The learner is guided to:\n• listen to stories, rhymes, and songs and identify key messages,\n• speak clearly in short sentences during class and group activities.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Reading and Writing Readiness",
+                [
+                    (
+                        "Print Awareness and Emergent Writing",
+                        "How do pictures, symbols, and marks prepare us for reading and writing?",
+                        "The learner is guided to:\n• talk about pictures, storybooks, and familiar symbols,\n• practise tracing, pattern making, and emergent writing.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Numbers and Measurement",
+                [
+                    (
+                        "Sorting, Counting and Everyday Comparisons",
+                        "How do we group, count, and compare objects around us?",
+                        "The learner is guided to:\n• sort and group objects by colour, size, and shape,\n• count objects and compare sizes, lengths, and quantities.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Our Environment and Creative Expression",
+                [
+                    (
+                        "Caring for Surroundings and Creative Play",
+                        "How do we care for our environment and express ideas creatively?",
+                        "The learner is guided to:\n• observe clean and safe habits in the school compound,\n• colour, draw, sing, and engage in guided creative activities.",
+                        3,
+                    ),
+                ],
+            ),
+        ],
+    },
+    "Lower Primary": {
+        "areas": [
+            {"name": "Indigenous Language Activities", "lessons_per_week": 2},
+            {"name": "Kiswahili Language Activities / KSL", "lessons_per_week": 4},
+            {"name": "English Language Activities", "lessons_per_week": 5},
+            {"name": "Mathematical Activities", "lessons_per_week": 5},
+            {"name": "Environmental Activities", "lessons_per_week": 4},
+            {"name": "Creative Activities", "lessons_per_week": 7},
+            {"name": "Religious Education Activities", "lessons_per_week": 3},
+        ],
+        "default_strands": [
+            (
+                "Listening, Speaking, Reading and Writing",
+                [
+                    (
+                        "Phonics, Vocabulary and Guided Comprehension",
+                        "How do sounds, new words, and reading help us understand texts?",
+                        "The learner is guided to:\n• identify target letter sounds and practise blending words,\n• read short passages and write neat words and sentences.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Numbers",
+                [
+                    (
+                        "Whole Numbers, Place Value and Basic Operations",
+                        "How do place value and number operations help us solve daily problems?",
+                        "The learner is guided to:\n• identify place value and count/order numbers accurately,\n• carry out addition, subtraction, multiplication, and division tasks.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Measurement and Geometry",
+                [
+                    (
+                        "Length, Mass, Capacity, Time and Shapes",
+                        "How do we measure quantities and recognize shapes in daily life?",
+                        "The learner is guided to:\n• measure length, mass, capacity, and time using standard/non-standard units,\n• identify and draw basic 2D shapes.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Environment and Creative Activities",
+                [
+                    (
+                        "Hygiene, Environmental Care and Creative Making",
+                        "How do hygiene, environmental care, and creative activities support daily life?",
+                        "The learner is guided to:\n• discuss personal hygiene and keeping the environment clean,\n• make simple creative items using safe, accessible materials.",
+                        3,
+                    ),
+                ],
+            ),
+        ],
+    },
+    "Upper Primary": {
+        "areas": [
+            {"name": "English", "lessons_per_week": 5},
+            {"name": "Kiswahili / Kenyan Sign Language", "lessons_per_week": 4},
+            {"name": "Mathematics", "lessons_per_week": 5},
+            {"name": "Science and Technology", "lessons_per_week": 4},
+            {"name": "Agriculture and Nutrition", "lessons_per_week": 4},
+            {"name": "Social Studies", "lessons_per_week": 3},
+            {"name": "Creative Arts", "lessons_per_week": 6},
+            {"name": "Religious Education", "lessons_per_week": 3},
+        ],
+        "default_strands": [
+            (
+                "Foundational Concepts and Inquiry",
+                [
+                    (
+                        "Core Principles and Structured Investigation",
+                        "How do core concepts and investigations help us understand everyday topics?",
+                        "The learner is guided to:\n• search print or digital media for information on key concepts,\n• discuss findings in groups and complete structured exercises.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Practical Skills and Application",
+                [
+                    (
+                        "Guided Practice and Problem Solving",
+                        "How do we apply practical skills to solve real-life problems?",
+                        "The learner is guided to:\n• carry out guided practical tasks and group problem-solving activities,\n• present work and review accuracy with peers and the teacher.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Values, Safety and Citizenship",
+                [
+                    (
+                        "Safe Practices and Responsible Application",
+                        "Why are safety, integrity, and responsibility important in daily tasks?",
+                        "The learner is guided to:\n• identify safe practices and core values relevant to the topic,\n• apply learned skills responsibly in school and home tasks.",
+                        3,
+                    ),
+                ],
+            ),
+        ],
+    },
+    "Junior School": {
+        "areas": [
+            {"name": "English", "lessons_per_week": 5},
+            {"name": "Kiswahili / Kenyan Sign Language", "lessons_per_week": 4},
+            {"name": "Mathematics", "lessons_per_week": 5},
+            {"name": "Integrated Science", "lessons_per_week": 5},
+            {"name": "Pre-Technical Studies", "lessons_per_week": 4},
+            {"name": "Agriculture and Nutrition", "lessons_per_week": 4},
+            {"name": "Social Studies", "lessons_per_week": 4},
+            {"name": "Creative Arts and Sports", "lessons_per_week": 5},
+            {"name": "Religious Education", "lessons_per_week": 4},
+        ],
+        "default_strands": [
+            (
+                "Foundational Concepts and Inquiry",
+                [
+                    (
+                        "Core Concepts and Structured Analysis",
+                        "How do core concepts and structured analysis help solve real-world problems?",
+                        "The learner is guided to:\n• use print or digital media to search for information on core concepts,\n• analyse examples in groups and complete structured tasks.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Practical Application and Problem Solving",
+                [
+                    (
+                        "Applied Tasks and Skill Demonstration",
+                        "How do we apply practical skills and procedures to everyday tasks?",
+                        "The learner is guided to:\n• carry out guided practical or analytical activities in pairs/groups,\n• demonstrate procedures accurately and record findings.",
+                        3,
+                    ),
+                ],
+            ),
+            (
+                "Safety, Standards and Everyday Relevance",
+                [
+                    (
+                        "Safe Practice and Real-Life Application",
+                        "How do safety standards and real-life applications guide responsible practice?",
+                        "The learner is guided to:\n• apply safety rules and quality standards during tasks,\n• discuss real-life applications and complete formative checks.",
+                        3,
+                    ),
+                ],
+            ),
+        ],
+    },
 }
 
-TERM_VARIANTS = {
-    1: ["T1", "Term 1", "TERM 1", "Term One", "1"],
-    2: ["T2", "Term 2", "TERM 2", "Term Two", "2"],
-    3: ["T3", "Term 3", "TERM 3", "Term Three", "3"],
+# Fallback strand templates used only when a newly created area has zero strands in DB
+AREA_SPECIFIC_STRANDS = {
+    "mathematics": [
+        (
+            "Numbers",
+            [
+                (
+                    "Whole Numbers and Place Value",
+                    "How do place value and number relationships help us work with large numbers?",
+                    "The learner is guided to:\n• identify place value and total value of digits using charts and place value blocks,\n• read, write, round off, and order numbers in real-life contexts.",
+                    3,
+                ),
+                (
+                    "Operations on Whole Numbers",
+                    "How do we apply number operations accurately to solve everyday problems?",
+                    "The learner is guided to:\n• perform combined operations following order of operations,\n• solve real-life word problems involving whole numbers.",
+                    3,
+                ),
+                (
+                    "Fractions, Decimals and Percentages",
+                    "How are fractions, decimals, and percentages related and used in daily life?",
+                    "The learner is guided to:\n• convert between fractions, decimals, and percentages using visual aids,\n• solve practical problems involving fractions, decimals, and percentages.",
+                    3,
+                ),
+                (
+                    "Ratios, Proportions and Rates",
+                    "How do ratios, proportions, and rates help compare quantities in daily life?",
+                    "The learner is guided to:\n• express quantities as ratios and proportions in practical contexts,\n• calculate rates and share quantities proportionally.",
+                    2,
+                ),
+            ],
+        ),
+        (
+            "Algebra",
+            [
+                (
+                    "Algebraic Expressions",
+                    "How do we form and simplify algebraic expressions to represent real situations?",
+                    "The learner is guided to:\n• form algebraic expressions from word statements and everyday scenarios,\n• simplify algebraic expressions by collecting like terms and expanding brackets.",
+                    3,
+                ),
+                (
+                    "Linear Equations and Inequalities",
+                    "How are linear equations and inequalities used to find unknown values?",
+                    "The learner is guided to:\n• form and solve linear equations in one or two unknowns,\n• represent and solve simple linear inequalities.",
+                    3,
+                ),
+            ],
+        ),
+        (
+            "Measurement",
+            [
+                (
+                    "Length, Perimeter and Area",
+                    "How do we measure length and calculate perimeter and area of shapes accurately?",
+                    "The learner is guided to:\n• convert metric units of length and area accurately,\n• calculate perimeter and area of plane figures in practical contexts.",
+                    3,
+                ),
+                (
+                    "Volume, Capacity, Mass, Time and Money",
+                    "How do we use volume, capacity, mass, time, and money calculations in daily life?",
+                    "The learner is guided to:\n• calculate volume and capacity of solids and containers,\n• solve everyday problems involving mass, time, speed, and money.",
+                    3,
+                ),
+            ],
+        ),
+        (
+            "Geometry",
+            [
+                (
+                    "Angles, Lines and Geometric Constructions",
+                    "How do angle properties and geometric constructions help describe shapes and spaces?",
+                    "The learner is guided to:\n• identify angle relationships on straight lines and intersecting/parallel lines,\n• construct angles, triangles, and geometric figures using instruments.",
+                    3,
+                ),
+                (
+                    "Polygons, Circles and Solids",
+                    "What properties distinguish polygons, circles, and 3D geometric solids?",
+                    "The learner is guided to:\n• identify properties of regular/irregular polygons and circle parts,\n• relate nets and properties of common 3D solids.",
+                    2,
+                ),
+            ],
+        ),
+        (
+            "Data Handling",
+            [
+                (
+                    "Data Collection, Representation and Interpretation",
+                    "How do we collect, organize, and interpret data to make informed decisions?",
+                    "The learner is guided to:\n• collect and organize data into frequency tables,\n• draw and interpret bar graphs, pie charts, or line graphs and find averages.",
+                    2,
+                ),
+            ],
+        ),
+    ],
+    "pre-technical studies": [
+        (
+            "Foundations of Pre-Technical Studies",
+            [
+                (
+                    "Safety on Raised Platforms",
+                    "How do we ensure safety when working on raised platforms in technical environments?",
+                    "The learner is guided to:\n• observe raised platforms and identify potential hazards in the locality,\n• discuss guardrails, stable footing, PPE, and safe tool handling,\n• sketch platforms and demonstrate safe work practices.",
+                    2,
+                ),
+                (
+                    "Handling Hazardous Substances",
+                    "How are hazardous substances identified, handled safely, and disposed of?",
+                    "The learner is guided to:\n• examine hazard symbols on charts, labels, or digital media,\n• classify substances and analyse safe storage and disposal procedures,\n• practise safe handling precautions under supervision.",
+                    2,
+                ),
+                (
+                    "Self-Exploration and Career Development",
+                    "How do personal talents and interests guide career choices in Pre-Technical Studies?",
+                    "The learner is guided to:\n• identify personal talents, abilities, and areas of interest,\n• research careers in technical, ICT, and business fields using print or digital media,\n• present career profiles.",
+                    2,
+                ),
+            ],
+        ),
+        (
+            "Communication in Pre-Technical Studies",
+            [
+                (
+                    "Oblique Projection",
+                    "How is oblique projection used to communicate object shapes and dimensions clearly?",
+                    "The learner is guided to:\n• observe oblique drawings and identify front face, receding axis, and dimensions,\n• construct neat oblique drawings (cavalier and cabinet) using drawing instruments,\n• dimension and label drawings accurately.",
+                    3,
+                ),
+            ],
+        ),
+        (
+            "Materials for Production",
+            [
+                (
+                    "Wood",
+                    "How are wood types classified, prepared, and seasoned for production?",
+                    "The learner is guided to:\n• inspect wood samples and classify wood by physical characteristics (hardwood and softwood),\n• discuss timber conversion and seasoning methods using charts and digital media.",
+                    3,
+                ),
+                (
+                    "Handling Waste Materials",
+                    "How are waste materials handled, reduced, reused, recycled, and disposed of safely?",
+                    "The learner is guided to:\n• identify waste materials in the locality and discuss safe handling methods,\n• practise reducing, reusing, recycling, and safe disposal of waste materials.",
+                    3,
+                ),
+            ],
+        ),
+        (
+            "Tools and Production",
+            [
+                (
+                    "Holding Tools",
+                    "How are holding tools selected, used safely, and maintained in production?",
+                    "The learner is guided to:\n• identify holding tools (vices, clamps, pliers, tongs, clips) and their uses,\n• select and use holding tools safely for given tasks,\n• clean, inspect, and store holding tools properly.",
+                    2,
+                ),
+                (
+                    "Driving Tools",
+                    "How are driving tools used safely and cared for during practical tasks?",
+                    "The learner is guided to:\n• identify driving tools (hammers, mallets, screwdrivers, punches, spanners) and their uses,\n• select and use driving tools safely for given tasks,\n• clean, inspect, and store driving tools properly.",
+                    2,
+                ),
+            ],
+        ),
+    ],
+    "integrated science": [
+        (
+            "Scientific Investigation",
+            [
+                (
+                    "Laboratory Safety and Apparatus",
+                    "Why are laboratory safety rules and proper apparatus handling essential in science?",
+                    "The learner is guided to:\n• identify laboratory hazards, safety symbols, and first-aid basics,\n• identify common laboratory apparatus and demonstrate safe handling.",
+                    2,
+                ),
+            ],
+        ),
+        (
+            "Matter",
+            [
+                (
+                    "Mixtures, Elements, Compounds and Physical Changes",
+                    "How do we separate mixtures and distinguish physical from chemical changes?",
+                    "The learner is guided to:\n• separate mixtures using appropriate methods such as filtration, evaporation, or distillation,\n• investigate physical and chemical changes and record observations.",
+                    3,
+                ),
+            ],
+        ),
+        (
+            "Living Things and Their Environment",
+            [
+                (
+                    "Cells, Body Systems and Preventive Health",
+                    "How do body systems function and how do healthy habits protect wellbeing?",
+                    "The learner is guided to:\n• observe charts, models, or slides of cells and body systems,\n• discuss preventive health measures and hygiene practices.",
+                    3,
+                ),
+            ],
+        ),
+        (
+            "Force and Energy",
+            [
+                (
+                    "Energy Transformations and Simple Circuits",
+                    "How is energy transformed and used safely in everyday devices?",
+                    "The learner is guided to:\n• trace energy transformations in everyday appliances and activities,\n• set up simple electrical circuits or energy demonstrations safely.",
+                    2,
+                ),
+            ],
+        ),
+    ],
 }
-
-
-def _term_rank(term_code: str) -> int:
-    key = str(term_code or "").strip().upper()
-    return TERM_ORDER.get(key, 99)
-
-
-def _canonical_term_code(term_value: str, default: str = "T1") -> str:
-    clean = str(term_value or "").strip()
-    if not clean:
-        return default
-    rank = _term_rank(clean)
-    if rank in (1, 2, 3):
-        return f"T{rank}"
-    return clean
-
-
-def _filter_term_queryset(qs, term_value: str, field_name: str = "term"):
-    clean = str(term_value or "").strip()
-    if not clean or clean.upper() == "ALL":
-        return qs
-    rank = _term_rank(clean)
-    if rank in TERM_VARIANTS:
-        q_obj = Q()
-        for variant in TERM_VARIANTS[rank]:
-            q_obj |= Q(**{f"{field_name}__iexact": variant})
-        return qs.filter(q_obj)
-    return qs.filter(**{f"{field_name}__iexact": clean})
 
 
 def _is_half_term_item(item) -> bool:
@@ -138,7 +513,7 @@ def _is_half_term_item(item) -> bool:
 
 
 def _is_term_three(term_code: str) -> bool:
-    return _term_rank(term_code) == 3
+    return str(term_code or "").strip().upper() == "T3"
 
 
 def _infer_level_label(grade_label: str) -> str:
@@ -151,7 +526,7 @@ def _infer_level_label(grade_label: str) -> str:
         return "Upper Primary"
     if g in ("Grade 7", "Grade 8", "Grade 9"):
         return "Junior School"
-    return ""
+    return "Junior School"
 
 
 def _infer_grade_label(grade_label="", classroom=None) -> str:
@@ -168,15 +543,14 @@ def _infer_grade_label(grade_label="", classroom=None) -> str:
 
 
 def _format_roman_term(term_code: str) -> str:
-    rank = _term_rank(term_code)
-    return {1: "I", 2: "II", 3: "III"}.get(rank, str(term_code or ""))
+    mapping = {"T1": "I", "T2": "II", "T3": "III"}
+    return mapping.get(str(term_code or "").strip().upper(), str(term_code or ""))
 
 
 def _format_term_word(term_code: str) -> str:
-    rank = _term_rank(term_code)
-    return {1: "One", 2: "Two", 3: "Three"}.get(
-        rank, str(term_code or "One").strip() or "One"
-    )
+    mapping = {"T1": "One", "T2": "Two", "T3": "Three"}
+    clean = str(term_code or "").strip()
+    return mapping.get(clean.upper(), clean or "One")
 
 
 def _extract_grade_number(grade_label: str) -> str:
@@ -204,45 +578,12 @@ def _strip_curriculum_numbering(label: str) -> str:
     return cleaned or str(label or "").strip()
 
 
-def _split_learning_outcomes(raw_outcomes: str) -> list[str]:
-    text = (raw_outcomes or "").strip()
-    if not text:
-        return []
-    lines = []
-    for raw_line in re.split(r"[\r\n]+", text):
-        s = raw_line.strip()
-        if not s:
-            continue
-        if re.match(
-            r"^by the end of (?:the\s+)?(?:lesson|sub[\s-]*strand)s?\b.*$",
-            s,
-            flags=re.I,
-        ):
-            continue
-        cleaned = re.sub(
-            r"^(?:[•\-\*]|\(?\d+\)?[.)]|\(?[a-zA-Z]\)?[.)])\s*",
-            "",
-            s,
-        ).strip()
-        if cleaned:
-            lines.append(cleaned)
-    return lines
-
-
-def _outcome_for_lesson(
-    sub_strand, lesson_in_sub_strand: int, total_in_sub_strand: int
-) -> str:
-    raw = (getattr(sub_strand, "learning_outcomes", "") or "").strip()
-    items = _split_learning_outcomes(raw)
-    if not items:
-        return raw
-    if total_in_sub_strand <= 1:
-        return "\n".join(f"• {x}" for x in items)
-    idx = min(
-        len(items) - 1,
-        max(0, ((lesson_in_sub_strand - 1) * len(items)) // total_in_sub_strand),
-    )
-    return items[idx]
+def _clean_topic_label(sub_title: str, fallback: str = "") -> str:
+    cleaned = _strip_curriculum_numbering(sub_title)
+    cleaned = re.sub(
+        r"\s*\((?:PP[12]|Grade\s*[1-9])\)\s*$", "", cleaned, flags=re.I
+    ).strip()
+    return cleaned or _strip_curriculum_numbering(fallback) or "the topic"
 
 
 def _resolve_record_sub_strand_label(entry) -> str:
@@ -307,6 +648,87 @@ def _format_learner_full_name(student) -> str:
         or getattr(u, "username", "")
         or f"Learner #{getattr(student, 'id', '')}"
     )
+
+
+def _format_sample_outcomes(
+    raw_outcomes: str, sub_title: str, fallback_topic: str = ""
+) -> str:
+    header = "By the end of the sub strand, the learner should be able to:"
+    topic = _clean_topic_label(sub_title, fallback_topic)
+    text = (raw_outcomes or "").strip()
+
+    item_lines = []
+    for line in text.splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if re.match(
+            r"^by the end of (?:the\s+)?(?:lesson|sub[\s-]*strand)\b.*$",
+            s,
+            flags=re.I,
+        ):
+            continue
+        m = re.match(r"^(?:[a-z]|[1-9])[.)]\s*(.+)$", s, flags=re.I)
+        if m:
+            item_lines.append(m.group(1).strip().rstrip(",;.") + ",")
+        else:
+            item_lines.append(s.rstrip(",;.") + ",")
+
+    items = item_lines[:3]
+    while len(items) < 3:
+        if len(items) == 0:
+            items.append(f"identify key concepts and features of {topic},")
+        elif len(items) == 1:
+            items.append(f"demonstrate and apply skills on {topic} accurately,")
+        else:
+            items.append(f"appreciate the use and value of {topic} in daily life,")
+
+    letters = ("a", "b", "c")
+    formatted_items = []
+    for idx, item_txt in enumerate(items[:3]):
+        punct = "." if idx == 2 else ","
+        formatted_items.append(f"{letters[idx]}) {item_txt.rstrip(',;.')}{punct}")
+
+    return f"{header}\n" + "\n".join(formatted_items)
+
+
+def _format_numbered_lesson_outcomes(raw_outcomes: str, topic: str) -> str:
+    clean_topic = _clean_topic_label(topic, "the sub strand")
+    parsed = []
+    for line in (raw_outcomes or "").splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if re.match(
+            r"^by the end of (?:the\s+)?(?:lesson|sub[\s-]*strand)\b.*$",
+            s,
+            flags=re.I,
+        ):
+            continue
+        m = re.match(r"^(?:[a-z]|[1-9])[.)]\s*(.+)$", s, flags=re.I)
+        item = (m.group(1) if m else s).strip().rstrip(",;.")
+        if item:
+            parsed.append(item[0].upper() + item[1:] + ".")
+
+    defaults = [
+        f"Identify and explain key concepts of {clean_topic}.",
+        f"Demonstrate and classify skills related to {clean_topic}.",
+        f"Appreciate the application of {clean_topic} in daily life.",
+    ]
+    items = parsed[:3]
+    while len(items) < 3:
+        items.append(defaults[len(items)])
+    return "\n".join(f"{i + 1}. {txt}" for i, txt in enumerate(items[:3]))
+
+
+def _format_inquiry_question(
+    raw_question: str, sub_title: str, strand_title: str = ""
+) -> str:
+    q = (raw_question or "").strip()
+    if q and not re.search(r"\b(?:is|are)\s+-\s+applied\b", q, flags=re.I):
+        return q
+    topic = _clean_topic_label(sub_title, strand_title)
+    return f"How is {topic} applied in day-to-day life?"
 
 
 def _extract_sub_strand_resource_titles(sub_strand) -> list[str]:
@@ -382,72 +804,104 @@ def _format_sub_strand_non_formal(sub_strand) -> str:
     return ""
 
 
-def _format_curriculum_resources(raw_resources: list) -> str:
+def _format_varied_resources(
+    raw_resources: list, area_name: str, grade_label: str
+) -> str:
     items = []
-    seen = set()
     for r in raw_resources or []:
         title = getattr(r, "title", None) or (
             r.get("title") if isinstance(r, dict) else str(r)
         )
-        clean = str(title or "").strip(" •\t-–").strip()
-        if clean and clean.lower() not in seen:
-            seen.add(clean.lower())
-            items.append(f"• {clean}")
-    return "\n".join(items)
+        if title and title.strip():
+            items.append(title.strip())
+
+    standard_pack = [
+        "• Digital Devices • Print / Audio-Visual Media",
+        "• Manilla Papers • Charts • Realia / Models",
+        f"• Approved {grade_label} {area_name} Learner's Book & Teacher's Guide".strip(),
+    ]
+    if not items:
+        return "\n".join(standard_pack)
+
+    merged = [f"• {x}" if not x.strip().startswith("•") else x.strip() for x in items]
+    for sp in standard_pack:
+        if not any(
+            sp.lower().split("•")[-1].strip()[:18] in m.lower() for m in merged
+        ):
+            merged.append(sp)
+    return "\n".join(merged[:4])
 
 
-def _seed_kicd_area_if_empty(area: CurriculumArea):
-    """Seeds only Grade 7 English or Grade 7 Mathematics when an area has zero strands."""
-    if not area or CurriculumStrand.objects.filter(area=area).exists():
+def _seed_default_strands_for_area(area: CurriculumArea):
+    if not area:
+        return
+    # Never overwrite or re-seed an area that already has strands in the database
+    if CurriculumStrand.objects.filter(area=area).exists():
         return
 
-    area_name = (area.name or "").strip().lower()
-    grade_label = (area.grade_label or "").strip().lower()
-
-    if grade_label == "grade 7" and area_name == "english":
-        try:
-            from .data.grade_7_english_kicd_seed_full import seed_grade_7_english
-        except ImportError:
-            from .seed_full import seed_grade_7_english
+    area_key = (area.name or "").strip().lower()
+    if (
+        area_key == "english"
+        and (area.grade_label or "").strip().lower() == "grade 7"
+    ):
+        from .data.grade_7_english_kicd_seed_full import seed_grade_7_english
 
         seed_grade_7_english(
             subject_model=CurriculumArea,
             grade_model=None,
             strand_model=CurriculumStrand,
             sub_strand_model=CurriculumSubStrand,
-            subject_name=area.name,
-            grade_name=area.grade_label,
+            subject_name="English",
+            grade_name="Grade 7",
             clear_existing=False,
         )
-    elif grade_label == "grade 7" and area_name in {
-        "mathematics",
-        "maths",
-        "math",
-    }:
-        try:
-            from .data.grade_7_mathematics_kicd_seed_full import (
-                seed_grade_7_mathematics,
-            )
-        except ImportError:
-            from .seed_full import seed_grade_7_mathematics
+        return
 
-        seed_grade_7_mathematics(
-            subject_model=CurriculumArea,
-            grade_model=None,
-            strand_model=CurriculumStrand,
-            sub_strand_model=CurriculumSubStrand,
-            resource_model=ReferenceResource,
-            subject_name=area.name,
-            grade_name=area.grade_label,
-            clear_existing=False,
-        )
+    level_cfg = RATIONALIZED_CBC_CURRICULUM.get(
+        area.level_label, RATIONALIZED_CBC_CURRICULUM["Junior School"]
+    )
+    strand_templates = AREA_SPECIFIC_STRANDS.get(
+        area_key,
+        level_cfg.get("default_strands", []),
+    )
+
+    strand_field_names = {f.name for f in CurriculumStrand._meta.get_fields()}
+    sub_field_names = {f.name for f in CurriculumSubStrand._meta.get_fields()}
+
+    for s_idx, (strand_title, sub_items) in enumerate(strand_templates, start=1):
+        strand_kwargs = {
+            "area": area,
+            "title": strand_title,
+        }
+        if "order" in strand_field_names:
+            strand_kwargs["order"] = s_idx
+        strand = CurriculumStrand.objects.create(**strand_kwargs)
+
+        for sub_idx, (sub_title, inquiry_q, activities, lessons_count) in enumerate(
+            sub_items, start=1
+        ):
+            outcomes = _format_sample_outcomes("", sub_title, strand_title)
+            clean_q = _format_inquiry_question(inquiry_q, sub_title, strand_title)
+            sub_kwargs = {
+                "strand": strand,
+                "title": sub_title,
+            }
+            if "order" in sub_field_names:
+                sub_kwargs["order"] = sub_idx
+            if "learning_outcomes" in sub_field_names:
+                sub_kwargs["learning_outcomes"] = outcomes
+            if "key_inquiry_questions" in sub_field_names:
+                sub_kwargs["key_inquiry_questions"] = clean_q
+            if "suggested_activities" in sub_field_names:
+                sub_kwargs["suggested_activities"] = activities
+            if "suggested_lessons" in sub_field_names:
+                sub_kwargs["suggested_lessons"] = int(lessons_count or 2)
+            CurriculumSubStrand.objects.create(**sub_kwargs)
 
 
-def _resolve_area(
-    area_id=None, area_name="", grade_label="", classroom=None, allow_create=False
+def _resolve_or_create_area(
+    area_id=None, area_name="", grade_label="", classroom=None
 ):
-    clean_grade = _infer_grade_label(grade_label=grade_label, classroom=classroom)
-
     if area_id not in (None, "", "null", "undefined"):
         try:
             pk = int(area_id)
@@ -456,48 +910,40 @@ def _resolve_area(
         if pk is not None:
             existing = CurriculumArea.objects.filter(pk=pk).first()
             if existing:
-                if (
-                    clean_grade
-                    and (existing.grade_label or "").strip().lower()
-                    != clean_grade.lower()
-                ):
-                    return None
-                _seed_kicd_area_if_empty(existing)
                 return existing
 
     clean_name = (area_name or "").strip()
     if not clean_name:
         return None
 
+    clean_grade = _infer_grade_label(grade_label=grade_label, classroom=classroom)
+
     area_qs = CurriculumArea.objects.filter(name__iexact=clean_name)
     if clean_grade:
         area_qs = area_qs.filter(grade_label__iexact=clean_grade)
     matched = area_qs.order_by("id").first()
     if matched:
-        _seed_kicd_area_if_empty(matched)
         return matched
 
-    if not allow_create:
-        return None
-
-    level_label = _infer_level_label(clean_grade)
-    defaults = {}
+    effective_grade = clean_grade or "Grade 7"
+    level_label = _infer_level_label(effective_grade)
+    defaults = {"level_label": level_label}
     field_names = {f.name for f in CurriculumArea._meta.get_fields()}
-    if level_label and "level_label" in field_names:
-        defaults["level_label"] = level_label
     if "order" in field_names:
         defaults["order"] = CurriculumArea.objects.count() + 1
 
     created, _ = CurriculumArea.objects.get_or_create(
         name=clean_name,
-        grade_label=clean_grade,
+        grade_label=effective_grade,
         defaults=defaults,
     )
-    _seed_kicd_area_if_empty(created)
+    _seed_default_strands_for_area(created)
     return created
 
 
-def _resolve_sub_strand_from_curriculum(req_data, area, entry=None, serializer_sub=None):
+def _resolve_sub_strand_with_fallback(
+    req_data, area, entry=None, serializer_sub=None
+):
     if serializer_sub is not None:
         return serializer_sub
 
@@ -539,25 +985,38 @@ def _resolve_sub_strand_from_curriculum(req_data, area, entry=None, serializer_s
         except (TypeError, ValueError):
             pass
 
-    sub_title = str(
-        req_data.get("sub_strand_title") or req_data.get("topic") or ""
-    ).strip()
+    sub_title = _strip_curriculum_numbering(
+        str(req_data.get("sub_strand_title") or req_data.get("topic") or "").strip()
+    )
+    strand_title = _strip_curriculum_numbering(
+        str(req_data.get("strand_title") or req_data.get("strand") or "").strip()
+    )
     if sub_title and area:
-        clean_sub = _strip_curriculum_numbering(sub_title)
         matched = (
             CurriculumSubStrand.objects.select_related("strand__area")
             .prefetch_related("resources")
-            .filter(strand__area=area)
-            .filter(
-                Q(title__iexact=sub_title)
-                | Q(title__iexact=clean_sub)
-                | Q(title__icontains=clean_sub)
-            )
-            .order_by("strand__order", "strand__id", "order", "id")
+            .filter(strand__area=area, title__iexact=sub_title)
             .first()
         )
         if matched:
             return matched
+
+        strand = (
+            CurriculumStrand.objects.filter(
+                area=area, title__iexact=strand_title
+            ).first()
+            if strand_title
+            else CurriculumStrand.objects.filter(area=area).order_by("id").first()
+        )
+        if not strand:
+            strand = CurriculumStrand.objects.create(
+                area=area,
+                title=strand_title or area.name,
+            )
+        return CurriculumSubStrand.objects.create(
+            strand=strand,
+            title=sub_title,
+        )
 
     return None
 
@@ -572,6 +1031,7 @@ def _get_teacher(user):
 
 
 def _apply_record_of_work_filters(qs, query_params):
+    """Applies classroom, area, academic_year, and term filters to RecordOfWorkEntry."""
     classroom_id = query_params.get("classroom")
     if classroom_id not in (None, "", "null", "undefined"):
         try:
@@ -601,7 +1061,7 @@ def _apply_record_of_work_filters(qs, query_params):
 
     term = (query_params.get("term") or "").strip()
     if term:
-        qs = _filter_term_queryset(qs, term, field_name="term")
+        qs = qs.filter(term__iexact=term)
 
     return qs
 
@@ -618,95 +1078,48 @@ def _find_blocking_event(target_date, events, term_code=""):
     return None
 
 
-def _ordered_sub_strands_for_area(area):
-    if not area:
-        return []
-    _seed_kicd_area_if_empty(area)
-    return list(
-        CurriculumSubStrand.objects.filter(strand__area=area)
+def _build_revision_entry(scheme, day, week_num, lesson_num, first_sub):
+    area_name = getattr(scheme.area, "name", "") or "the learning area"
+    return SchemeWeekEntry(
+        scheme=scheme,
+        week_number=week_num,
+        lesson_number=lesson_num,
+        planned_date=day,
+        is_holiday_or_break=False,
+        break_label="",
+        sub_strand=first_sub,
+        specific_learning_outcomes=(
+            "By the end of the sub strand, the learner should be able to:\n"
+            f"a) recall key concepts and skills covered in previous {area_name} work,\n"
+            f"b) complete guided revision tasks accurately to build readiness for the term,\n"
+            "c) show confidence, focus, and willingness to participate in class revision."
+        ),
+        learning_experiences=(
+            "The learner is guided to:\n"
+            "• participate in a structured recap of prior concepts and key terms,\n"
+            "• attempt guided revision exercises individually and in pairs,\n"
+            "• review solutions and identify areas needing extra practice."
+        ),
+        assessment_method="• Oral Recap Questions\n• Revision Exercise & Checklists\n• Observation",
+    )
+
+
+def _build_scheme_entries(scheme, events):
+    sub_strands = list(
+        CurriculumSubStrand.objects.filter(strand__area=scheme.area)
         .select_related("strand")
         .prefetch_related("resources")
         .order_by("strand__order", "strand__id", "order", "id")
     )
-
-
-def _expand_curriculum_units(sub_strands):
-    units = []
-    for sub in sub_strands or []:
-        count = max(1, int(getattr(sub, "suggested_lessons", None) or 1))
-        for lesson_idx in range(1, count + 1):
-            units.append(
-                {
-                    "sub_strand": sub,
-                    "lesson_in_sub_strand": lesson_idx,
-                    "total_in_sub_strand": count,
-                }
-            )
-    return units
-
-
-def _prior_teaching_lesson_count(scheme, total_units: int) -> int:
-    """Counts teaching lessons already covered in earlier terms/schemes for the same area."""
-    if total_units <= 0 or not scheme or not getattr(scheme, "area_id", None):
-        return 0
-
-    prior_qs = SchemeOfWork.objects.filter(area_id=scheme.area_id)
-    if getattr(scheme, "classroom_id", None):
-        prior_qs = prior_qs.filter(
-            Q(classroom_id=scheme.classroom_id) | Q(classroom__isnull=True)
-        )
-    if getattr(scheme, "pk", None):
-        prior_qs = prior_qs.exclude(pk=scheme.pk)
-
-    target_year = int(getattr(scheme, "academic_year", 0) or 0)
-    target_rank = _term_rank(getattr(scheme, "term", ""))
-
-    prior_schemes = list(
-        prior_qs.prefetch_related("entries").order_by("academic_year", "id")
-    )
-    prior_schemes.sort(
-        key=lambda s: (
-            int(getattr(s, "academic_year", 0) or 0),
-            _term_rank(getattr(s, "term", "")),
-            int(getattr(s, "id", 0) or 0),
-        )
+    default_resources = list(
+        ReferenceResource.objects.filter(area=scheme.area).order_by("id")[:4]
     )
 
-    preceding = [
-        s
-        for s in prior_schemes
-        if (
-            int(getattr(s, "academic_year", 0) or 0) < target_year
-            or (
-                int(getattr(s, "academic_year", 0) or 0) == target_year
-                and _term_rank(getattr(s, "term", "")) < target_rank
-            )
-        )
-    ]
-
-    if preceding:
-        covered = sum(
-            1
-            for s in preceding
-            for e in s.entries.all()
-            if not getattr(e, "is_holiday_or_break", False)
-            and getattr(e, "sub_strand_id", None)
-        )
-        return min(covered, total_units)
-
-    return 0
-
-
-def _build_scheme_entries(scheme, events):
-    sub_strands = _ordered_sub_strands_for_area(scheme.area)
-    expanded_units = _expand_curriculum_units(sub_strands)
-    total_units = len(expanded_units)
-    if total_units == 0:
-        return []
-
-    unit_idx = _prior_teaching_lesson_count(scheme, total_units)
-    if unit_idx >= total_units:
-        return []
+    expanded_units = []
+    for sub in sub_strands:
+        count = max(1, int(sub.suggested_lessons or 1))
+        for _ in range(count):
+            expanded_units.append(sub)
 
     weekdays = []
     cur = scheme.start_date
@@ -715,7 +1128,7 @@ def _build_scheme_entries(scheme, events):
             weekdays.append(cur)
         cur += timedelta(days=1)
 
-    lessons_per_week = max(1, min(int(scheme.lessons_per_week or 5), 10))
+    lessons_per_week = max(1, min(int(scheme.lessons_per_week or 4), 10))
     total_weeks = max(1, (len(weekdays) + lessons_per_week - 1) // lessons_per_week)
     is_term_three = _is_term_three(getattr(scheme, "term", ""))
 
@@ -727,15 +1140,16 @@ def _build_scheme_entries(scheme, events):
     if not is_term_three and not has_calendar_half_term and total_weeks >= 5:
         fallback_half_term_week = max(2, min(total_weeks - 1, (total_weeks // 2) + 1))
 
+    first_sub = sub_strands[0] if sub_strands else None
     entries_to_create = []
+    unit_idx = 0
+    total_units = len(expanded_units)
     fallback_half_term_inserted = False
+
     current_week = 0
     next_week_after_break = None
 
     for idx, day in enumerate(weekdays):
-        if unit_idx >= total_units:
-            break
-
         base_week = (idx // lessons_per_week) + 1
         lesson_num = (idx % lessons_per_week) + 1
 
@@ -744,6 +1158,12 @@ def _build_scheme_entries(scheme, events):
             next_week_after_break = None
         else:
             current_week = max(base_week, current_week) if current_week else base_week
+
+        if current_week == 1 and lesson_num == 1:
+            entries_to_create.append(
+                _build_revision_entry(scheme, day, current_week, lesson_num, first_sub)
+            )
+            continue
 
         blocking_ev = _find_blocking_event(day, events, term_code=scheme.term)
         if blocking_ev:
@@ -795,17 +1215,37 @@ def _build_scheme_entries(scheme, events):
             next_week_after_break = current_week + 1
             continue
 
-        unit = expanded_units[unit_idx]
+        sub = expanded_units[unit_idx % total_units] if total_units > 0 else None
         unit_idx += 1
-        sub = unit["sub_strand"]
 
-        outcomes = _outcome_for_lesson(
-            sub,
-            unit["lesson_in_sub_strand"],
-            unit["total_in_sub_strand"],
+        strand_title = (
+            sub.strand.title.strip()
+            if sub and getattr(sub, "strand", None) and sub.strand.title
+            else "Core Concepts and Inquiry"
         )
-        experiences = (getattr(sub, "suggested_activities", "") or "").strip()
-        assessment_val = _format_sub_strand_assessments(sub)
+        sub_title = (
+            sub.title.strip()
+            if sub and sub.title
+            else f"{strand_title} Practice"
+        )
+        outcomes = _format_sample_outcomes(
+            sub.learning_outcomes if sub else "",
+            sub_title,
+            strand_title,
+        )
+        experiences = (
+            sub.suggested_activities.strip()
+            if sub and getattr(sub, "suggested_activities", "")
+            else (
+                f"The learner is guided to:\n"
+                f"• use print or digital media to search for information on {sub_title},\n"
+                f"• practise key activities in groups and individually."
+            )
+        )
+        assessment_val = (
+            _format_sub_strand_assessments(sub)
+            or "• Rubrics\n• Observation Schedules\n• Checklists\n• Written Tests"
+        )
 
         entries_to_create.append(
             SchemeWeekEntry(
@@ -831,7 +1271,7 @@ def _build_scheme_entries(scheme, events):
         sub_titles = _extract_sub_strand_resource_titles(sub)
         if sub_titles:
             entry_res_objs = []
-            for r_title in sub_titles:
+            for r_title in sub_titles[:4]:
                 cache_key = (scheme.area_id, r_title.lower())
                 if cache_key not in resource_cache:
                     res_obj = (
@@ -847,6 +1287,8 @@ def _build_scheme_entries(scheme, events):
                     resource_cache[cache_key] = res_obj
                 entry_res_objs.append(resource_cache[cache_key])
             entry.reference_resources.set(entry_res_objs)
+        elif default_resources:
+            entry.reference_resources.set(default_resources)
     return created
 
 
@@ -1563,41 +2005,62 @@ def _build_scheme_docx_bytes(scheme, school_name="", custom_title="", teacher_na
             rm.font.color.rgb = RGBColor(0x00, 0x00, 0x00)
             continue
 
+        is_opening_revision = week_num == 1 and entry.lesson_number == 1
         sub = entry.sub_strand
-        raw_strand = _strip_curriculum_numbering(
-            getattr(getattr(sub, "strand", None), "title", "") or ""
+        raw_strand = (
+            "REVISION"
+            if is_opening_revision
+            else _strip_curriculum_numbering(
+                getattr(getattr(sub, "strand", None), "title", "") or ""
+            )
         )
         strand_display = ""
         if raw_strand and raw_strand.lower() != last_strand_title.lower():
             strand_display = raw_strand.upper()
             last_strand_title = raw_strand
 
-        sub_title = _strip_curriculum_numbering(getattr(sub, "title", "") or "")
-        outcomes_text = (
+        sub_title = (
+            "Revision of Previous Work"
+            if is_opening_revision
+            else (
+                _strip_curriculum_numbering(getattr(sub, "title", "") or "")
+                or (f"{raw_strand} Practice" if raw_strand else "Sub-Strand")
+            )
+        )
+        outcomes_text = _format_sample_outcomes(
             entry.specific_learning_outcomes
-            or (getattr(sub, "learning_outcomes", "") if sub else "")
-            or ""
-        ).strip()
+            or (getattr(sub, "learning_outcomes", "") if sub else ""),
+            sub_title,
+            raw_strand,
+        )
         exp_text = (
             entry.learning_experiences
             or (getattr(sub, "suggested_activities", "") if sub else "")
-            or ""
-        ).strip()
+            or f"The learner is guided to:\n• explore and practise {sub_title}."
+        )
         kiq_text = (
-            getattr(sub, "key_inquiry_questions", "") if sub else ""
-        ).strip()
+            "Which previous concepts and skills do we need to review to get ready for this term?"
+            if is_opening_revision
+            else _format_inquiry_question(
+                getattr(sub, "key_inquiry_questions", "") if sub else "",
+                sub_title,
+                raw_strand,
+            )
+        )
         res_list = (
             list(entry.reference_resources.all())
             if hasattr(entry, "reference_resources")
             else []
         )
         effective_resources = res_list or _extract_sub_strand_resource_titles(sub)
-        res_text = _format_curriculum_resources(effective_resources)
+        res_text = _format_varied_resources(
+            effective_resources, area_name, grade_label
+        )
         assess_text = (
             entry.assessment_method
             or _format_sub_strand_assessments(sub)
-            or ""
-        ).strip()
+            or "• Rubrics\n• Observation Schedules\n• Checklists\n• Written Tests"
+        )
         refl_text = getattr(entry, "reflection", "") or ""
 
         values = [
@@ -1738,26 +2201,28 @@ def _build_lesson_plan_docx_bytes(
     strand_val = (
         (getattr(lesson_plan, "strand_title", "") or "").strip()
         or _strip_curriculum_numbering(getattr(strand, "title", "") or "")
-        or ""
+        or learning_area_val
     )
     sub_strand_val = (
         (getattr(lesson_plan, "sub_strand_title", "") or "").strip()
         or _strip_curriculum_numbering(getattr(sub_strand, "title", "") or "")
-        or ""
+        or learning_area_val
     )
-    outcomes_val = (
-        (getattr(lesson_plan, "learning_objectives", "") or "").strip()
-        or (getattr(sub_strand, "learning_outcomes", "") or "").strip()
+    outcomes_val = _format_numbered_lesson_outcomes(
+        getattr(lesson_plan, "learning_objectives", "") or "",
+        sub_strand_val,
     )
     kiq_val = (
         (getattr(lesson_plan, "key_inquiry_question", "") or "").strip()
         or (getattr(sub_strand, "key_inquiry_questions", "") or "").strip()
+        or f"How do the properties and applications of {sub_strand_val} relate to everyday life?"
     )
     sub_res_titles = _extract_sub_strand_resource_titles(sub_strand)
     resources_val = (
         (getattr(lesson_plan, "learning_resources", "") or "").strip()
         or (getattr(lesson_plan, "resources_and_notes", "") or "").strip()
-        or _format_curriculum_resources(sub_res_titles)
+        or ("\n".join(f"• {t}" for t in sub_res_titles) if sub_res_titles else "")
+        or f"Charts, realia/models, approved {grade_raw} {learning_area_val} Learner's Book, laptop/projector displaying visuals on {sub_strand_val}.".strip()
     )
     intro_val = (getattr(lesson_plan, "introduction", "") or "").strip()
 
@@ -1940,6 +2405,7 @@ class LessonPlanDocxExportView(APIView):
             ).prefetch_related("sub_strand__resources"),
             pk=pk,
         )
+
         qp = request.query_params
         docx_bytes = _build_lesson_plan_docx_bytes(
             lesson_plan,
@@ -2035,10 +2501,29 @@ class RecordOfWorkDocxExportView(APIView):
         )
         teacher = _get_teacher(request.user)
         if teacher and not request.user.is_staff:
-            base_qs = base_qs.filter(Q(teacher=teacher) | Q(teacher__isnull=True))
+            base_qs = base_qs.filter(teacher=teacher)
 
         qs = _apply_record_of_work_filters(base_qs, request.query_params)
         entries = list(qs.order_by("date_taught", "id"))
+
+        # Fallback if strict term/year filter yields no rows but classroom/area entries exist
+        if not entries and (
+            request.query_params.get("classroom") or request.query_params.get("area")
+        ):
+            fallback_qs = base_qs
+            classroom_id = request.query_params.get("classroom")
+            if classroom_id not in (None, "", "null", "undefined"):
+                try:
+                    fallback_qs = fallback_qs.filter(classroom_id=int(classroom_id))
+                except (TypeError, ValueError):
+                    pass
+            area_id = request.query_params.get("area")
+            if area_id not in (None, "", "null", "undefined"):
+                try:
+                    fallback_qs = fallback_qs.filter(area_id=int(area_id))
+                except (TypeError, ValueError):
+                    pass
+            entries = list(fallback_qs.order_by("date_taught", "id"))
 
         qp = request.query_params
         academic_year = (qp.get("academic_year") or qp.get("year") or "").strip()
@@ -2098,15 +2583,20 @@ class TeacherCurriculumCatalogView(APIView):
         if year:
             cal_qs = cal_qs.filter(academic_year=year)
         if term and term != "ALL":
-            cal_qs = _filter_term_queryset(cal_qs, term, field_name="term")
+            cal_qs = cal_qs.filter(term=term)
 
         classrooms_qs = Classroom.objects.order_by("id")
+        rationalized_levels = {
+            lvl_name: cfg["areas"]
+            for lvl_name, cfg in RATIONALIZED_CBC_CURRICULUM.items()
+        }
 
         return Response(
             {
                 "classrooms": [{"id": c.id, "name": c.name} for c in classrooms_qs],
                 "curriculum_areas": CurriculumAreaSerializer(areas_qs, many=True).data,
                 "calendar_events": SchoolCalendarEventSerializer(cal_qs, many=True).data,
+                "rationalized_learning_areas": rationalized_levels,
             }
         )
 
@@ -2125,32 +2615,19 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
         )
         teacher = _get_teacher(self.request.user)
         if teacher and not self.request.user.is_staff:
-            qs = qs.filter(Q(teacher=teacher) | Q(teacher__isnull=True))
+            qs = qs.filter(teacher=teacher)
         classroom_id = self.request.query_params.get("classroom")
-        if classroom_id not in (None, "", "null", "undefined"):
-            try:
-                qs = qs.filter(classroom_id=int(classroom_id))
-            except (TypeError, ValueError):
-                pass
+        if classroom_id:
+            qs = qs.filter(classroom_id=classroom_id)
         area_id = self.request.query_params.get("area")
-        if area_id not in (None, "", "null", "undefined"):
-            try:
-                qs = qs.filter(area_id=int(area_id))
-            except (TypeError, ValueError):
-                pass
-        academic_year = (
-            self.request.query_params.get("academic_year")
-            or self.request.query_params.get("year")
-            or ""
-        ).strip()
+        if area_id:
+            qs = qs.filter(area_id=area_id)
+        academic_year = self.request.query_params.get("academic_year")
         if academic_year:
-            try:
-                qs = qs.filter(academic_year=int(academic_year))
-            except (TypeError, ValueError):
-                pass
-        term = (self.request.query_params.get("term") or "").strip()
+            qs = qs.filter(academic_year=academic_year)
+        term = self.request.query_params.get("term")
         if term:
-            qs = _filter_term_queryset(qs, term, field_name="term")
+            qs = qs.filter(term=term)
         return qs.order_by("-id")
 
     def _prepare_payload_with_area(self, request):
@@ -2160,12 +2637,11 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
             if classroom_id not in (None, "", "null", "undefined")
             else None
         )
-        resolved_area = _resolve_area(
+        resolved_area = _resolve_or_create_area(
             area_id=request.data.get("area"),
             area_name=request.data.get("area_name", ""),
             grade_label=request.data.get("grade_label", ""),
             classroom=classroom,
-            allow_create=True,
         )
         data = (
             request.data.copy()
@@ -2174,8 +2650,6 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
         )
         if resolved_area:
             data["area"] = resolved_area.id
-        if "term" in data and data.get("term"):
-            data["term"] = _canonical_term_code(data.get("term"))
         return data, resolved_area
 
     @transaction.atomic
@@ -2191,32 +2665,18 @@ class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
         serializer.is_valid(raise_exception=True)
 
         area = serializer.validated_data.get("area") or resolved_area
-        canonical_term = _canonical_term_code(
-            serializer.validated_data.get("term") or prepared_data.get("term")
-        )
-        scheme = serializer.save(
-            teacher=teacher,
-            area=area,
-            term=canonical_term,
-        )
+        scheme = serializer.save(teacher=teacher, area=area)
         scheme.entries.all().delete()
 
-        events_qs = SchoolCalendarEvent.objects.filter(
-            academic_year=scheme.academic_year
-        )
-        events_qs = _filter_term_queryset(events_qs, scheme.term, field_name="term")
-        _build_scheme_entries(scheme, list(events_qs))
-
-        scheme_refreshed = (
-            SchemeOfWork.objects.select_related("teacher__user", "classroom", "area")
-            .prefetch_related(
-                "entries__sub_strand__strand",
-                "entries__sub_strand__resources",
-                "entries__reference_resources",
+        events = list(
+            SchoolCalendarEvent.objects.filter(
+                academic_year=scheme.academic_year,
+                term=scheme.term,
             )
-            .get(pk=scheme.pk)
         )
-        output_serializer = self.get_serializer(scheme_refreshed)
+        _build_scheme_entries(scheme, events)
+
+        output_serializer = self.get_serializer(scheme)
         headers = self.get_success_headers(output_serializer.data)
         return Response(
             output_serializer.data,
@@ -2251,19 +2711,13 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
         ).prefetch_related("sub_strand__resources")
         teacher = _get_teacher(self.request.user)
         if teacher and not self.request.user.is_staff:
-            qs = qs.filter(Q(teacher=teacher) | Q(teacher__isnull=True))
+            qs = qs.filter(teacher=teacher)
         classroom_id = self.request.query_params.get("classroom")
-        if classroom_id not in (None, "", "null", "undefined"):
-            try:
-                qs = qs.filter(classroom_id=int(classroom_id))
-            except (TypeError, ValueError):
-                pass
+        if classroom_id:
+            qs = qs.filter(classroom_id=classroom_id)
         area_id = self.request.query_params.get("area")
-        if area_id not in (None, "", "null", "undefined"):
-            try:
-                qs = qs.filter(area_id=int(area_id))
-            except (TypeError, ValueError):
-                pass
+        if area_id:
+            qs = qs.filter(area_id=area_id)
         return qs.order_by("-id")
 
     def create(self, request, *args, **kwargs):
@@ -2321,14 +2775,13 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
             except (TypeError, ValueError):
                 entry = None
 
-        area = serializer.validated_data.get("area") or _resolve_area(
+        area = serializer.validated_data.get("area") or _resolve_or_create_area(
             area_id=req_data.get("area"),
             area_name=req_data.get("area_name", ""),
             grade_label=req_data.get("grade_label", ""),
             classroom=classroom,
-            allow_create=False,
         )
-        sub_strand = _resolve_sub_strand_from_curriculum(
+        sub_strand = _resolve_sub_strand_with_fallback(
             req_data,
             area,
             entry=entry,
@@ -2340,22 +2793,23 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
         topic_title = (
             serializer.validated_data.get("sub_strand_title")
             or _strip_curriculum_numbering(getattr(sub_strand, "title", "") or "")
-            or ""
-        ).strip()
+            or (getattr(area, "name", "") if area else "")
+            or "the sub strand"
+        )
         strand_title = (
             serializer.validated_data.get("strand_title")
             or _strip_curriculum_numbering(
                 getattr(getattr(sub_strand, "strand", None), "title", "") or ""
             )
-            or ""
-        ).strip()
+            or (getattr(area, "name", "") if area else "")
+        )
 
-        objectives_val = (
-            serializer.validated_data.get("learning_objectives")
-            or (entry.specific_learning_outcomes if entry else "")
-            or (getattr(sub_strand, "learning_outcomes", "") if sub_strand else "")
-            or ""
-        ).strip()
+        raw_objectives = serializer.validated_data.get("learning_objectives") or (
+            entry.specific_learning_outcomes if entry else ""
+        )
+        formatted_objectives = _format_numbered_lesson_outcomes(
+            raw_objectives, topic_title
+        )
 
         step_1 = (serializer.validated_data.get("step_1") or "").strip()
         step_2 = (serializer.validated_data.get("step_2") or "").strip()
@@ -2388,7 +2842,7 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
         resources_val = (
             serializer.validated_data.get("learning_resources")
             or serializer.validated_data.get("resources_and_notes")
-            or _format_curriculum_resources(sub_res_titles)
+            or ("\n".join(f"• {t}" for t in sub_res_titles) if sub_res_titles else "")
             or ""
         ).strip()
 
@@ -2399,7 +2853,7 @@ class LessonPlanListCreateView(generics.ListCreateAPIView):
             sub_strand=sub_strand,
             strand_title=strand_title,
             sub_strand_title=topic_title,
-            learning_objectives=objectives_val,
+            learning_objectives=formatted_objectives,
             learning_resources=resources_val,
             resources_and_notes=resources_val,
             lesson_development=dev_raw,
@@ -2430,7 +2884,7 @@ class LessonPlanAIDraftView(APIView):
         lesson_date = str(request.data.get("lesson_date") or "").strip()
         time_slot = str(request.data.get("time_slot") or "").strip()
         academic_year = request.data.get("academic_year") or timezone.localdate().year
-        term = _canonical_term_code(str(request.data.get("term") or "T1").strip())
+        term = str(request.data.get("term") or "T1").strip()
         teacher_name = str(request.data.get("teacher_name") or "").strip()
         tsc_number = str(request.data.get("tsc_number") or "").strip()
         roll_boys = int(request.data.get("roll_boys") or 0)
@@ -2441,20 +2895,19 @@ class LessonPlanAIDraftView(APIView):
             if classroom_id
             else None
         )
-        area = _resolve_area(
+        area = _resolve_or_create_area(
             area_id=area_id,
             area_name=area_name_input,
             grade_label=grade_label_input,
             classroom=classroom,
-            allow_create=False,
         )
-        sub_strand = _resolve_sub_strand_from_curriculum(request.data, area)
+        sub_strand = _resolve_sub_strand_with_fallback(request.data, area)
         if not sub_strand and area:
             sub_strand = (
                 CurriculumSubStrand.objects.select_related("strand", "strand__area")
                 .prefetch_related("resources")
                 .filter(strand__area=area)
-                .order_by("strand__order", "strand__id", "order", "id")
+                .order_by("strand__order", "order", "id")
                 .first()
             )
         if not area and sub_strand and sub_strand.strand_id:
@@ -2497,8 +2950,8 @@ class LessonPlanAIDraftView(APIView):
             if isinstance(draft, dict):
                 sub_res_titles = _extract_sub_strand_resource_titles(sub_strand)
                 if not draft.get("learning_resources") and sub_res_titles:
-                    draft["learning_resources"] = _format_curriculum_resources(
-                        sub_res_titles
+                    draft["learning_resources"] = "\n".join(
+                        f"• {t}" for t in sub_res_titles
                     )
                 non_formal = _format_sub_strand_non_formal(sub_strand)
                 if non_formal:
@@ -2522,7 +2975,7 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
         )
         teacher = _get_teacher(self.request.user)
         if teacher and not self.request.user.is_staff:
-            qs = qs.filter(Q(teacher=teacher) | Q(teacher__isnull=True))
+            qs = qs.filter(teacher=teacher)
         qs = _apply_record_of_work_filters(qs, self.request.query_params)
         return qs.order_by("-id")
 
@@ -2569,15 +3022,14 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
             )
 
         classroom = serializer.validated_data.get("classroom")
-        area = serializer.validated_data.get("area") or _resolve_area(
+        area = serializer.validated_data.get("area") or _resolve_or_create_area(
             area_id=req_data.get("area"),
             area_name=req_data.get("area_name", ""),
             grade_label=req_data.get("grade_label", ""),
             classroom=classroom,
-            allow_create=False,
         )
         if area:
-            _seed_kicd_area_if_empty(area)
+            _seed_default_strands_for_area(area)
 
         topic_val = (
             serializer.validated_data.get("topic_or_work_done")
@@ -2586,13 +3038,13 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
             or ""
         ).strip()
 
-        sub_strand = _resolve_sub_strand_from_curriculum(
+        sub_strand = _resolve_sub_strand_with_fallback(
             req_data,
             area,
             serializer_sub=serializer.validated_data.get("sub_strand"),
         )
         if not sub_strand and area and topic_val:
-            sub_strand = _resolve_sub_strand_from_curriculum(
+            sub_strand = _resolve_sub_strand_with_fallback(
                 {"sub_strand_title": topic_val},
                 area,
             )
@@ -2602,7 +3054,7 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
         resolved_topic = (
             topic_val
             or (sub_strand.title if sub_strand else "")
-            or ""
+            or "Lesson Covered"
         ).strip()
 
         date_taught = serializer.validated_data.get("date_taught") or timezone.localdate()
@@ -2611,12 +3063,13 @@ class RecordOfWorkListCreateView(generics.ListCreateAPIView):
             or serializer.validated_data.get("academic_year")
             or date_taught.year
         )
-        term_val = _canonical_term_code(
+        term_val = (
             str(
                 req_data.get("term")
                 or serializer.validated_data.get("term")
                 or "T1"
             ).strip()
+            or "T1"
         )
 
         instance = serializer.save(
@@ -2658,9 +3111,9 @@ class LearnerProgressBulkView(APIView):
 
         existing_qs = LearnerProgressRecord.objects.filter(
             classroom_id=classroom_id,
+            term=term,
             academic_year=year,
         )
-        existing_qs = _filter_term_queryset(existing_qs, term, field_name="term")
         if area_id:
             existing_qs = existing_qs.filter(area_id=area_id)
         if sub_strand_id:
@@ -2704,7 +3157,7 @@ class LearnerProgressBulkView(APIView):
         area_name = request.data.get("area_name", "")
         grade_label = request.data.get("grade_label", "")
         sub_strand_id = request.data.get("sub_strand") or None
-        term = _canonical_term_code(request.data.get("term", "T1"))
+        term = request.data.get("term", "T1")
         academic_year = int(
             request.data.get("academic_year") or timezone.localdate().year
         )
@@ -2717,12 +3170,11 @@ class LearnerProgressBulkView(APIView):
             )
 
         classroom = get_object_or_404(Classroom, pk=classroom_id)
-        area = _resolve_area(
+        area = _resolve_or_create_area(
             area_id=area_id,
             area_name=area_name,
             grade_label=grade_label,
             classroom=classroom,
-            allow_create=False,
         )
         if not area:
             return Response(
@@ -2788,7 +3240,7 @@ class LearnerProgressDocxExportView(APIView):
         classroom_id = qp.get("classroom")
         area_id = qp.get("area")
         sub_strand_id = qp.get("sub_strand")
-        term = _canonical_term_code((qp.get("term") or "T1").strip())
+        term = (qp.get("term") or "T1").strip()
         year_raw = (qp.get("academic_year") or qp.get("year") or "").strip()
 
         classroom = (
@@ -2831,7 +3283,7 @@ class LearnerProgressDocxExportView(APIView):
             qs = qs.filter(sub_strand__isnull=True)
 
         if term:
-            qs = _filter_term_queryset(qs, term, field_name="term")
+            qs = qs.filter(term__iexact=term)
         if year_raw:
             try:
                 qs = qs.filter(academic_year=int(year_raw))
