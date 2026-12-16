@@ -10,7 +10,7 @@ table but 12 lessons in the detailed section. 12 is used here (total 148).
 Change "suggested_lessons" under 3.7 Money to 14 if you want the stated 150.
 """
 
-from django.db import transaction
+from django.db import models, transaction
 
 MATHEMATICS_GRADE_7_CURRICULUM = [
     # =========================================================================
@@ -811,6 +811,8 @@ def _merge_or_get_area(subject_model, subject_name, grade_name):
 
         for duplicate in matching_areas[1:]:
             for rel in primary._meta.related_objects:
+                if not isinstance(rel, models.ManyToOneRel):
+                    continue
                 accessor = rel.get_accessor_name()
                 related_manager = getattr(duplicate, accessor, None)
                 if related_manager is not None and rel.field.name:
@@ -856,8 +858,6 @@ def seed_grade_7_mathematics(
                 title__in=valid_strand_titles
             ).delete()
 
-            # Remove stale sub-strands left over from older data under the same
-            # strand titles, so old and new content never mix.
             valid_sub_titles = {
                 item["title"] for item in MATHEMATICS_GRADE_7_CURRICULUM
             }

@@ -3,7 +3,9 @@ import json
 import logging
 import math
 import mimetypes
+import os
 import re
+import traceback
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout, as_completed
 from datetime import time
@@ -12,7 +14,23 @@ from functools import lru_cache
 from html import escape
 from io import BytesIO
 from pathlib import Path
-import os
+
+import csv
+import io
+from django.http import HttpResponse
+from django.utils.html import escape
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from .models import LessonPlan, RecordOfWork
+from .services.pdf_exporter import build_grid_pdf_bytes
+
+from django.http import HttpResponse
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from django.conf import settings
 from django.db import transaction
@@ -24,7 +42,8 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
-from rest_framework import generics, permissions, status
+from rest_framework import generics, permissions, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -43,398 +62,32 @@ from .ai_service import (
 )
 from .models import (
     Assignment_post,
+    RecordOfWork,
     Exam_post,
     ReportFormTemplate,
+    SchemeOfWork,
+    SchemeWeekEntry,
+    LessonPlan,
     StudentMark,
     Teacher,
     TeacherAttendance,
     TeacherRevisionMaterial,
 )
+from .permissions import IsTeacherOrStaff
 from .serializers import (
     AssignmentGradeSerializer,
     AssignmentSerializer,
     ExamGradeSerializer,
     ExamPostSerializer,
+    SchemeOfWorkDetailSerializer,
+    SchemeOfWorkListSerializer,
+    SchemeWeekEntrySerializer,
+    LessonPlanSerializer,
+    RecordOfWorkSerializer,
     TeacherRevisionMaterialSerializer,
     TeacherSerializer,
 )
-
-from datetime import timedelta
-
-from django.db import transaction
-from django.shortcuts import get_object_or_404
-from django.utils import timezone
-from rest_framework import generics, status
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.views import APIView
-
-from admin_app.models import Classroom, StudentProfile
-from .models import Teacher
-from .models import (
-    CurriculumArea,
-    CurriculumSubStrand,
-    LearnerProgressRecord,
-    LessonPlan,
-    RecordOfWorkEntry,
-    ReferenceResource,
-    SchemeOfWork,
-    SchemeWeekEntry,
-    SchoolCalendarEvent,
-)
-from .serializers import (
-    CurriculumAreaSerializer,
-    LearnerProgressRecordSerializer,
-    LessonPlanSerializer,
-    RecordOfWorkEntrySerializer,
-    SchemeOfWorkSerializer,
-    SchemeWeekEntrySerializer,
-    SchoolCalendarEventSerializer,
-)
-
-
-def _get_teacher(user):
-    if not user or not user.is_authenticated:
-        return None
-    return Teacher.objects.filter(user=user).first()
-
-
-def _find_blocking_event(target_date, events):
-    for ev in events:
-        if ev.blocks_teaching and ev.start_date <= target_date <= ev.end_date:
-            return ev
-    return None
-
-
-def _build_scheme_entries(scheme, events):
-    sub_strands = list(
-        CurriculumSubStrand.objects.filter(strand__area=scheme.area)
-        .select_related("strand")
-        .order_by("strand__order", "strand__id", "order", "id")
-    )
-    default_resources = list(
-        ReferenceResource.objects.filter(area=scheme.area).order_by("id")[:2]
-    )
-
-    expanded_units = []
-    for sub in sub_strands:
-        count = max(1, int(sub.suggested_lessons or 1))
-        for _ in range(count):
-            expanded_units.append(sub)
-
-    weekdays = []
-    cur = scheme.start_date
-    while cur <= scheme.end_date:
-        if cur.weekday() < 5:
-            weekdays.append(cur)
-        cur += timedelta(days=1)
-
-    lessons_per_week = max(1, min(int(scheme.lessons_per_week or 5), 10))
-    entries_to_create = []
-    unit_idx = 0
-
-    for idx, day in enumerate(weekdays):
-        week_num = (idx // lessons_per_week) + 1
-        lesson_num = (idx % lessons_per_week) + 1
-        blocking_ev = _find_blocking_event(day, events)
-
-        if blocking_ev:
-            entries_to_create.append(
-                SchemeWeekEntry(
-                    scheme=scheme,
-                    week_number=week_num,
-                    lesson_number=lesson_num,
-                    planned_date=day,
-                    is_holiday_or_break=True,
-                    break_label=f"{blocking_ev.title} ({blocking_ev.get_event_type_display()})",
-                    sub_strand=None,
-                    specific_learning_outcomes="",
-                    learning_experiences="",
-                    assessment_method="",
-                )
-            )
-            continue
-
-        sub = expanded_units[unit_idx] if unit_idx < len(expanded_units) else None
-        if sub is not None:
-            unit_idx += 1
-
-        entries_to_create.append(
-            SchemeWeekEntry(
-                scheme=scheme,
-                week_number=week_num,
-                lesson_number=lesson_num,
-                planned_date=day,
-                is_holiday_or_break=False,
-                break_label="",
-                sub_strand=sub,
-                specific_learning_outcomes=sub.learning_outcomes if sub else "",
-                learning_experiences=sub.suggested_activities if sub else "",
-                assessment_method="Observation, Oral Questions & Learner Checklist",
-            )
-        )
-
-    created = SchemeWeekEntry.objects.bulk_create(entries_to_create)
-    if default_resources:
-        for entry in created:
-            if not entry.is_holiday_or_break and entry.sub_strand_id:
-                entry.reference_resources.set(default_resources)
-    return created
-
-
-class TeacherCurriculumCatalogView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        year = request.query_params.get("year")
-        term = request.query_params.get("term")
-        level = request.query_params.get("level")
-        grade = request.query_params.get("grade")
-
-        areas_qs = CurriculumArea.objects.prefetch_related(
-            "strands__sub_strands__resources", "resources"
-        )
-        if level and level != "ALL":
-            areas_qs = areas_qs.filter(level_label__iexact=level)
-        if grade and grade != "ALL":
-            areas_qs = areas_qs.filter(grade_label__iexact=grade)
-
-        cal_qs = SchoolCalendarEvent.objects.all()
-        if year:
-            cal_qs = cal_qs.filter(academic_year=year)
-        if term and term != "ALL":
-            cal_qs = cal_qs.filter(term=term)
-
-        classrooms_qs = Classroom.objects.order_by("id")
-
-        return Response(
-            {
-                "classrooms": [{"id": c.id, "name": c.name} for c in classrooms_qs],
-                "curriculum_areas": CurriculumAreaSerializer(areas_qs, many=True).data,
-                "calendar_events": SchoolCalendarEventSerializer(cal_qs, many=True).data,
-            }
-        )
-
-
-class SchemeOfWorkListCreateView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated]
-    serializer_class = SchemeOfWorkSerializer
-
-    def get_queryset(self):
-        qs = SchemeOfWork.objects.select_related(
-            "teacher__user", "classroom", "area"
-        ).prefetch_related("entries__sub_strand__strand", "entries__reference_resources")
-        teacher = _get_teacher(self.request.user)
-        if teacher and not self.request.user.is_staff:
-            qs = qs.filter(teacher=teacher)
-        classroom_id = self.request.query_params.get("classroom")
-        if classroom_id:
-            qs = qs.filter(classroom_id=classroom_id)
-        return qs
-
-    @transaction.atomic
-    def perform_create(self, serializer):
-        teacher = _get_teacher(self.request.user)
-        if not teacher and not self.request.user.is_staff:
-            raise PermissionError("Authenticated user does not have a Teacher profile.")
-        scheme = serializer.save(teacher=teacher)
-        events = list(
-            SchoolCalendarEvent.objects.filter(
-                academic_year=scheme.academic_year,
-                term=scheme.term,
-            )
-        )
-        _build_scheme_entries(scheme, events)
-
-
-class SchemeOfWorkDetailView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated]
-    serializer_class = SchemeOfWorkSerializer
-    queryset = SchemeOfWork.objects.prefetch_related(
-        "entries__sub_strand__strand", "entries__reference_resources"
-    )
-
-
-class SchemeWeekEntryUpdateView(generics.UpdateAPIView):
-    permission_classes = [IsAuthenticated]
-    serializer_class = SchemeWeekEntrySerializer
-    queryset = SchemeWeekEntry.objects.all()
-
-
-class LessonPlanListCreateView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated]
-    serializer_class = LessonPlanSerializer
-
-    def get_queryset(self):
-        qs = LessonPlan.objects.select_related("teacher__user", "classroom", "sub_strand")
-        teacher = _get_teacher(self.request.user)
-        if teacher and not self.request.user.is_staff:
-            qs = qs.filter(teacher=teacher)
-        classroom_id = self.request.query_params.get("classroom")
-        if classroom_id:
-            qs = qs.filter(classroom_id=classroom_id)
-        return qs
-
-    def perform_create(self, serializer):
-        teacher = _get_teacher(self.request.user)
-        entry = serializer.validated_data.get("scheme_entry")
-        sub_strand = serializer.validated_data.get("sub_strand") or (
-            entry.sub_strand if entry else None
-        )
-        objectives = serializer.validated_data.get("learning_objectives") or (
-            entry.specific_learning_outcomes if entry else ""
-        )
-        serializer.save(
-            teacher=teacher,
-            sub_strand=sub_strand,
-            learning_objectives=objectives
-            or "By the end of the lesson, learners should achieve the sub-strand outcomes.",
-        )
-
-
-class LessonPlanDetailView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated]
-    serializer_class = LessonPlanSerializer
-    queryset = LessonPlan.objects.select_related("teacher__user", "classroom", "sub_strand")
-
-
-class RecordOfWorkListCreateView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated]
-    serializer_class = RecordOfWorkEntrySerializer
-
-    def get_queryset(self):
-        qs = RecordOfWorkEntry.objects.select_related(
-            "teacher__user", "classroom", "area", "sub_strand"
-        )
-        teacher = _get_teacher(self.request.user)
-        if teacher and not self.request.user.is_staff:
-            qs = qs.filter(teacher=teacher)
-        classroom_id = self.request.query_params.get("classroom")
-        if classroom_id:
-            qs = qs.filter(classroom_id=classroom_id)
-        return qs
-
-    def perform_create(self, serializer):
-        teacher = _get_teacher(self.request.user)
-        serializer.save(teacher=teacher)
-
-
-class RecordOfWorkDetailView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated]
-    serializer_class = RecordOfWorkEntrySerializer
-    queryset = RecordOfWorkEntry.objects.select_related(
-        "teacher__user", "classroom", "area", "sub_strand"
-    )
-
-
-class LearnerProgressBulkView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        classroom_id = request.query_params.get("classroom")
-        area_id = request.query_params.get("area")
-        sub_strand_id = request.query_params.get("sub_strand")
-        term = request.query_params.get("term", "T1")
-        year = request.query_params.get("year", timezone.localdate().year)
-
-        students = (
-            StudentProfile.objects.select_related("user", "classroom")
-            .filter(classroom_id=classroom_id)
-            .order_by("admission_number")
-            if classroom_id
-            else StudentProfile.objects.none()
-        )
-
-        existing_qs = LearnerProgressRecord.objects.filter(
-            classroom_id=classroom_id,
-            term=term,
-            academic_year=year,
-        )
-        if area_id:
-            existing_qs = existing_qs.filter(area_id=area_id)
-        if sub_strand_id:
-            existing_qs = existing_qs.filter(sub_strand_id=sub_strand_id)
-        else:
-            existing_qs = existing_qs.filter(sub_strand__isnull=True)
-
-        existing_map = {rec.student_id: rec for rec in existing_qs}
-
-        roster = []
-        for st in students:
-            rec = existing_map.get(st.id)
-            u = st.user
-            full_name = (
-                " ".join(p for p in [u.first_name, st.surname, u.last_name] if p).strip()
-                or u.username
-            )
-            roster.append(
-                {
-                    "student_id": st.id,
-                    "student_name": full_name,
-                    "admission_number": st.admission_number,
-                    "rating_or_level": rec.rating_or_level if rec else "ME",
-                    "score_percent": (
-                        str(rec.score_percent)
-                        if rec and rec.score_percent is not None
-                        else ""
-                    ),
-                    "teacher_comment": rec.teacher_comment if rec else "",
-                }
-            )
-
-        return Response({"roster": roster})
-
-    @transaction.atomic
-    def post(self, request):
-        classroom_id = request.data.get("classroom")
-        area_id = request.data.get("area")
-        sub_strand_id = request.data.get("sub_strand") or None
-        term = request.data.get("term", "T1")
-        academic_year = int(request.data.get("academic_year", timezone.localdate().year))
-        records = request.data.get("records", [])
-
-        if not classroom_id or not area_id:
-            return Response(
-                {"detail": "classroom and area are required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        classroom = get_object_or_404(Classroom, pk=classroom_id)
-        area = get_object_or_404(CurriculumArea, pk=area_id)
-        sub_strand = (
-            get_object_or_404(CurriculumSubStrand, pk=sub_strand_id)
-            if sub_strand_id
-            else None
-        )
-
-        saved = []
-        for item in records:
-            student = get_object_or_404(StudentProfile, pk=item["student_id"])
-            score_raw = item.get("score_percent")
-            score_val = None if score_raw in (None, "") else round(float(score_raw), 2)
-            obj, _ = LearnerProgressRecord.objects.update_or_create(
-                student=student,
-                area=area,
-                sub_strand=sub_strand,
-                term=term,
-                academic_year=academic_year,
-                defaults={
-                    "classroom": classroom,
-                    "rating_or_level": (item.get("rating_or_level") or "ME").strip(),
-                    "score_percent": score_val,
-                    "teacher_comment": (item.get("teacher_comment") or "").strip(),
-                    "assessed_on": timezone.localdate(),
-                },
-            )
-            saved.append(obj)
-
-        return Response(
-            {
-                "saved_count": len(saved),
-                "records": LearnerProgressRecordSerializer(saved, many=True).data,
-            },
-            status=status.HTTP_201_CREATED,
-        )
+from .services.scheme_generator import generate_scheme_entries
 
 logger = logging.getLogger(__name__)
 
@@ -641,7 +294,6 @@ SCHOOL_REPORT_TEMPLATE = """
 
 DEFAULT_REPORT_HTML = SCHOOL_REPORT_TEMPLATE
 
-# An AI-edited template must still contain these, or it is rejected.
 REQUIRED_PLACEHOLDERS = [
     "{{logo_src}}", "{{student_name}}", "{{performance_header_html}}",
     "{{performance_rows_html}}", "{{performance_footer_html}}", "{{class_teacher_comment}}",
@@ -1200,16 +852,7 @@ def _generate_ai_remarks(payloads):
 
 
 # =============================================================================
-# AI ASSISTIVE MARKING
-# =============================================================================
-# =============================================================================
 # AI ASSISTIVE MARKING (per-question, uses the uploaded marking scheme)
-#
-# In views.py:
-#   1. Add `import os` at the top if it is not there.
-#   2. DELETE the old MARKING_SCHEMA, MIN_TEXT_CHARS and the old AISuggestMarkView.
-#   3. KEEP _format_answers_json and _save_ai_fields (they are still used).
-#   4. Paste everything below in their place.
 # =============================================================================
 MARKING_SCHEMA = {
     "type": "object",
@@ -1242,7 +885,7 @@ MARKING_SCHEMA = {
 }
 
 MIN_TEXT_CHARS = 200        # below this, a PDF is treated as scanned and sent to the AI as a file
-TASK_TEXT_CHARS = 40000     # question paper text limit (was 6000, which cut papers off)
+TASK_TEXT_CHARS = 40000     # question paper text limit
 SCHEME_TEXT_CHARS = 30000
 STUDENT_TEXT_CHARS = 20000
 VALID_STATUSES = {"correct", "partial", "incorrect", "not_attempted"}
@@ -1309,13 +952,6 @@ def _build_marked_feedback(questions, overall, awarded, available, max_score):
 class AISuggestMarkView(APIView):
     """
     Draft mark and feedback for the teacher to review. The teacher always makes the final decision.
-
-    How it marks:
-      1. Reads the WHOLE question paper (text and the original file).
-      2. Uses the marking scheme (uploaded file, saved text, or text sent with the request).
-         If there is none, the AI works out the answers itself and the result is flagged for review.
-      3. Marks every question one by one, including unanswered ones.
-      4. The total is added up here in code, not taken from the AI.
     """
 
     permission_classes = [IsAuthenticated, IsTeacherOrStaff]
@@ -1332,7 +968,6 @@ class AISuggestMarkView(APIView):
         if not submission_id:
             return Response({"error": "submission_id is required."}, status=status.HTTP_400_BAD_REQUEST)
 
-        # ---- the submission and its task -------------------------------------------------
         if submission_type == "exam":
             sub = get_object_or_404(ExamSubmission.objects.select_related("exam"), id=submission_id)
             task = sub.exam
@@ -1347,12 +982,10 @@ class AISuggestMarkView(APIView):
         task_title = getattr(task, "title", default_title)
         task_desc = (getattr(task, "description", "") or "").strip()
 
-        # ---- question paper: full text AND the original file ------------------------------
         task_file = getattr(task, "file", None)
         task_text = extract_text_from_file_field(task_file, max_chars=TASK_TEXT_CHARS) if task_file else ""
         task_part = file_to_part(task_file) if task_file else None
 
-        # ---- marking scheme: uploaded file + saved text + text sent with the request ------
         scheme_file = getattr(task, "marking_scheme_file", None)
         scheme_file_text = (
             extract_text_from_file_field(scheme_file, max_chars=SCHEME_TEXT_CHARS) if scheme_file else ""
@@ -1369,7 +1002,6 @@ class AISuggestMarkView(APIView):
         )
         has_scheme = bool(teacher_scheme or scheme_part)
 
-        # ---- the learner's work ------------------------------------------------------------
         typed = "\n\n".join(
             part.strip()
             for part in [getattr(sub, "answer_text", "") or "", getattr(sub, "content", "") or "", typed_extra]
@@ -1385,7 +1017,6 @@ class AISuggestMarkView(APIView):
         )
         combined = "\n\n".join(p for p in [typed, student_file_text] if p).strip()
 
-        # Nothing the AI can read: do not guess a mark. Ask the teacher to mark by hand.
         if not combined and student_part is None:
             reason = (
                 "The attached file could not be read (unsupported format such as .ppt, a very large file, "
@@ -1402,7 +1033,6 @@ class AISuggestMarkView(APIView):
 
         no_task_content = not task_text and task_part is None and not task_desc
 
-        # ---- prompt ---------------------------------------------------------------------------
         system_instruction = (
             "You are a careful marker for a Kenyan junior school (Competency Based Curriculum). "
             "A teacher will review your work, so be accurate, fair and consistent.\n"
@@ -1452,7 +1082,6 @@ class AISuggestMarkView(APIView):
             f"<<<SUBMISSION\n{combined or '(see attached learner file)'}\nSUBMISSION>>>"
         )
 
-        # ---- call the AI ---------------------------------------------------------------------
         try:
             result = generate_json_response(
                 system_instruction, prompt, MARKING_SCHEMA, temperature=0.0, parts=parts,
@@ -1464,7 +1093,6 @@ class AISuggestMarkView(APIView):
             logger.exception("AI marking failed")
             return Response({"error": f"AI marking could not complete: {exc}"}, status=status.HTTP_502_BAD_GATEWAY)
 
-        # ---- clean each question and add up the total in code ------------------------------
         questions = [
             _clean_question(q) for q in (result.get("questions") or []) if isinstance(q, dict)
         ]
@@ -1543,9 +1171,6 @@ def _save_ai_fields(sub, **fields):
         logger.warning("Could not store AI draft on submission %s: %s", getattr(sub, "id", "?"), exc)
 
 
-
-
-
 # =============================================================================
 # REPORT TEMPLATE + REPORT FORM GENERATION
 # =============================================================================
@@ -1605,7 +1230,7 @@ class ReportTemplateView(APIView):
 
         if str(request.data.get("use_default_template", "")).lower() == "true":
             tmpl.use_default_template = True
-            tmpl.custom_html_template = DEFAULT_REPORT_HTML  # clears any older layout edits
+            tmpl.custom_html_template = DEFAULT_REPORT_HTML
 
         instruction = str(request.data.get("ai_edit_instruction") or "").strip()
         if instruction:
@@ -1657,7 +1282,7 @@ class GenerateStudentReportFormsView(APIView):
         if not 1 <= len(exams) <= 2:
             return Response({"error": "Choose one exam, or two different exams to compare."},
                             status=status.HTTP_400_BAD_REQUEST)
-        exams.sort(key=EXAM_TYPES.index)  # earlier exam first
+        exams.sort(key=EXAM_TYPES.index)
         latest = exams[-1]
 
         marks_qs = StudentMark.objects.filter(
@@ -1679,8 +1304,7 @@ class GenerateStudentReportFormsView(APIView):
             entry = learners.setdefault(mark.student_id, {"profile": mark.student, "scores": {}})
             entry["scores"].setdefault(mark.exam_type, {})[mark.subject] = float(mark.marks)
 
-        # Position is worked out separately for each exam
-        data = defaultdict(dict)  # learner id -> exam -> stats
+        data = defaultdict(dict)
         for exam in exams:
             sat = [(sid, e["scores"][exam]) for sid, e in learners.items() if exam in e["scores"]]
             sat.sort(key=lambda item: sum(item[1].values()), reverse=True)
@@ -1918,9 +1542,6 @@ class Teacher_profile_view(APIView):
 # =============================================================================
 # TEACHER GPS ATTENDANCE
 # =============================================================================
-# NOTE: these values are unchanged from your code. The comment used to say 500 m
-# but the radius is 20 km. Set SCHOOL_LAT / SCHOOL_LON / SCHOOL_RADIUS_METERS in
-# settings.py to your real school location and the radius you want (e.g. 500).
 LAT_FENCE = float(getattr(settings, "SCHOOL_LAT", -1.2647))
 LON_FENCE = float(getattr(settings, "SCHOOL_LON", 36.8101))
 RADIUS_METERS = float(getattr(settings, "SCHOOL_RADIUS_METERS", 20000))
@@ -1970,7 +1591,6 @@ class GeoFenceAttendanceView(APIView):
         today = current_time.date()
         attendance = TeacherAttendance.objects.filter(teacher=teacher, date=today).first()
 
-        # Leaving the compound after clocking in = automatic clock-out
         if not is_inside:
             if attendance and attendance.check_in_time and not attendance.check_out_time:
                 attendance.check_out_time = current_time
@@ -2017,10 +1637,6 @@ class GeoFenceAttendanceView(APIView):
 # =============================================================================
 # MARKS ENTRY, ANALYSIS, PDF EXPORT
 # =============================================================================
-import traceback
-
-import traceback
-
 class ClassGradeTableView(APIView):
     permission_classes = [IsAuthenticated, IsTeacherOrStaff]
 
@@ -2409,3 +2025,458 @@ class MarkingSchemeUploadView(APIView):
             "detail": "Marking scheme saved.",
             "has_marking_scheme": bool(task.marking_scheme_file or task.marking_scheme_text),
         }, status=200)
+
+
+# =============================================================================
+# SCHEME OF WORK VIEWSETS
+# =============================================================================
+
+
+
+def _header_sections_from_scheme(
+    scheme: SchemeOfWork | None,
+    fallback_teacher: Teacher | None = None,
+    extra_admin: list[tuple[str, str]] | None = None,
+):
+    teacher = getattr(scheme, "teacher", None) or fallback_teacher
+    area = getattr(scheme, "area", None)
+
+    school_val = (getattr(scheme, "school_name", "") or "").strip()
+    year_val = str(getattr(scheme, "year", "") or "")
+    term_val = (getattr(scheme, "term", "") or "").strip()
+    area_val = (getattr(area, "name", "") or "").strip()
+    grade_val = (getattr(area, "grade_label", "") or "").strip()
+
+    admin_rows = [
+        ("School", school_val),
+        ("Year", year_val),
+        ("Term", term_val),
+        ("Subject/Learning Area", area_val),
+        ("Grade", grade_val),
+    ]
+    if extra_admin:
+        admin_rows.extend(extra_admin)
+
+    teacher_name = ""
+    tsc_no = ""
+    gender = ""
+    if teacher is not None:
+        teacher_name = (
+            (getattr(teacher, "name", "") or "").strip()
+            or (
+                teacher.user.get_full_name().strip()
+                if getattr(teacher, "user", None)
+                else ""
+            )
+        )
+        tsc_no = (getattr(teacher, "tsc_number", "") or "").strip()
+        gender = (
+            (getattr(scheme, "teacher_gender", "") or "").strip()
+            or (getattr(teacher, "gender", "") or "").strip()
+        )
+
+    teacher_details = [
+        ("Name", teacher_name),
+        ("TSC", tsc_no),
+        ("Gender", gender),
+    ]
+    return admin_rows, teacher_details
+
+
+class SchemeOfWorkViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAuthenticated, IsTeacherOrStaff]
+    queryset = (
+        SchemeOfWork.objects.select_related("teacher", "classroom", "area")
+        .prefetch_related(
+            "week_entries__sub_strand__strand",
+            "week_entries__reference_resources",
+        )
+        .all()
+    )
+
+    def get_serializer_class(self):
+        if self.action == "list":
+            return SchemeOfWorkListSerializer
+        return SchemeOfWorkDetailSerializer
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        area_id = self.request.query_params.get("area")
+        classroom_id = self.request.query_params.get("classroom")
+        term = self.request.query_params.get("term")
+        year = self.request.query_params.get("year")
+
+        if area_id:
+            qs = qs.filter(area_id=area_id)
+        if classroom_id:
+            qs = qs.filter(classroom_id=classroom_id)
+        if term:
+            qs = qs.filter(term=term)
+        if year:
+            qs = qs.filter(year=year)
+        return qs
+
+    @action(detail=True, methods=["post"], url_path="generate-entries")
+    def generate_entries(self, request, pk=None):
+        scheme = self.get_object()
+        replace_existing = bool(request.data.get("replace_existing", False))
+        entries = generate_scheme_entries(scheme, replace_existing=replace_existing)
+        serializer = SchemeWeekEntrySerializer(entries, many=True)
+        return Response(
+            {"created_or_loaded": len(entries), "entries": serializer.data},
+            status=status.HTTP_200_OK,
+        )
+
+    @action(detail=True, methods=["get"], url_path="export")
+    def export_scheme(self, request, pk=None):
+        scheme = self.get_object()
+        if (request.query_params.get("format") or "pdf").lower() == "json":
+            return Response(
+                SchemeOfWorkDetailSerializer(scheme, context={"request": request}).data
+            )
+
+        entries = list(
+            scheme.week_entries.select_related(
+                "sub_strand", "sub_strand__strand"
+            ).prefetch_related("reference_resources")
+        )
+        admin_rows, teacher_details = _header_sections_from_scheme(
+            scheme=scheme,
+            extra_admin=[
+                (
+                    "Class / Period",
+                    f"{scheme.classroom} ({scheme.start_date} to {scheme.end_date})",
+                ),
+            ],
+        )
+        headers = [
+            "Wk",
+            "LSN",
+            "Strand",
+            "Sub-strand",
+            "Lesson Learning Outcomes",
+            "Key Inquiry Qs",
+            "Learning Experiences",
+            "Learning Resources",
+            "Assessment",
+            "Reflection",
+        ]
+        # Larger weight (2.5) on Reflection so teacher comments have generous space
+        col_weights = [0.45, 0.45, 1.25, 1.25, 2.35, 1.2, 2.0, 1.25, 1.15, 2.5]
+        rows = []
+        for e in entries:
+            res_text = ", ".join(r.title for r in e.reference_resources.all()) or "—"
+            rows.append([
+                str(e.week_number),
+                str(e.lesson_number),
+                e.sub_strand.strand.title,
+                e.sub_strand.title,
+                e.specific_learning_outcomes or "—",
+                e.key_inquiry_questions or "—",
+                e.learning_experiences or "—",
+                res_text,
+                e.assessment_methods or "—",
+                e.reflection or "—",
+            ])
+
+        pdf_bytes = build_grid_pdf_bytes(
+            title=f"{scheme.title} - Scheme of Work",
+            headers=headers,
+            rows=rows,
+            col_weights=col_weights,
+            landscape=True,
+            admin_rows=admin_rows,
+            teacher_details=teacher_details,
+        )
+        resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="scheme_of_work_{scheme.id}.pdf"'
+        return resp
+
+    @action(detail=True, methods=["get"], url_path="weekly-bundle")
+    def weekly_bundle_pdf(self, request, pk=None):
+        scheme = self.get_object()
+        week_param = request.query_params.get("week")
+
+        entries_qs = scheme.week_entries.select_related(
+            "sub_strand", "sub_strand__strand", "lesson_plan", "record_of_work"
+        ).prefetch_related("reference_resources")
+        if week_param:
+            entries_qs = entries_qs.filter(week_number=week_param)
+
+        entries = list(entries_qs)
+        admin_rows, teacher_details = _header_sections_from_scheme(
+            scheme=scheme,
+            extra_admin=[
+                (
+                    "Class / Week Filter",
+                    f"{scheme.classroom} | Week: {week_param or 'All Weeks'}",
+                ),
+            ],
+        )
+        headers = [
+            "Wk / Lsn",
+            "Sub-strand",
+            "Scheme Outcomes & Activities",
+            "Lesson Plan Summary",
+            "Record of Work (Status & Work Done)",
+            "Reflection & Comments",
+        ]
+        col_weights = [0.85, 1.35, 2.3, 2.2, 2.2, 2.6]
+        rows = []
+
+        for e in entries:
+            lp = getattr(e, "lesson_plan", None)
+            row_rec = getattr(e, "record_of_work", None)
+
+            scheme_summary = (
+                f"{e.specific_learning_outcomes}\n"
+                f"Experiences: {e.learning_experiences or '—'}"
+            )
+            lp_summary = (
+                f"Date: {lp.lesson_date} ({lp.time_slot})\n"
+                f"Dev: {lp.lesson_development or '—'}"
+                if lp
+                else "No lesson plan created yet."
+            )
+            rec_summary = (
+                f"Status: {row_rec.get_status_display()} ({row_rec.date_taught})\n"
+                f"Work: {row_rec.work_covered or '—'}"
+                if row_rec
+                else "Pending reflection sync."
+            )
+            combined_reflection = (
+                (row_rec.reflection if row_rec and row_rec.reflection else "")
+                or e.reflection
+                or (lp.reflection if lp and lp.reflection else "")
+                or "—"
+            )
+            if row_rec and row_rec.remarks:
+                combined_reflection = f"{combined_reflection}\nRemarks: {row_rec.remarks}"
+
+            rows.append([
+                f"W{e.week_number} L{e.lesson_number}",
+                e.sub_strand.title,
+                scheme_summary,
+                lp_summary,
+                rec_summary,
+                combined_reflection,
+            ])
+
+        suffix = f"_wk_{week_param}" if week_param else ""
+        pdf_bytes = build_grid_pdf_bytes(
+            title=f"Weekly Academic Bundle - {scheme.title}",
+            headers=headers,
+            rows=rows,
+            col_weights=col_weights,
+            landscape=True,
+            admin_rows=admin_rows,
+            teacher_details=teacher_details,
+        )
+        resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+        resp["Content-Disposition"] = (
+            f'attachment; filename="weekly_bundle_scheme_{scheme.id}{suffix}.pdf"'
+        )
+        return resp
+
+
+class SchemeWeekEntryViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAuthenticated, IsTeacherOrStaff]
+    serializer_class = SchemeWeekEntrySerializer
+    queryset = SchemeWeekEntry.objects.select_related(
+        "scheme", "sub_strand", "sub_strand__strand"
+    ).prefetch_related("reference_resources")
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        scheme_id = self.request.query_params.get("scheme")
+        week_number = self.request.query_params.get("week_number")
+        if scheme_id:
+            qs = qs.filter(scheme_id=scheme_id)
+        if week_number:
+            qs = qs.filter(week_number=week_number)
+        return qs
+
+
+class LessonPlanViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAuthenticated, IsTeacherOrStaff]
+    serializer_class = LessonPlanSerializer
+    queryset = LessonPlan.objects.select_related(
+        "scheme_entry",
+        "scheme_entry__scheme",
+        "scheme_entry__scheme__area",
+        "teacher",
+        "teacher__user",
+        "classroom",
+        "sub_strand",
+        "sub_strand__strand",
+    ).all()
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        scheme_id = self.request.query_params.get("scheme")
+        entry_id = self.request.query_params.get("scheme_entry")
+        classroom_id = self.request.query_params.get("classroom")
+        term = self.request.query_params.get("term")
+        year = self.request.query_params.get("year")
+
+        if scheme_id:
+            qs = qs.filter(scheme_entry__scheme_id=scheme_id)
+        if entry_id:
+            qs = qs.filter(scheme_entry_id=entry_id)
+        if classroom_id:
+            qs = qs.filter(classroom_id=classroom_id)
+        if term:
+            qs = qs.filter(term=term)
+        if year:
+            qs = qs.filter(year=year)
+        return qs
+
+    @action(detail=True, methods=["get"], url_path="export")
+    def export_lesson_plan(self, request, pk=None):
+        plan = self.get_object()
+        if (request.query_params.get("format") or "pdf").lower() == "json":
+            return Response(
+                LessonPlanSerializer(plan, context={"request": request}).data
+            )
+
+        scheme = getattr(plan.scheme_entry, "scheme", None)
+        admin_rows, teacher_details = _header_sections_from_scheme(
+            scheme=scheme,
+            fallback_teacher=plan.teacher,
+            extra_admin=[
+                (
+                    "Class & Roll",
+                    f"{plan.classroom} (Boys: {plan.boys_count}, Girls: {plan.girls_count}, Total: {plan.total_learners})",
+                ),
+                ("Date & Time", f"{plan.lesson_date} | {plan.time_slot}"),
+                (
+                    "Strand / Sub-strand",
+                    f"{plan.sub_strand.strand.title} - {plan.sub_strand.title}",
+                ),
+            ],
+        )
+        headers = ["Section", "Details / Teacher Notes"]
+        col_weights = [1.4, 4.6]
+        rows = [
+            ["Learning Outcomes", plan.lesson_learning_outcomes or "—"],
+            ["Key Inquiry Question", plan.key_inquiry_question or "—"],
+            ["Learning Resources", plan.learning_resources or "—"],
+            ["Introduction", plan.introduction or "—"],
+            ["Lesson Development", plan.lesson_development or "—"],
+            ["Conclusion", plan.conclusion or "—"],
+            ["Extended Activity", plan.extended_activity or "—"],
+            ["Reflection & Comments", plan.reflection or "—"],
+        ]
+
+        pdf_bytes = build_grid_pdf_bytes(
+            title=f"Lesson Plan - {plan.sub_strand.title}",
+            headers=headers,
+            rows=rows,
+            col_weights=col_weights,
+            landscape=False,
+            admin_rows=admin_rows,
+            teacher_details=teacher_details,
+        )
+        resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="lesson_plan_{plan.id}.pdf"'
+        return resp
+
+
+class RecordOfWorkViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAuthenticated, IsTeacherOrStaff]
+    serializer_class = RecordOfWorkSerializer
+    queryset = RecordOfWork.objects.select_related(
+        "scheme",
+        "scheme__area",
+        "scheme_entry",
+        "lesson_plan",
+        "teacher",
+        "teacher__user",
+        "classroom",
+        "sub_strand",
+        "sub_strand__strand",
+    ).all()
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        scheme_id = self.request.query_params.get("scheme")
+        entry_id = self.request.query_params.get("scheme_entry")
+        classroom_id = self.request.query_params.get("classroom")
+        term = self.request.query_params.get("term")
+        year = self.request.query_params.get("year")
+        status_param = self.request.query_params.get("status")
+
+        if scheme_id:
+            qs = qs.filter(scheme_id=scheme_id)
+        if entry_id:
+            qs = qs.filter(scheme_entry_id=entry_id)
+        if classroom_id:
+            qs = qs.filter(classroom_id=classroom_id)
+        if term:
+            qs = qs.filter(term=term)
+        if year:
+            qs = qs.filter(year=year)
+        if status_param:
+            qs = qs.filter(status=status_param)
+        return qs
+
+    def perform_update(self, serializer):
+        serializer.save(auto_copied=False)
+
+    @action(detail=False, methods=["get"], url_path="export")
+    def export_records(self, request):
+        records = list(self.filter_queryset(self.get_queryset()))
+        if (request.query_params.get("format") or "pdf").lower() == "json":
+            return Response(
+                RecordOfWorkSerializer(
+                    records, many=True, context={"request": request}
+                ).data
+            )
+
+        first_rec = records[0] if records else None
+        first_scheme = getattr(first_rec, "scheme", None)
+        admin_rows, teacher_details = _header_sections_from_scheme(
+            scheme=first_scheme,
+            fallback_teacher=getattr(first_rec, "teacher", None),
+            extra_admin=[("Total Records", str(len(records)))],
+        )
+        headers = [
+            "Wk",
+            "LSN",
+            "Date Taught",
+            "Class",
+            "Sub-strand",
+            "Status",
+            "Work Covered",
+            "Reflection & Comments",
+            "Remarks",
+        ]
+        # Generous width (2.6) for Reflection & Comments
+        col_weights = [0.45, 0.45, 0.95, 1.0, 1.45, 1.05, 2.25, 2.6, 1.2]
+        rows = [
+            [
+                str(r.week_number),
+                str(r.lesson_number),
+                str(r.date_taught),
+                str(r.classroom),
+                r.sub_strand.title,
+                r.get_status_display(),
+                r.work_covered or "—",
+                r.reflection or "—",
+                r.remarks or "—",
+            ]
+            for r in records
+        ]
+
+        pdf_bytes = build_grid_pdf_bytes(
+            title="Record of Work",
+            headers=headers,
+            rows=rows,
+            col_weights=col_weights,
+            landscape=True,
+            admin_rows=admin_rows,
+            teacher_details=teacher_details,
+        )
+        resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+        resp["Content-Disposition"] = 'attachment; filename="records_of_work.pdf"'
+        return resp

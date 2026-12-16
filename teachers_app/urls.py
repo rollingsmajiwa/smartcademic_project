@@ -1,41 +1,37 @@
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+
 from .views import (
+    AISuggestMarkView,
+    AssignmentGradeSubmissionView,
+    BulkMarkSaveView,
+    ClassAnalysisView,
+    ClassGradeTableView,
+    ClassListView,
+    ExamGradeSubmissionView,
+    GenerateStudentReportFormsView,
+    GeoFenceAttendanceView,
+    LessonPlanViewSet,
+    MarkingSchemeUploadView,
+    RecordOfWorkViewSet,
+    ReportTemplateView,
+    SchemeOfWorkViewSet,
+    SchemeWeekEntryViewSet,
     Teacher_assignments_view,
     Teacher_exams_view,
     Teacher_profile_view,
     TeacherAssignmentSubmissionView,
     TeacherExamSubmissionView,
-    AssignmentGradeSubmissionView,
-    ExamGradeSubmissionView,
-    GeoFenceAttendanceView,
-    ClassAnalysisView,
-    ClassGradeTableView,
-    BulkMarkSaveView,
-    TeacherOverviewAPIView,
     TeacherListView,
+    TeacherOverviewAPIView,
     TeacherRevisionsView,
-    ClassListView,
-    AISuggestMarkView,
-    ReportTemplateView,
-    GenerateStudentReportFormsView,
-    MarkingSchemeUploadView,
 )
-from .planning_views import (
-    TeacherCurriculumCatalogView,
-    SchemeOfWorkListCreateView,
-    SchemeOfWorkDetailView,
-    SchemeOfWorkDocxExportView,
-    SchemeWeekEntryUpdateView,
-    LessonPlanListCreateView,
-    LessonPlanDetailView,
-    LessonPlanDocxExportView,
-    LessonPlanAIDraftView,
-    RecordOfWorkListCreateView,
-    RecordOfWorkDetailView,
-    RecordOfWorkDocxExportView,
-    LearnerProgressBulkView,
-    LearnerProgressDocxExportView,
-)
+
+router = DefaultRouter()
+router.register(r"schemes-of-work", SchemeOfWorkViewSet, basename="scheme-of-work")
+router.register(r"scheme-week-entries", SchemeWeekEntryViewSet, basename="scheme-week-entry")
+router.register(r"lesson-plans", LessonPlanViewSet, basename="lesson-plan")
+router.register(r"records-of-work", RecordOfWorkViewSet, basename="record-of-work")
 
 urlpatterns = [
     path("assignment/", Teacher_assignments_view.as_view(), name="teacher-assignment"),
@@ -74,19 +70,6 @@ urlpatterns = [
     path("classes/", ClassListView.as_view(), name="teacher-class-list"),
     path("marking-scheme/", MarkingSchemeUploadView.as_view(), name="marking-scheme"),
 
-    # Curriculum Catalog, Schemes of Work, Word (.docx) Export, Lesson Plans, Records of Work & Learner Progress
-    path("tools/catalog/", TeacherCurriculumCatalogView.as_view(), name="teacher-curriculum-catalog"),
-    path("tools/schemes/", SchemeOfWorkListCreateView.as_view(), name="scheme-list-create"),
-    path("tools/schemes/<int:pk>/", SchemeOfWorkDetailView.as_view(), name="scheme-detail"),
-    path("tools/schemes/<int:pk>/export-docx/", SchemeOfWorkDocxExportView.as_view(), name="scheme-export-docx"),
-    path("tools/scheme-entries/<int:pk>/", SchemeWeekEntryUpdateView.as_view(), name="scheme-entry-update"),
-    path("tools/lesson-plans/", LessonPlanListCreateView.as_view(), name="lesson-plan-list-create"),
-    path("tools/lesson-plans/<int:pk>/", LessonPlanDetailView.as_view(), name="lesson-plan-detail"),
-    path("tools/lesson-plans/<int:pk>/export-docx/", LessonPlanDocxExportView.as_view(), name="lesson-plan-export-docx"),
-    path("tools/lesson-plans/ai-draft/", LessonPlanAIDraftView.as_view(), name="lesson-plan-ai-draft"),
-    path("tools/records-of-work/", RecordOfWorkListCreateView.as_view(), name="record-of-work-list-create"),
-    path("tools/records-of-work/<int:pk>/", RecordOfWorkDetailView.as_view(), name="record-of-work-detail"),
-    path("tools/records-of-work/export-docx/", RecordOfWorkDocxExportView.as_view(), name="record-of-work-export-docx"),
-    path("tools/learner-progress/", LearnerProgressBulkView.as_view(), name="learner-progress-bulk"),
-    path("tools/learner-progress/export-docx/", LearnerProgressDocxExportView.as_view(), name="learner-progress-export-docx"),
+    # Schemes of Work, Week Entries, Lesson Plans & Records of Work
+    path("", include(router.urls)),
 ]

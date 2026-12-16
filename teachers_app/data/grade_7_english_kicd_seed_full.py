@@ -5,7 +5,8 @@ Level: Junior School — Grade 7
 Coverage: Themes 1.0 – 15.0 (75 Sub-Strands)
 """
 
-from django.db import transaction
+import re
+from django.db import models, transaction
 
 ENGLISH_GRADE_7_CURRICULUM = [
     # =========================================================================
@@ -1763,14 +1764,17 @@ ENGLISH_GRADE_7_CURRICULUM = [
 ]
 
 
-
-
 def _to_text(value):
     if value is None:
         return ""
     if isinstance(value, (list, tuple)):
         return "\n".join(str(v) for v in value)
     return str(value)
+
+
+def _extract_theme_number(theme_str):
+    match = re.search(r"theme\s*(\d+)", str(theme_str or ""), flags=re.I)
+    return int(match.group(1)) if match else 0
 
 
 def _merge_or_get_area(subject_model, subject_name, grade_name):
@@ -1792,6 +1796,8 @@ def _merge_or_get_area(subject_model, subject_name, grade_name):
 
         for duplicate in matching_areas[1:]:
             for rel in primary._meta.related_objects:
+                if not isinstance(rel, models.ManyToOneRel):
+                    continue
                 accessor = rel.get_accessor_name()
                 related_manager = getattr(duplicate, accessor, None)
                 if related_manager is not None and rel.field.name:
@@ -1837,13 +1843,30 @@ def seed_grade_7_english(
         created_strands = 0
         created_sub_strands = 0
         updated_sub_strands = 0
+        strand_order_map = {}
 
-        for idx, item in enumerate(ENGLISH_GRADE_7_CURRICULUM, start=1):
+        for item in ENGLISH_GRADE_7_CURRICULUM:
+            s_title = item["strand_title"]
+            theme_num = _extract_theme_number(item.get("theme", ""))
+            raw_strand_order = int(item.get("strand_order") or 0)
+            computed_order = (
+                (theme_num * 100 + raw_strand_order)
+                if theme_num and raw_strand_order
+                else (raw_strand_order or (len(strand_order_map) + 1))
+            )
+
+            if s_title not in strand_order_map:
+                strand_order_map[s_title] = computed_order
+            else:
+                strand_order_map[s_title] = min(
+                    strand_order_map[s_title], computed_order
+                )
+
             strand, s_created = strand_model.objects.update_or_create(
                 area=area,
-                title=item["strand_title"],
+                title=s_title,
                 defaults={
-                    "order": idx,
+                    "order": strand_order_map[s_title],
                 },
             )
             if s_created:

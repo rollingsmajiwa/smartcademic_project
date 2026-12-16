@@ -1,8 +1,27 @@
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 from django.utils import timezone
 from admin_app.models import Classroom, StudentProfile, TeacherProfile
+
+
+def format_ksa_learning_outcomes(
+    knowledge: str, skill: str, attitude: str
+) -> str:
+    k = (knowledge or "").strip().rstrip(".")
+    s = (skill or "").strip().rstrip(".")
+    a = (attitude or "").strip().rstrip(".")
+    lines = ["By the end of the lesson, the learner should be able to:"]
+    if k:
+        lines.append(f"a) {k}.")
+    if s:
+        lines.append(f"b) {s}.")
+    if a:
+        lines.append(f"c) {a}.")
+    return "\n".join(lines) if len(lines) > 1 else ""
 
 
 class Teacher(models.Model):
@@ -161,7 +180,7 @@ class ReportFormTemplate(models.Model):
         blank=True,
     )
     created_by = models.ForeignKey(
-        User,
+        settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="report_form_templates",
     )
@@ -184,7 +203,7 @@ class ReportFormTemplate(models.Model):
 
 
 # =====================================================================
-# RATIONALIZED CURRICULUM, CALENDAR & TEACHER PLANNING TOOLS
+# RATIONALIZED CURRICULUM & CALENDAR
 # =====================================================================
 
 
@@ -302,7 +321,18 @@ class ReferenceResource(models.Model):
         return f"{self.title} ({self.get_resource_type_display()})"
 
 
+# =====================================================================
+# SCHEME OF WORK MODULE
+# =====================================================================
+
+
 class SchemeOfWork(models.Model):
+    TERM_CHOICES = [
+        ("Term 1", "Term 1"),
+        ("Term 2", "Term 2"),
+        ("Term 3", "Term 3"),
+    ]
+
     teacher = models.ForeignKey(
         Teacher, on_delete=models.CASCADE, related_name="schemes_of_work"
     )
@@ -312,8 +342,13 @@ class SchemeOfWork(models.Model):
     area = models.ForeignKey(
         CurriculumArea, on_delete=models.PROTECT, related_name="schemes_of_work"
     )
-    academic_year = models.PositiveIntegerField(default=2027)
-    term = models.CharField(max_length=16, default="T1")
+    title = models.CharField(max_length=200)
+    school_name = models.CharField(
+        max_length=180, default="Ngegu Primary & Junior School", blank=True
+    )
+    teacher_gender = models.CharField(max_length=30, blank=True, default="")
+    term = models.CharField(max_length=20, choices=TERM_CHOICES, default="Term 1")
+    year = models.PositiveIntegerField(default=2026)
     start_date = models.DateField()
     end_date = models.DateField()
     lessons_per_week = models.PositiveSmallIntegerField(default=5)
@@ -321,201 +356,304 @@ class SchemeOfWork(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-academic_year", "-term", "-id"]
+        ordering = ["-year", "term", "title"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["classroom", "area", "term", "year"],
+                name="unique_scheme_classroom_area_term_year",
+            )
+        ]
+
+    def clean(self):
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValidationError(
+                {"end_date": "End date cannot be earlier than start date."}
+            )
+        if self.lessons_per_week < 1 or self.lessons_per_week > 15:
+            raise ValidationError(
+                {"lessons_per_week": "Lessons per week must be between 1 and 15."}
+            )
 
     def __str__(self):
-        return (
-            f"Scheme: {self.area} "
-            f"({self.classroom.name}, {self.term} {self.academic_year})"
-        )
+        return f"{self.area} - {self.term} ({self.year})"
 
 
 class SchemeWeekEntry(models.Model):
     scheme = models.ForeignKey(
-        SchemeOfWork, on_delete=models.CASCADE, related_name="entries"
+        SchemeOfWork, on_delete=models.CASCADE, related_name="week_entries"
     )
     week_number = models.PositiveSmallIntegerField()
     lesson_number = models.PositiveSmallIntegerField(default=1)
-    planned_date = models.DateField(null=True, blank=True)
-    is_holiday_or_break = models.BooleanField(default=False)
-    break_label = models.CharField(max_length=120, blank=True, default="")
+    week_start_date = models.DateField()
     sub_strand = models.ForeignKey(
-        CurriculumSubStrand, on_delete=models.SET_NULL, null=True, blank=True
+        CurriculumSubStrand,
+        on_delete=models.PROTECT,
+        related_name="scheme_week_entries",
     )
+
+    # Strictly 3 learning outcomes: Knowledge (a), Skills (b), Attitude (c)
+    knowledge_outcome = models.TextField(blank=True, default="")
+    skill_outcome = models.TextField(blank=True, default="")
+    attitude_outcome = models.TextField(blank=True, default="")
     specific_learning_outcomes = models.TextField(blank=True, default="")
+
     learning_experiences = models.TextField(blank=True, default="")
-    reference_resources = models.ManyToManyField(ReferenceResource, blank=True)
-    assessment_method = models.TextField(blank=True, default="")
+    key_inquiry_questions = models.TextField(blank=True, default="")
+    assessment_methods = models.TextField(blank=True, default="")
     reflection = models.TextField(blank=True, default="")
+    remarks = models.TextField(blank=True, default="")
+    reference_resources = models.ManyToManyField(
+        ReferenceResource, blank=True, related_name="scheme_week_entries"
+    )
 
     class Meta:
         ordering = ["week_number", "lesson_number", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["scheme", "week_number", "lesson_number"],
+                name="unique_scheme_week_lesson_entry",
+            )
+        ]
+
+    def clean(self):
+        raw = (self.specific_learning_outcomes or "").strip()
+        if raw:
+            item_markers = [
+                line.strip()
+                for line in raw.splitlines()
+                if line.strip()[:2].lower() in {"a)", "b)", "c)", "d)", "e)"}
+                or line.strip().startswith(("-", "•", "*"))
+            ]
+            if len(item_markers) > 3:
+                raise ValidationError(
+                    {
+                        "specific_learning_outcomes": (
+                            "Only three learning outcomes are allowed: "
+                            "knowledge, skills, and attitude."
+                        )
+                    }
+                )
+
+    def save(self, *args, **kwargs):
+        has_ksa = any(
+            (getattr(self, f) or "").strip()
+            for f in ("knowledge_outcome", "skill_outcome", "attitude_outcome")
+        )
+        if has_ksa:
+            self.specific_learning_outcomes = format_ksa_learning_outcomes(
+                self.knowledge_outcome,
+                self.skill_outcome,
+                self.attitude_outcome,
+            )
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return (
+            f"{self.scheme} | W{self.week_number} L{self.lesson_number}: "
+            f"{self.sub_strand.title}"
+        )
+
+
+@receiver(post_save, sender=SchemeOfWork)
+def _on_scheme_of_work_saved(sender, instance, **kwargs):
+    entry_ids = list(instance.week_entries.values_list("id", flat=True))
+    if not entry_ids:
+        return
+
+    lesson_plan_updates = {
+        "term": instance.term,
+        "year": instance.year,
+        "teacher": instance.teacher,
+        "classroom": instance.classroom,
+    }
+    if (instance.school_name or "").strip():
+        lesson_plan_updates["school_name"] = instance.school_name.strip()
+
+    LessonPlan.objects.filter(scheme_entry_id__in=entry_ids).update(
+        **lesson_plan_updates
+    )
+    RecordOfWork.objects.filter(scheme_entry_id__in=entry_ids).update(
+        scheme=instance,
+        term=instance.term,
+        year=instance.year,
+        teacher=instance.teacher,
+        classroom=instance.classroom,
+    )
+
+
+# =====================================================================
+# LESSON PLAN MODULE
+# =====================================================================
 
 
 class LessonPlan(models.Model):
+    scheme_entry = models.OneToOneField(
+        SchemeWeekEntry,
+        on_delete=models.CASCADE,
+        related_name="lesson_plan",
+    )
     teacher = models.ForeignKey(
         Teacher, on_delete=models.CASCADE, related_name="lesson_plans"
     )
     classroom = models.ForeignKey(
         Classroom, on_delete=models.CASCADE, related_name="lesson_plans"
     )
-    area = models.ForeignKey(
-        CurriculumArea,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="lesson_plans",
-    )
-    scheme_entry = models.ForeignKey(
-        SchemeWeekEntry,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="lesson_plans",
-    )
     sub_strand = models.ForeignKey(
-        CurriculumSubStrand, on_delete=models.SET_NULL, null=True, blank=True
+        CurriculumSubStrand,
+        on_delete=models.PROTECT,
+        related_name="lesson_plans",
     )
 
-    # Administrative & Teacher Details
-    school_name = models.CharField(max_length=180, blank=True, default="")
-    lesson_date = models.DateField(default=timezone.localdate)
-    time_slot = models.CharField(max_length=60, blank=True, default="")
-    duration_minutes = models.PositiveSmallIntegerField(default=40)
-    academic_year = models.PositiveIntegerField(default=2026)
-    grade_label = models.CharField(max_length=40, blank=True, default="")
-    term = models.CharField(max_length=16, blank=True, default="T1")
-    teacher_name = models.CharField(max_length=140, blank=True, default="")
-    tsc_number = models.CharField(max_length=50, blank=True, default="")
-    roll_boys = models.PositiveSmallIntegerField(default=0)
-    roll_girls = models.PositiveSmallIntegerField(default=0)
+    # Administrative & Roll Details
+    school_name = models.CharField(max_length=180, default="Bidii Junior School")
+    lesson_date = models.DateField()
+    time_slot = models.CharField(max_length=40, default="12.00- 12.40 pm")
+    year = models.PositiveIntegerField(default=2026)
+    term = models.CharField(
+        max_length=20, choices=SchemeOfWork.TERM_CHOICES, default="Term 1"
+    )
+    boys_count = models.PositiveSmallIntegerField(default=0)
+    girls_count = models.PositiveSmallIntegerField(default=0)
 
-    # Curriculum & Lesson Flow Sections
-    strand_title = models.CharField(max_length=180, blank=True, default="")
-    sub_strand_title = models.CharField(max_length=200, blank=True, default="")
-    learning_objectives = models.TextField()
+    # Core Lesson Plan Body
+    lesson_learning_outcomes = models.TextField(blank=True, default="")
     key_inquiry_question = models.TextField(blank=True, default="")
     learning_resources = models.TextField(blank=True, default="")
     introduction = models.TextField(blank=True, default="")
-    step_1 = models.TextField(blank=True, default="")
-    step_2 = models.TextField(blank=True, default="")
-    step_3 = models.TextField(blank=True, default="")
     lesson_development = models.TextField(blank=True, default="")
     conclusion = models.TextField(blank=True, default="")
     extended_activity = models.TextField(blank=True, default="")
     reflection = models.TextField(blank=True, default="")
 
-    # Legacy combined fields retained for backward compatibility
-    conclusion_and_reflection = models.TextField(blank=True, default="")
-    resources_and_notes = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-lesson_date", "-id"]
+        ordering = ["scheme_entry__week_number", "scheme_entry__lesson_number", "-id"]
 
     @property
-    def roll_total(self) -> int:
-        return int(self.roll_boys or 0) + int(self.roll_girls or 0)
+    def total_learners(self) -> int:
+        return int(self.boys_count or 0) + int(self.girls_count or 0)
+
+    def clean(self):
+        if self.scheme_entry_id:
+            scheme = self.scheme_entry.scheme
+            if self.teacher_id and self.teacher_id != scheme.teacher_id:
+                raise ValidationError(
+                    {"teacher": "Lesson plan teacher must match the scheme of work teacher."}
+                )
+            if self.classroom_id and self.classroom_id != scheme.classroom_id:
+                raise ValidationError(
+                    {"classroom": "Lesson plan classroom must match the scheme of work classroom."}
+                )
+            if (
+                self.sub_strand_id
+                and self.sub_strand_id != self.scheme_entry.sub_strand_id
+            ):
+                raise ValidationError(
+                    {
+                        "sub_strand": (
+                            "Lesson plan sub-strand must match the selected scheme week entry."
+                        )
+                    }
+                )
 
     def __str__(self):
-        label = (
-            self.sub_strand_title
-            or (self.sub_strand.title if self.sub_strand else self.classroom.name)
+        return (
+            f"{self.sub_strand.title} | W{self.scheme_entry.week_number} "
+            f"L{self.scheme_entry.lesson_number} ({self.lesson_date})"
         )
-        return f"Lesson Plan: {label} ({self.lesson_date})"
 
 
-class RecordOfWorkEntry(models.Model):
+# =====================================================================
+# RECORD OF WORK MODULE
+# =====================================================================
+
+
+class RecordOfWork(models.Model):
     STATUS_CHOICES = [
-        ("COVERED", "Covered as Planned"),
-        ("PARTIAL", "Partially Covered"),
-        ("CARRIED_FORWARD", "Carried Forward"),
+        ("COVERED", "Covered Well"),
+        ("PARTIALLY_COVERED", "Partially Covered"),
+        ("DEFERRED", "Deferred / Not Covered"),
     ]
 
+    scheme = models.ForeignKey(
+        SchemeOfWork, on_delete=models.CASCADE, related_name="records_of_work"
+    )
+    scheme_entry = models.OneToOneField(
+        SchemeWeekEntry,
+        on_delete=models.CASCADE,
+        related_name="record_of_work",
+    )
+    lesson_plan = models.ForeignKey(
+        LessonPlan,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="records_of_work",
+    )
     teacher = models.ForeignKey(
         Teacher, on_delete=models.CASCADE, related_name="records_of_work"
     )
     classroom = models.ForeignKey(
         Classroom, on_delete=models.CASCADE, related_name="records_of_work"
     )
-    area = models.ForeignKey(
-        CurriculumArea, on_delete=models.PROTECT, related_name="records_of_work"
-    )
-    scheme_entry = models.ForeignKey(
-        SchemeWeekEntry,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="work_records",
-    )
     sub_strand = models.ForeignKey(
-        CurriculumSubStrand, on_delete=models.SET_NULL, null=True, blank=True
+        CurriculumSubStrand,
+        on_delete=models.PROTECT,
+        related_name="records_of_work",
     )
-    academic_year = models.PositiveIntegerField(
-        default=2027, null=True, blank=True, db_index=True
+
+    week_number = models.PositiveSmallIntegerField()
+    lesson_number = models.PositiveSmallIntegerField(default=1)
+    term = models.CharField(
+        max_length=20, choices=SchemeOfWork.TERM_CHOICES, default="Term 1"
     )
-    term = models.CharField(max_length=16, default="T1", blank=True, db_index=True)
-    date_taught = models.DateField(default=timezone.localdate)
-    topic_or_work_done = models.CharField(max_length=220)
+    year = models.PositiveIntegerField(default=2026)
+    date_taught = models.DateField()
     status = models.CharField(
-        max_length=20, choices=STATUS_CHOICES, default="COVERED"
+        max_length=24, choices=STATUS_CHOICES, default="COVERED"
     )
+    work_covered = models.TextField(blank=True, default="")
+    reflection = models.TextField(blank=True, default="")
     remarks = models.TextField(blank=True, default="")
-    approved_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="approved_records_of_work",
-    )
-    approved_at = models.DateTimeField(null=True, blank=True)
+    auto_copied = models.BooleanField(default=False)
+
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-date_taught", "-id"]
+        ordering = ["week_number", "lesson_number", "-id"]
 
-    def save(self, *args, **kwargs):
-        if not self.academic_year and self.date_taught:
-            self.academic_year = self.date_taught.year
-        if not self.term:
-            self.term = "T1"
-        super().save(*args, **kwargs)
+    def clean(self):
+        if self.scheme_entry_id:
+            if self.scheme_id and self.scheme_id != self.scheme_entry.scheme_id:
+                raise ValidationError(
+                    {"scheme": "Record of work scheme must match the scheme week entry."}
+                )
+            if self.teacher_id and self.teacher_id != self.scheme_entry.scheme.teacher_id:
+                raise ValidationError(
+                    {"teacher": "Record of work teacher must match the scheme teacher."}
+                )
+            if self.classroom_id and self.classroom_id != self.scheme_entry.scheme.classroom_id:
+                raise ValidationError(
+                    {"classroom": "Record of work classroom must match the scheme classroom."}
+                )
+            if self.sub_strand_id and self.sub_strand_id != self.scheme_entry.sub_strand_id:
+                raise ValidationError(
+                    {"sub_strand": "Record of work sub-strand must match the scheme week entry."}
+                )
 
     def __str__(self):
         return (
-            f"ROW: {self.topic_or_work_done} "
-            f"({self.date_taught} - {self.get_status_display()})"
+            f"{self.sub_strand.title} | W{self.week_number} L{self.lesson_number} "
+            f"({self.get_status_display()})"
         )
 
 
-class LearnerProgressRecord(models.Model):
-    student = models.ForeignKey(
-        StudentProfile, on_delete=models.CASCADE, related_name="progress_records"
-    )
-    classroom = models.ForeignKey(
-        Classroom, on_delete=models.CASCADE, related_name="progress_records"
-    )
-    area = models.ForeignKey(
-        CurriculumArea, on_delete=models.PROTECT, related_name="progress_records"
-    )
-    sub_strand = models.ForeignKey(
-        CurriculumSubStrand, on_delete=models.SET_NULL, null=True, blank=True
-    )
-    term = models.CharField(max_length=16, default="T1")
-    academic_year = models.PositiveIntegerField(default=2027)
-    rating_or_level = models.CharField(max_length=32)
-    score_percent = models.DecimalField(
-        max_digits=5, decimal_places=2, null=True, blank=True
-    )
-    teacher_comment = models.CharField(max_length=255, blank=True, default="")
-    assessed_on = models.DateField(default=timezone.localdate)
+@receiver(post_save, sender=SchemeWeekEntry)
+def _on_scheme_week_entry_saved(sender, instance, **kwargs):
+    from .services.record_of_work_sync import sync_record_of_work_from_entry
 
-    class Meta:
-        ordering = ["-assessed_on", "-id"]
-        unique_together = ("student", "area", "sub_strand", "term", "academic_year")
-
-    def __str__(self):
-        return (
-            f"{self.student} - {self.area.name}: {self.rating_or_level} "
-            f"({self.term} {self.academic_year})"
-        )
+    if (instance.reflection or "").strip():
+        sync_record_of_work_from_entry(instance)

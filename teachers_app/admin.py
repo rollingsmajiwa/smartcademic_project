@@ -6,9 +6,8 @@ from .models import (
     CurriculumStrand,
     CurriculumSubStrand,
     Exam_post,
-    LearnerProgressRecord,
     LessonPlan,
-    RecordOfWorkEntry,
+    RecordOfWork,
     ReferenceResource,
     SchemeOfWork,
     SchemeWeekEntry,
@@ -20,9 +19,147 @@ from .models import (
 )
 
 
+class SchemeWeekEntryInline(admin.TabularInline):
+    model = SchemeWeekEntry
+    extra = 0
+    fields = (
+        "week_number",
+        "lesson_number",
+        "week_start_date",
+        "sub_strand",
+        "knowledge_outcome",
+        "skill_outcome",
+        "attitude_outcome",
+        "assessment_methods",
+        "reflection",
+        "remarks",
+    )
+    autocomplete_fields = ("sub_strand", "reference_resources")
+
+
+@admin.register(SchemeOfWork)
+class SchemeOfWorkAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "title",
+        "school_name",
+        "area",
+        "classroom",
+        "teacher",
+        "teacher_gender",
+        "term",
+        "year",
+        "lessons_per_week",
+        "start_date",
+        "end_date",
+    )
+    list_filter = ("year", "term", "school_name", "area__grade_label", "area__name", "classroom")
+    search_fields = (
+        "title",
+        "school_name",
+        "teacher_gender",
+        "area__name",
+        "area__grade_label",
+        "classroom__name",
+        "teacher__name",
+        "teacher__tsc_number",
+        "teacher__user__username",
+    )
+    autocomplete_fields = ("teacher", "classroom", "area")
+    inlines = [SchemeWeekEntryInline]
+
+
+@admin.register(SchemeWeekEntry)
+class SchemeWeekEntryAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "scheme",
+        "week_number",
+        "lesson_number",
+        "week_start_date",
+        "sub_strand",
+        "reflection",
+    )
+    list_filter = (
+        "scheme__year",
+        "scheme__term",
+        "scheme__area__grade_label",
+        "scheme__area__name",
+        "week_number",
+    )
+    search_fields = (
+        "scheme__title",
+        "sub_strand__title",
+        "sub_strand__strand__title",
+        "reflection",
+        "remarks",
+    )
+    autocomplete_fields = ("scheme", "sub_strand", "reference_resources")
+
+
+@admin.register(LessonPlan)
+class LessonPlanAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "sub_strand",
+        "scheme_entry",
+        "classroom",
+        "teacher",
+        "lesson_date",
+        "time_slot",
+        "term",
+        "year",
+        "total_learners",
+    )
+    list_filter = ("year", "term", "lesson_date", "classroom")
+    search_fields = (
+        "school_name",
+        "sub_strand__title",
+        "scheme_entry__scheme__title",
+        "teacher__name",
+        "teacher__tsc_number",
+    )
+    autocomplete_fields = ("scheme_entry", "teacher", "sub_strand")
+
+
+@admin.register(RecordOfWork)
+class RecordOfWorkAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "sub_strand",
+        "scheme",
+        "week_number",
+        "lesson_number",
+        "classroom",
+        "teacher",
+        "date_taught",
+        "status",
+        "auto_copied",
+    )
+    list_filter = ("status", "auto_copied", "year", "term", "classroom")
+    search_fields = (
+        "sub_strand__title",
+        "scheme__title",
+        "work_covered",
+        "reflection",
+        "remarks",
+        "teacher__name",
+        "teacher__tsc_number",
+    )
+    autocomplete_fields = ("scheme", "scheme_entry", "lesson_plan", "teacher", "sub_strand")
+
+
 @admin.register(Teacher)
 class TeacherAdmin(admin.ModelAdmin):
     list_display = ("id", "name", "tsc_number", "department")
+    search_fields = (
+        "name",
+        "tsc_number",
+        "department",
+        "user__username",
+        "user__first_name",
+        "user__last_name",
+    )
 
 
 @admin.register(Assignment_post)
@@ -135,68 +272,3 @@ class ReferenceResourceAdmin(admin.ModelAdmin):
     )
     list_filter = ("resource_type", "area__grade_label", "area__name")
     search_fields = ("title", "author_or_publisher", "notes_content")
-
-
-@admin.register(SchemeOfWork)
-class SchemeOfWorkAdmin(admin.ModelAdmin):
-    list_display = ("id", "teacher", "classroom", "area", "academic_year", "term")
-    list_filter = ("academic_year", "term", "area__grade_label")
-    search_fields = ("teacher__name", "classroom__name", "area__name")
-
-
-@admin.register(SchemeWeekEntry)
-class SchemeWeekEntryAdmin(admin.ModelAdmin):
-    list_display = (
-        "id",
-        "scheme",
-        "week_number",
-        "lesson_number",
-        "planned_date",
-        "is_holiday_or_break",
-        "sub_strand",
-    )
-    list_filter = ("is_holiday_or_break", "scheme__academic_year", "scheme__term")
-    search_fields = ("scheme__area__name", "sub_strand__title", "break_label")
-
-
-@admin.register(LessonPlan)
-class LessonPlanAdmin(admin.ModelAdmin):
-    list_display = ("id", "teacher", "classroom", "sub_strand", "lesson_date", "duration_minutes")
-    list_filter = ("lesson_date", "classroom", "sub_strand__strand__area__grade_label")
-    search_fields = ("teacher__name", "classroom__name", "sub_strand__title")
-
-
-@admin.register(RecordOfWorkEntry)
-class RecordOfWorkEntryAdmin(admin.ModelAdmin):
-    list_display = (
-        "id",
-        "teacher",
-        "classroom",
-        "area",
-        "date_taught",
-        "topic_or_work_done",
-        "status",
-    )
-    list_filter = ("status", "date_taught", "area__grade_label")
-    search_fields = ("teacher__name", "classroom__name", "area__name", "topic_or_work_done")
-
-
-@admin.register(LearnerProgressRecord)
-class LearnerProgressRecordAdmin(admin.ModelAdmin):
-    list_display = (
-        "id",
-        "student",
-        "classroom",
-        "area",
-        "sub_strand",
-        "rating_or_level",
-        "term",
-        "academic_year",
-    )
-    list_filter = ("academic_year", "term", "rating_or_level", "area__grade_label")
-    search_fields = (
-        "student__admission_number",
-        "student__user__first_name",
-        "student__user__last_name",
-        "area__name",
-    )
