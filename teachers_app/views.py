@@ -87,7 +87,7 @@ from .serializers import (
     TeacherRevisionMaterialSerializer,
     TeacherSerializer,
 )
-from .services.scheme_generator import generate_scheme_entries
+from .services.scheme_generator import generate_scheme_entries, half_term_breaks
 
 logger = logging.getLogger(__name__)
 
@@ -2178,7 +2178,9 @@ class SchemeOfWorkViewSet(viewsets.ModelViewSet):
                 e.assessment_methods or "—",
                 e.reflection or "—",
             ])
-
+        for week, label in half_term_breaks(scheme):
+            at = next((i for i, e in enumerate(entries) if e.week_number > week), len(rows))
+            rows.insert(at, [str(week), "—", label] + [""] * 7)
         pdf_bytes = build_grid_pdf_bytes(
             title=f"{scheme.title} - Scheme of Work",
             headers=headers,

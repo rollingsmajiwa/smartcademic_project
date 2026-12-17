@@ -21,7 +21,7 @@ from .models import (
 )
 from .permissions import IsTeacherOrStaff
 from .serializers import CurriculumAreaSerializer, SchoolCalendarEventSerializer
-from .services.scheme_generator import generate_scheme_entries
+from .services.scheme_generator import generate_scheme_entries, half_term_breaks
 from .views import SchemeOfWorkViewSet
 
 TERMS = {"T1": "Term 1", "T2": "Term 2", "T3": "Term 3"}
@@ -49,6 +49,15 @@ def scheme_data(s):
     entries = s.week_entries.select_related("sub_strand__strand").prefetch_related(
         "reference_resources"
     )
+    rows = [entry_data(e) for e in entries]
+    for week, label in half_term_breaks(s):
+        at = next((i for i, r in enumerate(rows) if r["week_number"] > week), len(rows))
+        rows.insert(at, {
+            "id": f"break-{week}",
+            "is_holiday_or_break": True,
+            "week_number": week,
+            "break_label": label,
+        })
     return {
         "id": s.id,
         "title": s.title,
@@ -57,7 +66,7 @@ def scheme_data(s):
         "classroom": s.classroom_id,
         "term": TERM_CODES.get(s.term, s.term),
         "academic_year": s.year,
-        "entries": [entry_data(e) for e in entries],
+        "entries": rows,
     }
 
 
