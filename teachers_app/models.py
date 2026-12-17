@@ -669,3 +669,4 @@ class LearnerProgress(models.Model):
     rating = models.CharField(max_length=2, default="ME")
     score_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     teacher_comment = models.TextField(blank=True, default="")
+
