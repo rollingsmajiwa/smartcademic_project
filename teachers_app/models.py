@@ -657,3 +657,15 @@ def _on_scheme_week_entry_saved(sender, instance, **kwargs):
 
     if (instance.reflection or "").strip():
         sync_record_of_work_from_entry(instance)
+
+class LearnerProgress(models.Model):
+    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE)
+    area = models.ForeignKey(CurriculumArea, on_delete=models.CASCADE)
+    sub_strand = models.ForeignKey(
+        CurriculumSubStrand, on_delete=models.CASCADE, null=True, blank=True
+    )
+    term = models.CharField(max_length=20)
+    year = models.PositiveIntegerField()
+    rating = models.CharField(max_length=2, default="ME")
+    score_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    teacher_comment = models.TextField(blank=True, default="")
