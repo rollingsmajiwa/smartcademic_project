@@ -60,6 +60,23 @@ def make_docx(title, headers, rows, col_weights, landscape, admin_rows, teacher_
     return out.getvalue()
 
 
+DEFAULT_ASSESSMENT = ["Rubrics", "Observation Schedules", "Checklists", "Oral & Written Tests"]
+
+
+def default_resources(area):
+    """The same stand-in text the panel shows when nothing is saved."""
+    name = area.name.replace("Pre-Technical Studies", "Pretech. Studies")
+    return [
+        "Digital Devices, Print / Audio-Visual Media",
+        "Manilla Papers, Charts, Realia / Models",
+        f"Approved {area.grade_label} {name} Learner's Book & Teacher's Guide",
+    ]
+
+
+def bullets(items):
+    return "\n".join(f"• {item}" for item in items)
+
+
 def header_details(params, scheme=None, teacher=None):
     teacher = teacher or getattr(scheme, "teacher", None)
     name = params.get("teacher_name") or (
@@ -74,7 +91,7 @@ def header_details(params, scheme=None, teacher=None):
 
 def selection_rows(params):
     return [
-        ("School", params.get("school_name")),
+        ("School", params.get("school_name") or "Ngegu Primary & Junior School"),
         ("Learning Area", params.get("area_name", "")),
         ("Grade", params.get("grade_label", "")),
         ("Term", TERMS.get(params.get("term"), params.get("term", ""))),
@@ -116,7 +133,9 @@ class SchemeExport(ExportView):
                 str(e["week_number"]), str(e["lesson_number"]), e["strand_title"],
                 e["sub_strand_title"], e["specific_learning_outcomes"],
                 e["learning_experiences"], e["key_inquiry_questions"],
-                ", ".join(e["reference_resources"]), e["assessment_method"], e["reflection"],
+                bullets(e["reference_resources"] or default_resources(scheme.area)),
+                e["assessment_method"].strip() or bullets(DEFAULT_ASSESSMENT),
+                e["reflection"],
             ])
         return {
             "title": scheme.title,
