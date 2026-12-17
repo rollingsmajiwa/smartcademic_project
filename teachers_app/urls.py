@@ -72,4 +72,5 @@ urlpatterns = [
 
     # Schemes of Work, Week Entries, Lesson Plans & Records of Work
     path("", include(router.urls)),
+    path("tools/", include("teachers_app.planning_api")),
 ]
