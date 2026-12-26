@@ -670,3 +670,20 @@ class LearnerProgress(models.Model):
     score_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     teacher_comment = models.TextField(blank=True, default="")
 
+class LessonDesign(models.Model):
+    sub_strand = models.ForeignKey(
+        CurriculumSubStrand, on_delete=models.CASCADE, related_name="lesson_designs"
+    )
+    lesson_index = models.PositiveSmallIntegerField()  # 0 = first lesson of the sub-strand
+    knowledge = models.TextField()
+    skill = models.TextField()
+    attitude = models.TextField()
+    key_inquiry_question = models.TextField(blank=True, default="")
+    experiences = models.TextField(blank=True, default="")
+    resources = models.TextField(blank=True, default="")
+    assessment = models.TextField(blank=True, default="")
+    approved = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = ("sub_strand", "lesson_index")
+        ordering = ["sub_strand_id", "lesson_index"]

@@ -272,3 +272,17 @@ class ReferenceResourceAdmin(admin.ModelAdmin):
     )
     list_filter = ("resource_type", "area__grade_label", "area__name")
     search_fields = ("title", "author_or_publisher", "notes_content")
+
+from .models import LessonDesign
+
+@admin.register(LessonDesign)
+class LessonDesignAdmin(admin.ModelAdmin):
+    list_display = ("sub_strand", "lesson_index", "knowledge", "approved")
+    list_filter = ("approved", "sub_strand__strand__area")
+    search_fields = ("sub_strand__title", "knowledge", "skill")
+    list_editable = ("approved",)
+    actions = ["approve"]
+
+    @admin.action(description="Approve selected lessons")
+    def approve(self, request, queryset):
+        queryset.update(approved=True)
