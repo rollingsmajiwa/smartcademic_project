@@ -54,7 +54,8 @@ SYSTEM = (
     "perform). Attitude is what the learner values (appreciate, value, acknowledge, "
     "enjoy). No outcome may be repeated between the lessons of a sub-strand. Stay "
     "within the outcomes, activities and resources supplied; do not add topics from "
-    "other sub-strands or grades."
+    "other sub-strands or grades. Write in the same language as the curriculum text "
+    "you are given (for example Kiswahili for Kiswahili sub-strands)."
 )
 
 
