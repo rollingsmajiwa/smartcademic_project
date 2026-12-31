@@ -81,6 +81,8 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             area_lookup = {"name": SUBJECT}
+            if "grade_label" in area_fields:
+                area_lookup["grade_label"] = "Grade 9"
             area_defaults = {}
             if "grade" in area_fields:
                 area_defaults["grade"] = GRADE

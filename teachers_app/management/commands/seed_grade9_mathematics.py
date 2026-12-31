@@ -86,7 +86,14 @@ class Command(BaseCommand):
             elif "subject" in area_fields:
                 area_lookup["subject"] = SUBJECT
 
-            if "grade" in area_fields:
+            grade_label = (
+                GRADE
+                if isinstance(GRADE, str) and GRADE.strip().lower().startswith("grade ")
+                else f"Grade {str(GRADE).strip()}"
+            )
+            if "grade_label" in area_fields:
+                area_lookup["grade_label"] = grade_label
+            elif "grade" in area_fields:
                 area_lookup["grade"] = GRADE
             elif "grade_level" in area_fields:
                 area_lookup["grade_level"] = GRADE
